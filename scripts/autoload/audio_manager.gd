@@ -9,6 +9,7 @@ var _flight_hum_player: AudioStreamPlayer
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_index: int = 0
 
+var current_line := ""
 var _dialogue_queue: Array[Dictionary] = []
 var _is_speaking: bool = false
 var _caption_timer: float = 0.0
@@ -137,7 +138,7 @@ func _process(delta: float) -> void:
 		_hint_cooldowns.erase(k)
 
 func queue_dialogue(line_id: String, priority: int = 1, cooldown_sec: float = 0.0) -> void:
-	if not VOICE_MANIFEST.has(line_id):
+	if current_line == line_id or not VOICE_MANIFEST.has(line_id):
 		return
 	if cooldown_sec > 0.0 and _hint_cooldowns.has(line_id):
 		return
@@ -156,11 +157,13 @@ func queue_dialogue(line_id: String, priority: int = 1, cooldown_sec: float = 0.
 		_play_next_dialogue()
 
 func _play_next_dialogue() -> void:
+	current_line = ""
 	if _dialogue_queue.is_empty():
 		_is_speaking = false
 		caption_changed.emit("", "")
 		return
 	var next_item: Dictionary = _dialogue_queue.pop_front()
+	current_line = next_item["id"]
 	_is_speaking = true
 	caption_changed.emit(str(next_item["text"]), str(next_item["speaker"]))
 	var stream := _load_stream(str(next_item["file"]))
@@ -176,7 +179,17 @@ func _on_voice_finished() -> void:
 	_is_speaking = false
 	_play_next_dialogue()
 
+func cancel_line(id: String) -> void:
+	for item in _dialogue_queue.duplicate():
+		if item.id == id:
+			_dialogue_queue.erase(item)
+	if current_line == id:
+		_voice_player.stop()
+		_play_next_dialogue()
+
 func clear_dialogue_queue() -> void:
+	current_line = ""
+	_caption_timer = 0.0
 	_dialogue_queue.clear()
 	_voice_player.stop()
 	_is_speaking = false

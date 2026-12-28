@@ -22,6 +22,13 @@ func _ready() -> void:
 	_build_caption_bar()
 	_build_celebration_banner()
 	_build_parent_menu()
+	var warning := Label.new()
+	warning.position = Vector2(20, 145)
+	warning.text = "Chơi thử • Không lưu" if SaveManager.replay else ""
+	warning.add_theme_color_override("font_outline_color", Color.BLACK)
+	warning.add_theme_constant_override("outline_size", 5)
+	add_child(warning)
+	SaveManager.save_failed.connect(func(): warning.text = "Không thể cập nhật bản lưu")
 
 	GameState.rabbit_state_changed.connect(_on_rabbit_state_changed)
 	GameState.reunion_triggered.connect(_on_reunion_triggered)
@@ -212,7 +219,7 @@ func _build_parent_menu() -> void:
 	row.add_child(btn_resume)
 
 	var btn_replay := Button.new()
-	btn_replay.text = "Chơi lại"
+	btn_replay.text = "Chơi thử (không lưu)"
 	btn_replay.pressed.connect(func():
 		_toggle_parent_menu()
 		GameState.replay_requested.emit()
@@ -221,7 +228,14 @@ func _build_parent_menu() -> void:
 
 	var btn_reset := Button.new()
 	btn_reset.text = "Xóa lưu"
-	btn_reset.pressed.connect(func():
+	var confirm := ConfirmationDialog.new()
+	confirm.title = "Xóa tiến trình?"
+	confirm.dialog_text = "Xóa cả bản lưu và bản dự phòng để bắt đầu lại?"
+	confirm.ok_button_text = "Xóa lưu"
+	confirm.cancel_button_text = "Hủy"
+	add_child(confirm)
+	btn_reset.pressed.connect(func(): confirm.popup_centered())
+	confirm.confirmed.connect(func():
 		_toggle_parent_menu()
 		GameState.game_reset_requested.emit()
 	)

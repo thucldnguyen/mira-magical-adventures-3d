@@ -46,16 +46,18 @@ func _ready() -> void:
 	add_child(hud)
 	hud.setup(mira)
 
-	GameState.game_reset_requested.connect(_on_reset_or_replay)
-	GameState.replay_requested.connect(_on_reset_or_replay)
+	GameState.game_reset_requested.connect(_on_reset_or_replay.bind(false))
+	GameState.replay_requested.connect(_on_reset_or_replay.bind(true))
 
 	# Warm Vietnamese greeting right at the start (non-blocking, Mira can move immediately!)
-	if not GameState.reunion_completed and GameState.get_home_count() == 0:
+	if not GameState.reunion_completed and GameState.get_home_count() == 0 and GameState.get_following_rabbits().is_empty():
 		AudioManager.queue_dialogue("intro_mother", 3)
 		AudioManager.queue_dialogue("intro_mira", 2)
 
-func _on_reset_or_replay() -> void:
-	SaveManager.delete_save()
+func _on_reset_or_replay(temporary: bool) -> void:
+	SaveManager.replay = temporary
+	if not temporary:
+		SaveManager.delete_save()
 	GameState.reset_progress_in_memory()
 	AudioManager.clear_dialogue_queue()
 	get_tree().paused = false

@@ -596,6 +596,7 @@ func _process(delta: float) -> void:
 					vfx.spawn_footprints(mira.global_position, mira.global_position + dir_h * 5.5, 5)
 
 func _on_home_count_changed(count: int, _rabbit_id: String) -> void:
+	AudioManager.clear_dialogue_queue()
 	AudioManager.play_sfx("cheer", 0.72 if count < 3 else 0.95)
 	if count == 1:
 		AudioManager.queue_dialogue("home_1", 4)

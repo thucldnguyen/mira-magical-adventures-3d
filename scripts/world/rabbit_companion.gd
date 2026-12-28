@@ -148,6 +148,7 @@ func _process_available(_delta: float) -> void:
 		GameState.set_rabbit_state(rabbit_id, GameState.RabbitState.FOLLOWING)
 		_happy_timer = 1.5
 		AudioManager.play_sfx("rabbit_hop", 0.85, 1.15)
+		AudioManager.cancel_line("discovery_" + rabbit_id)
 		AudioManager.queue_dialogue("rabbit_thanks", 3, 2.0)
 		if vfx:
 			vfx.spawn_burst(global_position + Vector3(0, 0.9, 0), [Color(1.0, 0.45, 0.65), Color(1.0, 0.88, 0.35)], 14, 2.8, 0.75, 0.09, 3.0)

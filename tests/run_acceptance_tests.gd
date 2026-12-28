@@ -21,7 +21,8 @@ func _run_all() -> void:
 	_test_rescue_24_combinations()
 	_test_persistence_scenarios()
 	await _test_live_world_scenarios()
-	_write_report()
+	if "--report" in OS.get_cmdline_user_args():
+		_write_report()
 	print("\n=== SUMMARY: %d PASSED, %d FAILED ===" % [passed_count, failed_count])
 	get_tree().quit(0 if failed_count == 0 else 1)
 
@@ -128,8 +129,9 @@ func _test_persistence_scenarios() -> void:
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	f.store_string("{corrupt_json!!!")
 	f.close()
+	GameState.reset_progress_in_memory()
 	var corrupt_res := SaveManager.load_game(tmp)
-	record("Persistence", "Graceful recovery from invalid save", not corrupt_res)
+	record("Persistence", "Recover previous checkpoint from backup", corrupt_res and GameState.get_home_count() == 2)
 
 	# E. Deliberate reset
 	SaveManager.delete_save(tmp)
@@ -250,6 +252,7 @@ func _test_live_world_scenarios() -> void:
 	GameState.apply_settings({"reduced_motion": false})
 
 	main.queue_free()
+	await _wait_frames(3)
 
 func _wait_frames(n: int) -> void:
 	for _i in range(n):
