@@ -55,7 +55,12 @@ func _ready() -> void:
 	ground_collision_shape.position = Vector3(0, 0.68, 0)
 	add_child(ground_collision_shape)
 
-	animator = MiraAnimator.new()
+	if "--cartoon-motion" in OS.get_cmdline_user_args():
+		var motion := load("res://scripts/player/cartoon_motion.gd") as Script
+		if motion and motion.can_instantiate():
+			animator = motion.new()
+	if animator == null:
+		animator = MiraAnimator.new()
 	animator.name = "MiraAnimator"
 	add_child(animator)
 

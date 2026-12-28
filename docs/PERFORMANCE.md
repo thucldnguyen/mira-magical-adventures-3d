@@ -23,3 +23,7 @@ The first frame is measured from engine startup. The route samples wall time bet
 Both copies used the same imported character (GLB SHA-1 60643f8dedd0818f8d268e7c9fd7212953aa0a8f), 1280×720 GL Compatibility, Radeon Pro 5500M. Each route recorded seven casts and one rabbit home. The demo steers by position, so paths vary slightly. This is one comparison with background work in progress, including other Godot processes. Startup and tail latency remain variable. Repeat on an idle Mac with the final animated rig.
 
 Changes include a single 33-unit directional shadow map, skipping shadow casts on ground and small decorations, shared critter meshes, one instanced batch for trails and bursts, and skipping redundant occlusion writes. Check the far shadow boundary, grass and sparkles in future visual passes. Existing anti-aliasing and resolution remain unchanged.
+
+## Cartoon movement preview
+
+A separate run with `-- route --cartoon-motion` used the 60-bone cast model (GLB SHA-1 1f394102ab3f94a01076ab14560e12037fa679fd). Engine to first frame was 12.03 s. The 60-second route measured 27.1 FPS, 24.31 ms median, 39.51 ms p95, 496.40 ms p99, 658 draw calls/frame and 179,313 primitives/frame. Seven casts and one rabbit arrived home. Background work was ongoing. The model, animator and system load changed, so this cannot isolate animation cost. Inspect the 72 imported mesh instances, shader compilation and stalls on an idle machine before drawing conclusions.
