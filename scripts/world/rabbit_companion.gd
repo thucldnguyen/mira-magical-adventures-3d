@@ -11,19 +11,18 @@ var follow_offset: Vector3 = Vector3(-1.5, 0.0, 1.5)
 var mira: Node3D
 var vfx: VFXManager
 var model_node: Node3D
+var anim_player: AnimationPlayer
 var nav_agent: NavigationAgent3D
 var rescue_bubble: MeshInstance3D = null
 
 var _time: float = 0.0
-var _hop_phase: float = 0.0
 var _call_cooldown: float = 0.0
-var greeting_time := 0.0
-var hug_time := 0.0
 var _happy_timer: float = 0.0
 var _stall_timer: float = 0.0
 var _last_check_pos: Vector3 = Vector3.ZERO
 var _is_bubble_riding: bool = false
 var _nav_update_timer: float = 0.0
+var _current_anim: String = ""
 
 func setup(p_id: String, p_spawn: Vector3, p_home_slot: Vector3, p_mira: Node3D, p_vfx: VFXManager, p_follow_offset: Vector3) -> void:
 	rabbit_id = p_id
@@ -38,8 +37,16 @@ func setup(p_id: String, p_spawn: Vector3, p_home_slot: Vector3, p_mira: Node3D,
 	var scene := load(model_path) as PackedScene
 	if scene:
 		model_node = scene.instantiate() as Node3D
-		model_node.scale = Vector3.ONE * 1.15
+		# Real cartoon Cast Bunny is 2.1 units tall -> scale 0.56 = cute baby rabbit beside Mira!
+		model_node.scale = Vector3.ONE * 0.56
 		add_child(model_node)
+		anim_player = _find_anim_player(model_node)
+		if anim_player:
+			for nm in anim_player.get_animation_list():
+				var a := anim_player.get_animation(nm)
+				if a:
+					a.loop_mode = Animation.LOOP_LINEAR
+			_play_anim("Idle_A")
 
 	nav_agent = NavigationAgent3D.new()
 	nav_agent.path_desired_distance = 0.7
@@ -47,7 +54,6 @@ func setup(p_id: String, p_spawn: Vector3, p_home_slot: Vector3, p_mira: Node3D,
 	nav_agent.radius = 0.45
 	add_child(nav_agent)
 
-	# Visible magical bubble ride if ever genuinely stranded (never invisible teleport!)
 	rescue_bubble = MeshInstance3D.new()
 	var sph := SphereMesh.new()
 	sph.radius = 0.88
@@ -67,6 +73,25 @@ func setup(p_id: String, p_spawn: Vector3, p_home_slot: Vector3, p_mira: Node3D,
 	sync_position_from_state()
 	_last_check_pos = global_position
 
+func _find_anim_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node
+	for c in node.get_children():
+		var f := _find_anim_player(c)
+		if f:
+			return f
+	return null
+
+func _play_anim(anim_name: String, speed: float = 1.0) -> void:
+	if not anim_player or not anim_player.has_animation(anim_name):
+		return
+	if _current_anim == anim_name:
+		anim_player.speed_scale = speed
+		return
+	_current_anim = anim_name
+	anim_player.speed_scale = speed
+	anim_player.play(anim_name, 0.15)
+
 func sync_position_from_state() -> void:
 	var st := GameState.get_rabbit_state(rabbit_id)
 	if st == GameState.RabbitState.HOME:
@@ -74,7 +99,6 @@ func sync_position_from_state() -> void:
 	elif st == GameState.RabbitState.FOLLOWING and is_instance_valid(mira):
 		global_position = Vector3(mira.global_position.x, 0.0, mira.global_position.z) + follow_offset
 	elif st == GameState.RabbitState.RETURNING_HOME:
-		# Resume smoothly from midway toward home
 		global_position = spawn_pos.lerp(home_slot_pos, 0.55)
 		global_position.y = 0.0
 	else:
@@ -87,7 +111,7 @@ func send_home() -> void:
 		_stall_timer = 0.0
 
 func on_harmless_magic_nearby() -> void:
-	_happy_timer = 1.4
+	_happy_timer = 1.5
 	AudioManager.play_sfx("rabbit_hop", 0.55, randf_range(1.15, 1.35))
 	GameState.register_reaction("rabbit_happy_magic")
 
@@ -111,30 +135,17 @@ func _physics_process(delta: float) -> void:
 		GameState.RabbitState.HOME:
 			_process_home(delta)
 
-	# Expressive idle/hop animation
-	if model_node:
-		if greeting_time > 0 and rabbit_id == "white":
-			pass
-		elif _is_bubble_riding:
-			model_node.position.y = 0.25 + sin(_time * 5.0) * 0.12
-		elif is_moving:
-			_hop_phase += delta * 11.5
-			model_node.position.y = absf(sin(_hop_phase)) * 0.32
-		elif _happy_timer > 0.0:
-			model_node.position.y = absf(sin(_time * 13.0)) * 0.36
-		elif st == GameState.RabbitState.GUARDED:
-			# Worried shiver / shy peek
-			model_node.position.y = 0.0
-			model_node.rotation.z = sin(_time * 14.0) * 0.05
-		else:
-			model_node.rotation.z = lerpf(model_node.rotation.z, 0.0, clampf(delta * 6.0, 0.0, 1.0))
-			if rabbit_id == "white":
-				model_node.position.y = absf(sin(_time * 4.0)) * 0.16 # Joyful little hops
-			elif rabbit_id == "golden":
-				model_node.position.y = 0.0
-				model_node.rotation.x = sin(_time * 2.4) * 0.12 # Curious flower-sniffing nod
-			else:
-				model_node.position.y = 0.0 # Shy calm peek
+	# Drive real KayKit animations on the 3D cartoon bunny!
+	if _is_bubble_riding:
+		_play_anim("Jump_Full_Short", 0.7)
+	elif is_moving:
+		_play_anim("Running_A", 1.25)
+	elif _happy_timer > 0.0 or st == GameState.RabbitState.HOME:
+		_play_anim("Cheer" if _happy_timer > 0.0 else "Waving", 1.0)
+	elif st == GameState.RabbitState.GUARDED:
+		_play_anim("Waving", 1.35)
+	else:
+		_play_anim("Idle_A", 1.0)
 
 func _process_guarded(_delta: float) -> void:
 	if is_instance_valid(mira):
@@ -147,14 +158,10 @@ func _process_available(_delta: float) -> void:
 	if not is_instance_valid(mira):
 		return
 	var d := Vector2(mira.global_position.x - global_position.x, mira.global_position.z - global_position.z).length()
-	# Automatic recruitment on approach (even from flight!)
 	if d < 3.6:
 		GameState.set_rabbit_state(rabbit_id, GameState.RabbitState.FOLLOWING)
-		greeting_time = 0.0 if GameState.reduced_motion else 1.6
-		_happy_timer = 1.5
-		AudioManager.cancel_line("guide_" + rabbit_id)
+		_happy_timer = 1.6
 		AudioManager.play_sfx("rabbit_hop", 0.85, 1.15)
-		AudioManager.cancel_line("discovery_" + rabbit_id)
 		AudioManager.queue_dialogue("rabbit_thanks", 3, 2.0)
 		if vfx:
 			vfx.spawn_burst(global_position + Vector3(0, 0.9, 0), [Color(1.0, 0.45, 0.65), Color(1.0, 0.88, 0.35)], 14, 2.8, 0.75, 0.09, 3.0)
@@ -162,22 +169,6 @@ func _process_available(_delta: float) -> void:
 func _process_following(delta: float) -> bool:
 	if not is_instance_valid(mira):
 		return false
-	if greeting_time > 0:
-		greeting_time = maxf(0, greeting_time - delta)
-		var t := 1.0 - greeting_time / 1.6
-		if global_position.distance_to(mira.global_position) < 4.0:
-			if rabbit_id == "white":
-				_happy_timer = 0
-				model_node.position.y = absf(sin(t*PI*3)) * 0.6
-			elif rabbit_id == "golden":
-				var orbit := Vector3(cos(TAU*t),0,sin(TAU*t))*1.25
-				global_position = global_position.move_toward(Vector3(mira.position.x,0,mira.position.z)+orbit,delta*7)
-				if greeting_time == 0:
-					vfx.spawn_burst(global_position,[Color.PINK, Color.GOLD],12,2,0.7,0.09,3)
-			else:
-				_happy_timer = 0
-				global_position = global_position.move_toward(Vector3(mira.position.x+0.75,0,mira.position.z),delta*2)
-			return false
 	var target_xz := Vector3(mira.global_position.x + follow_offset.x, 0.0, mira.global_position.z + follow_offset.z)
 	var dist := Vector2(target_xz.x - global_position.x, target_xz.z - global_position.z).length()
 	if dist < 1.2:
@@ -193,25 +184,18 @@ func _process_returning_home(delta: float) -> bool:
 		global_position = home_slot_pos
 		_is_bubble_riding = false
 		rescue_bubble.visible = false
-		# Count ONLY on actual arrival at resting place!
 		GameState.set_rabbit_state(rabbit_id, GameState.RabbitState.HOME)
-		_happy_timer = 2.5
+		_happy_timer = 2.8
 		if vfx:
 			vfx.spawn_burst(global_position + Vector3(0, 0.8, 0), [Color(1.0, 0.88, 0.32), Color(1.0, 0.50, 0.72), Color(0.55, 0.95, 0.65)], 18, 3.2, 0.85, 0.10, 3.2)
 		return false
 	return _navigate_toward(home_slot_pos, delta, catchup_speed * 0.95, true)
 
 func _process_home(delta: float) -> void:
-	rotation.y = lerp_angle(rotation.y, 0, delta * 5)
-	if hug_time > 0:
-		hug_time -= delta
-		return
-	# Play happily around Mother Rabbit!
-	var orbit := home_slot_pos + Vector3(cos(_time * 1.1 + float(rabbit_id.length())) * 0.35, 0.0, sin(_time * 1.1) * 0.35)
+	var orbit := home_slot_pos + Vector3(cos(_time * 1.1 + float(rabbit_id.length())) * 0.32, 0.0, sin(_time * 1.1) * 0.32)
 	global_position = global_position.lerp(orbit, clampf(delta * 3.0, 0.0, 1.0))
 
 func _navigate_toward(dest: Vector3, delta: float, spd: float, is_returning: bool) -> bool:
-	# If genuinely stranded/stalled, ride a visible glowing magical bubble gently across!
 	if _is_bubble_riding:
 		rescue_bubble.visible = true
 		var to_d := Vector3(dest.x - global_position.x, 0.0, dest.z - global_position.z)
@@ -227,7 +211,6 @@ func _navigate_toward(dest: Vector3, delta: float, spd: float, is_returning: boo
 		rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clampf(delta * 8.0, 0.0, 1.0))
 		return true
 
-	# Staggered NavMesh target updates
 	_nav_update_timer -= delta
 	if _nav_update_timer <= 0.0:
 		_nav_update_timer = 0.18
@@ -246,7 +229,6 @@ func _navigate_toward(dest: Vector3, delta: float, spd: float, is_returning: boo
 	global_position.y = 0.0
 	rotation.y = lerp_angle(rotation.y, atan2(move_dir.x, move_dir.z), clampf(delta * 10.0, 0.0, 1.0))
 
-	# Detect lack of progress (e.g. stranded across river or blocked) -> magical bubble ride!
 	var moved := global_position.distance_to(_last_check_pos)
 	if moved < 0.015:
 		_stall_timer += delta
