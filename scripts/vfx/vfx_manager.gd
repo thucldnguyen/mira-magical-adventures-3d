@@ -26,6 +26,8 @@ func spawn_charge(source_node: Node3D, duration: float = 0.26) -> void:
 	for i in range(count):
 		var m := MeshInstance3D.new()
 		var sph := SphereMesh.new()
+		sph.radial_segments = 8
+		sph.rings = 4
 		sph.radius = 0.065
 		sph.height = 0.13
 		m.mesh = sph
@@ -231,6 +233,8 @@ func spawn_burst(pos: Vector3, colors: Array[Color], count: int = 16, speed: flo
 	for i in range(n):
 		var m := MeshInstance3D.new()
 		var sph := SphereMesh.new()
+		sph.radial_segments = 8
+		sph.rings = 4
 		sph.radius = radius
 		sph.height = radius * 2.0
 		m.mesh = sph
@@ -264,6 +268,8 @@ func spawn_takeoff_swirl(pos: Vector3) -> void:
 func spawn_flight_trail_dot(pos: Vector3) -> void:
 	var m := MeshInstance3D.new()
 	var sph := SphereMesh.new()
+	sph.radial_segments = 8
+	sph.rings = 4
 	sph.radius = 0.11
 	sph.height = 0.22
 	m.mesh = sph

@@ -7,11 +7,9 @@ var main: Node3D
 var mira: MiraController
 var valley: RainbowValley
 var frame_times_ms: Array[float] = []
-var start_ms: int = 0
 var ready_ms: int = 0
 
 func _ready() -> void:
-	start_ms = Time.get_ticks_msec()
 	SaveManager.save_enabled = false
 	GameState.reset_progress_in_memory()
 	var main_scene := load("res://scenes/Main.tscn") as PackedScene
@@ -20,7 +18,8 @@ func _ready() -> void:
 	mira = main.mira
 	valley = main.valley
 	mira.use_test_input = true
-	ready_ms = Time.get_ticks_msec() - start_ms
+	await RenderingServer.frame_post_draw
+	ready_ms = Time.get_ticks_msec()
 	call_deferred("_run_capture_tour")
 
 func _process(delta: float) -> void:
@@ -115,7 +114,7 @@ func _run_capture_tour() -> void:
 	for rid in GameState.RABBIT_IDS:
 		GameState.set_rabbit_state(rid, GameState.RabbitState.HOME)
 		valley.rabbits[rid].sync_position_from_state()
-	await _wait(0.75)
+	await _wait(1.2)
 	await _snap("12_reunion_celebration.png")
 
 	_write_perf_report()
@@ -140,7 +139,7 @@ func _write_perf_report() -> void:
 	var md := "# Rendered Performance Measurements (2019 Intel MacBook Pro)\n\n"
 	md += "- **Renderer**: `%s` (1280×720)\n" % renderer
 	md += "- **Physics**: Jolt Physics\n"
-	md += "- **Startup to First Ready**: %d ms\n" % ready_ms
+	md += "- **Engine start to first rendered frame**: %d ms\n" % ready_ms
 	md += "- **Frames Sampled**: %d\n" % frame_times_ms.size()
 	md += "- **Average Frame Time**: %.2f ms (**%.1f FPS**)\n" % [avg_ms, avg_fps]
 	md += "- **95th Percentile Frame Time**: %.2f ms (%.1f FPS)\n" % [p95_ms, 1000.0 / maxf(p95_ms, 0.001)]

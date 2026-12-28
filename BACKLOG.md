@@ -1,7 +1,7 @@
 # Shared Episode 1 backlog
 
 ## Current
-Codex • M2 in progress. M1 passed 17/17, headless exit diagnostics still open in M5. Next inspect rendered camera, terrain and family. Official export templates downloading into ignored build/templates.
+Codex • M3 active. M2 camera and environment implemented. First render showed tree occlusion, fixed sightline check pending new captures. Do not commit interim images. M5 export download in build/templates.
 
 ## Queue
 - [x] M1 P0 • Protect original save during replay, confirm deletion, keep backup, isolate tests, cancel stale speech.

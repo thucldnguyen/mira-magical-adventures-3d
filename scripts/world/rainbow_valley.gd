@@ -18,9 +18,9 @@ var _reunion_done_visual: bool = false
 var _rng := RandomNumberGenerator.new()
 
 const HOME_SLOTS := {
-	"white": Vector3(-2.3, 0.0, -4.4),
-	"golden": Vector3(0.0, 0.0, -2.9),
-	"gray": Vector3(2.3, 0.0, -4.4),
+	"white": Vector3(-2.0, 0.0, -3.4),
+	"golden": Vector3(0.0, 0.0, -2.55),
+	"gray": Vector3(2.0, 0.0, -3.4),
 }
 
 const RABBIT_SPAWNS := {
@@ -68,15 +68,15 @@ func _build_lighting_and_sky() -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
 	e.tonemap_exposure = 0.82
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.12
-	e.adjustment_contrast = 1.06
+	e.adjustment_saturation = 0.95
+	e.adjustment_contrast = 1.0
 	env.environment = e
 	add_child(env)
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "WarmSun"
 	sun.light_color = Color(1.0, 0.94, 0.82)
-	sun.light_energy = 0.88
+	sun.light_energy = 0.62
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.48
 	sun.shadow_blur = 1.8
@@ -93,9 +93,8 @@ func _build_ground_and_paths() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(110.0, 96.0)
 	mi.mesh = plane
-	var gmat := StandardMaterial3D.new()
-	gmat.albedo_color = Color(0.24, 0.52, 0.22)
-	gmat.roughness = 0.94
+	var gmat := ShaderMaterial.new()
+	gmat.shader = load("res://shaders/meadow.gdshader")
 	mi.material_override = gmat
 	ground.add_child(mi)
 	var col := CollisionShape3D.new()
@@ -106,18 +105,20 @@ func _build_ground_and_paths() -> void:
 	ground.add_child(col)
 	add_child(ground)
 
-	# Region color accents (distinctive soft biome tint discs on ground!)
-	_add_ground_patch(Vector3(-24, 0.015, -10), Vector2(16, 14), Color(0.18, 0.44, 0.24)) # Mushroom Grove emerald moss
-	_add_ground_patch(Vector3(-12, 0.015, 20),  Vector2(18, 14), Color(0.36, 0.58, 0.20)) # Sunflower Hill warm gold-green
-	_add_ground_patch(Vector3(24, 0.015, 2),    Vector2(16, 16), Color(0.22, 0.56, 0.28)) # Crystal Riverbank fresh green
-	_add_ground_patch(Vector3(0, 0.018, -5.0),  Vector2(12, 10), Color(0.30, 0.56, 0.25)) # Cottage garden lawn
-
-	# Generous warm dirt/pebble paths connecting Cottage -> Grove, River Bridge, Sunflower Hill!
-	var path_col := Color(0.64, 0.50, 0.34)
-	_add_path_strip(Vector3(0, 0.025, 1.5), Vector3(24, 0.025, 1.5), 3.4, path_col)      # East to Bridge & Riverbank
-	_add_path_strip(Vector3(0, 0.025, 1.5), Vector3(-24, 0.025, -9.5), 3.2, path_col)    # West-NW to Mushroom Grove
-	_add_path_strip(Vector3(0, 0.025, 1.5), Vector3(-11, 0.025, 19.5), 3.2, path_col)    # South-SW to Sunflower Hill
-	_add_path_strip(Vector3(0, 0.025, -4.5), Vector3(0, 0.025, 2.5), 3.4, path_col)      # Cottage entrance
+	# Keep playable paths level and put rolling hills behind the tree line.
+	for i in range(22):
+		var a := TAU * i / 22.0
+		var hill := MeshInstance3D.new()
+		var hill_shape := SphereMesh.new()
+		hill_shape.radial_segments = 16
+		hill_shape.rings = 8
+		hill.mesh = hill_shape
+		hill.scale = Vector3(29, 11 + 6*sin(a*5), 26)
+		hill.position = Vector3(68*cos(a), -1, 61*sin(a))
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color("649e83").lerp(Color("85aaa3"), absf(sin(a*3)))
+		hill.material_override = mat
+		add_child(hill)
 
 	# Visible rounded boundary hedges/trees around valley perimeter (no invisible traps!)
 	for x in range(-40, 42, 6):
@@ -126,38 +127,6 @@ func _build_ground_and_paths() -> void:
 	for z in range(-30, 32, 6):
 		_spawn_tree(Vector3(-41.5, 0, z), "tree_oak", false)
 		_spawn_tree(Vector3(41.5, 0, z), "tree_blossom", false)
-
-func _add_ground_patch(pos: Vector3, sz: Vector2, col: Color) -> void:
-	var mi := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = sz.x * 0.5
-	cyl.bottom_radius = sz.x * 0.52
-	cyl.height = 0.03
-	cyl.radial_segments = 24
-	mi.mesh = cyl
-	mi.scale = Vector3(1.0, 1.0, sz.y / sz.x)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = col
-	mat.roughness = 0.94
-	mi.material_override = mat
-	mi.position = pos
-	add_child(mi)
-
-func _add_path_strip(a: Vector3, b: Vector3, width: float, col: Color) -> void:
-	var diff := b - a
-	var length := Vector2(diff.x, diff.z).length()
-	var mid := (a + b) * 0.5
-	var mi := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(width, length)
-	mi.mesh = plane
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = col
-	mat.roughness = 0.92
-	mi.material_override = mat
-	mi.position = mid
-	mi.rotation.y = atan2(diff.x, diff.z)
-	add_child(mi)
 
 func _build_crystal_river_and_bridge() -> void:
 	var river_x := 12.0
@@ -286,16 +255,16 @@ func _build_cottage_and_mother_rabbit() -> void:
 	_spawn_prop_static("carrot_bed", Vector3(4.8, 0, -7.0), 1.0, false)
 
 	# Cozy garden fence + auto-opening Garden Gate!
-	for fx in [-5.4, -3.0, 3.0, 5.4]:
-		_spawn_prop_static("fence", Vector3(fx, 0, -3.6), 1.0, true)
+	for fx in [-6.2, -4.0, 4.0, 6.2]:
+		_spawn_prop_static("fence", Vector3(fx, 0, -5.3), 1.0, true)
 	var gate := InteractiveProps.GardenGate.new()
 	gate.name = "CottageGardenGate"
-	gate.position = Vector3(0.0, 0.0, -3.6)
+	gate.position = Vector3(0.0, 0.0, -5.3)
 	gate.setup()
 	add_child(gate)
 
 	# Three visible resting mats for the baby rabbits!
-	var slot_cols := [Color(0.98, 0.72, 0.82), Color(1.0, 0.86, 0.45), Color(0.62, 0.90, 0.82)]
+	var slot_cols := [Color("bd527a"), Color("ad632c"), Color("367c89")]
 	var idx := 0
 	for rid in GameState.RABBIT_IDS:
 		var p: Vector3 = HOME_SLOTS[rid]
@@ -318,7 +287,7 @@ func _build_cottage_and_mother_rabbit() -> void:
 	if mr_scene:
 		mother_rabbit = mr_scene.instantiate() as Node3D
 		mother_rabbit.name = "MotherRabbit"
-		mother_rabbit.position = Vector3(0.0, 0.0, -5.8)
+		mother_rabbit.position = Vector3(0.0, 0.0, -4.55)
 		mother_rabbit.scale = Vector3.ONE * 1.18
 		add_child(mother_rabbit)
 
@@ -442,8 +411,22 @@ func _spawn_tree(pos: Vector3, variant: String, register_occluder: bool, custom_
 		vis.rotation.y = _rng.randf_range(0.0, TAU)
 		tree_body.add_child(vis)
 		tree_body.visual = vis
-		if register_occluder and occlusion_fader:
-			occlusion_fader.register_occluder(tree_body, 2.3, 3.6)
+		if register_occluder:
+			for i in range(3):
+				var crown := MeshInstance3D.new()
+				crown.name = "CanopyTuft"
+				var puff := SphereMesh.new()
+				puff.radial_segments = 12
+				puff.rings = 6
+				crown.mesh = puff
+				crown.scale = Vector3(1.9, 1.65, 1.7)
+				crown.position = Vector3(cos(i*2.1), 2.65 + i*0.2, sin(i*2.1))
+				var leaves := StandardMaterial3D.new()
+				leaves.albedo_color = Color("ea90ac") if variant == "tree_blossom" else Color("489861").lightened(i*0.07)
+				crown.material_override = leaves
+				vis.add_child(crown)
+		if occlusion_fader:
+			occlusion_fader.register_occluder(tree_body, 2.55, 4.8)
 	# Narrow trunk collider matching the visible bark!
 	var col := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()
@@ -479,12 +462,15 @@ func _build_multimesh_foliage() -> void:
 	# 680 stylized grass tufts + 220 colorful meadow flowers in 2 batched MultiMesh draw calls!
 	var grass_mm := MultiMesh.new()
 	grass_mm.transform_format = MultiMesh.TRANSFORM_3D
-	var blade := PrismMesh.new()
-	blade.size = Vector3(0.28, 0.42, 0.22)
+	var blade := SphereMesh.new()
+	blade.radial_segments = 5
+	blade.rings = 3
+	blade.radius = 0.11
+	blade.height = 0.28
 	grass_mm.mesh = blade
 	grass_mm.instance_count = 680
 	var gmat := StandardMaterial3D.new()
-	gmat.albedo_color = Color(0.18, 0.45, 0.18)
+	gmat.albedo_color = Color(0.29, 0.54, 0.30)
 	gmat.roughness = 0.88
 	var gmi := MultiMeshInstance3D.new()
 	gmi.multimesh = grass_mm
@@ -494,7 +480,7 @@ func _build_multimesh_foliage() -> void:
 		var pz := _rng.randf_range(-31.0, 31.0)
 		if absf(px - 12.0) < 3.6:
 			px -= 6.0
-		var tf := Transform3D(Basis.from_euler(Vector3(0, _rng.randf_range(0, TAU), 0)).scaled(Vector3.ONE * _rng.randf_range(0.75, 1.3)), Vector3(px, 0.18, pz))
+		var tf := Transform3D(Basis.from_euler(Vector3(0, _rng.randf_range(0, TAU), 0)).scaled(Vector3.ONE * _rng.randf_range(0.75, 1.3)), Vector3(px, 0.03, pz))
 		grass_mm.set_instance_transform(i, tf)
 	add_child(gmi)
 
@@ -502,6 +488,8 @@ func _build_multimesh_foliage() -> void:
 	fl_mm.transform_format = MultiMesh.TRANSFORM_3D
 	fl_mm.use_colors = true
 	var sph := SphereMesh.new()
+	sph.radial_segments = 8
+	sph.rings = 4
 	sph.radius = 0.14
 	sph.height = 0.18
 	fl_mm.mesh = sph
@@ -627,4 +615,13 @@ func _trigger_reunion_visuals(instant: bool) -> void:
 		if f.has_method("on_lightning_hit") and f.can_react_to_lightning():
 			f.call("on_lightning_hit", mira)
 	if not instant and is_instance_valid(mira) and mira.animator:
-		mira.animator.trigger_celebrate(2.5)
+		mira.animator.trigger_celebrate(4.0)
+		if mother_rabbit and not GameState.reduced_motion:
+			var hug := create_tween().set_parallel()
+			hug.tween_property(mother_rabbit, "position:z", -3.75, 0.55)
+			for rid in rabbits:
+				var child: RabbitCompanion = rabbits[rid]
+				child.hug_time = 3.2
+				var spot := Vector3(signf(child.home_slot_pos.x)*0.93, 0, -3.35 if rid != "golden" else -2.8)
+				hug.tween_property(child, "position", spot, 0.55)
+			hug.chain().tween_property(mother_rabbit, "position:z", -4.55, 0.6).set_delay(2.6)

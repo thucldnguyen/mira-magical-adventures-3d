@@ -17,6 +17,7 @@ var rescue_bubble: MeshInstance3D = null
 var _time: float = 0.0
 var _hop_phase: float = 0.0
 var _call_cooldown: float = 0.0
+var hug_time := 0.0
 var _happy_timer: float = 0.0
 var _stall_timer: float = 0.0
 var _last_check_pos: Vector3 = Vector3.ZERO
@@ -180,6 +181,10 @@ func _process_returning_home(delta: float) -> bool:
 	return _navigate_toward(home_slot_pos, delta, catchup_speed * 0.95, true)
 
 func _process_home(delta: float) -> void:
+	rotation.y = lerp_angle(rotation.y, 0, delta * 5)
+	if hug_time > 0:
+		hug_time -= delta
+		return
 	# Play happily around Mother Rabbit!
 	var orbit := home_slot_pos + Vector3(cos(_time * 1.1 + float(rabbit_id.length())) * 0.35, 0.0, sin(_time * 1.1) * 0.35)
 	global_position = global_position.lerp(orbit, clampf(delta * 3.0, 0.0, 1.0))
