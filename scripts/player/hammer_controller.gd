@@ -163,7 +163,7 @@ func _update_assisted_casting(delta: float) -> void:
 				candidate = c
 
 	# Otherwise check closed magic flower (for delightful first-30-seconds discovery!)
-	if candidate == null:
+	if candidate == null and GameState.has_started_move:
 		for f in get_tree().get_nodes_in_group("assist_flowers"):
 			if f is Node3D and f.has_method("can_assist_bloom") and f.call("can_assist_bloom"):
 				var d := Vector2(f.global_position.x - mpos.x, f.global_position.z - mpos.z).length()

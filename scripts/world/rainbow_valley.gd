@@ -52,6 +52,7 @@ func build_world(p_mira: MiraController, p_vfx: VFXManager, p_fader: OcclusionFa
 	var guide := preload("res://scripts/world/guide.gd").new()
 	guide.name = "ButterflyGuide"
 	add_child(guide)
+	add_child(preload("res://scripts/world/valley_magic.gd").new())
 
 	GameState.home_count_changed.connect(_on_home_count_changed)
 	GameState.reunion_triggered.connect(_on_reunion_triggered)
@@ -414,6 +415,7 @@ func _spawn_tree(pos: Vector3, variant: String, register_occluder: bool, custom_
 		vis.rotation.y = _rng.randf_range(0.0, TAU)
 		tree_body.add_child(vis)
 		tree_body.visual = vis
+		tree_body.add_to_group("apple_trees")
 		if register_occluder:
 			for i in range(3):
 				var crown := MeshInstance3D.new()

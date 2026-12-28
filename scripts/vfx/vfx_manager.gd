@@ -273,7 +273,7 @@ func spawn_flight_trail_dot(pos: Vector3) -> void:
 	sph.radius = 0.11
 	sph.height = 0.22
 	m.mesh = sph
-	var col := Color(0.38, 0.86, 1.0, 0.82) if _rng.randf() > 0.45 else Color(1.0, 0.86, 0.32, 0.82)
+	var col := Color.from_hsv(fposmod(Time.get_ticks_msec() / 1600.0, 1.0), 0.56, 1.0, 0.82)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
