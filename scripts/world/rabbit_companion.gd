@@ -17,6 +17,7 @@ var rescue_bubble: MeshInstance3D = null
 var _time: float = 0.0
 var _hop_phase: float = 0.0
 var _call_cooldown: float = 0.0
+var greeting_time := 0.0
 var hug_time := 0.0
 var _happy_timer: float = 0.0
 var _stall_timer: float = 0.0
@@ -112,7 +113,9 @@ func _physics_process(delta: float) -> void:
 
 	# Expressive idle/hop animation
 	if model_node:
-		if _is_bubble_riding:
+		if greeting_time > 0 and rabbit_id == "white":
+			pass
+		elif _is_bubble_riding:
 			model_node.position.y = 0.25 + sin(_time * 5.0) * 0.12
 		elif is_moving:
 			_hop_phase += delta * 11.5
@@ -147,7 +150,9 @@ func _process_available(_delta: float) -> void:
 	# Automatic recruitment on approach (even from flight!)
 	if d < 3.6:
 		GameState.set_rabbit_state(rabbit_id, GameState.RabbitState.FOLLOWING)
+		greeting_time = 0.0 if GameState.reduced_motion else 1.6
 		_happy_timer = 1.5
+		AudioManager.cancel_line("guide_" + rabbit_id)
 		AudioManager.play_sfx("rabbit_hop", 0.85, 1.15)
 		AudioManager.cancel_line("discovery_" + rabbit_id)
 		AudioManager.queue_dialogue("rabbit_thanks", 3, 2.0)
@@ -157,6 +162,22 @@ func _process_available(_delta: float) -> void:
 func _process_following(delta: float) -> bool:
 	if not is_instance_valid(mira):
 		return false
+	if greeting_time > 0:
+		greeting_time = maxf(0, greeting_time - delta)
+		var t := 1.0 - greeting_time / 1.6
+		if global_position.distance_to(mira.global_position) < 4.0:
+			if rabbit_id == "white":
+				_happy_timer = 0
+				model_node.position.y = absf(sin(t*PI*3)) * 0.6
+			elif rabbit_id == "golden":
+				var orbit := Vector3(cos(TAU*t),0,sin(TAU*t))*1.25
+				global_position = global_position.move_toward(Vector3(mira.position.x,0,mira.position.z)+orbit,delta*7)
+				if greeting_time == 0:
+					vfx.spawn_burst(global_position,[Color.PINK, Color.GOLD],12,2,0.7,0.09,3)
+			else:
+				_happy_timer = 0
+				global_position = global_position.move_toward(Vector3(mira.position.x+0.75,0,mira.position.z),delta*2)
+			return false
 	var target_xz := Vector3(mira.global_position.x + follow_offset.x, 0.0, mira.global_position.z + follow_offset.z)
 	var dist := Vector2(target_xz.x - global_position.x, target_xz.z - global_position.z).length()
 	if dist < 1.2:

@@ -24,6 +24,6 @@ func _process(_delta: float) -> void:
 		var p := node.global_position
 		var t := (p.z - aim.z) / maxf(0.01, eye.z - aim.z)
 		var ray := aim.lerp(eye, clampf(t, 0, 1))
-		var blocked := t > -0.08 and t < 1.25 and absf(p.x - ray.x) < entry.radius and ray.y < entry.height + 1.6
+		var blocked: bool = t > -0.08 and t < 1.25 and absf(p.x - ray.x) < entry.radius and ray.y < entry.height + 1.6
 		for part in entry.parts:
 			part[0].visible = not blocked or (part[1] and ray.y > 2.5)

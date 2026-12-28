@@ -18,6 +18,9 @@ var _music_duck_target: float = 1.0
 var _music_duck_current: float = 1.0
 
 const VOICE_MANIFEST := {
+	"guide_white": {"file":"", "speaker":"Mira", "text":"Mình theo bạn bướm đến rừng nấm nhé!"},
+	"guide_gray": {"file":"", "speaker":"Mira", "text":"Mình theo bạn bướm đến đồi hoa hướng dương nhé!"},
+	"guide_golden": {"file":"", "speaker":"Mira", "text":"Mình theo bạn bướm qua cầu tìm Thỏ Vàng nhé!"},
 	"intro_mother": {"file": "res://assets/audio/vi/mission.mp3", "speaker": "Mẹ Thỏ", "text": "Mira ơi, ba bạn thỏ con đi lạc mất rồi! Con giúp cô tìm các bạn nhé!"},
 	"intro_mira": {"file": "res://assets/audio/vi/mira.yes.mp3", "speaker": "Mira", "text": "Dạ! Để con đi tìm các bạn!"},
 	"discovery_white": {"file": "res://assets/audio/vi/rabbit.call0.mp3", "speaker": "Thỏ Trắng", "text": "Chào Mira! Mình là Thỏ Trắng! Bạn tới giúp mình với!"},

@@ -10,6 +10,7 @@ var hammer_crystal_mat: StandardMaterial3D
 
 var _rest_poses: Dictionary = {}
 var _bone_ids: Dictionary = {}
+var idle_clock := 0.0
 var _time: float = 0.0
 var _blink_timer: float = 2.4
 var _blink_amount: float = 0.0
@@ -151,6 +152,15 @@ func trigger_bump(duration: float = 0.35) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if not GameState.reduced_motion and move_speed_ratio < 0.05 and not is_flying and _hammer_state == "idle":
+		idle_clock += delta
+		if idle_clock > 6.0:
+			trigger_celebrate(1.3)
+			idle_clock = 0.0
+		if _celebrate_timer > 0:
+			get_parent().rotation.y = lerp_angle(get_parent().rotation.y, 0, delta*5)
+	else:
+		idle_clock = 0
 	if _celebrate_timer > 0.0:
 		_celebrate_timer = maxf(0.0, _celebrate_timer - delta)
 	if _bump_timer > 0.0:
@@ -177,7 +187,7 @@ func _process(delta: float) -> void:
 		var target_roll := 0.0
 		var target_scale := Vector3.ONE * 1.65
 		if is_flying:
-			target_pitch = 18.0 * move_speed_ratio + sin(_time * 3.0) * 3.0
+			target_pitch = 29.0 * move_speed_ratio + sin(_time * 3.0) * 3.0
 			target_roll = clampf(bank_angle * 22.0, -24.0, 24.0)
 		elif is_taking_off:
 			target_scale = Vector3(1.76, 1.48, 1.76)
@@ -215,7 +225,12 @@ func _animate_skeleton(_delta: float) -> void:
 	_set_bone_rot("ctrl_lid_upper_r", Vector3(_blink_amount * 28.0, 0, 0))
 
 	# Legs: walking vs flying superhero tuck vs idle
-	if is_flying:
+	if is_taking_off:
+		_set_bone_rot("thigh_l", Vector3(-32,0,0))
+		_set_bone_rot("thigh_r", Vector3(-32,0,0))
+		_set_bone_rot("calf_l", Vector3(48,0,0))
+		_set_bone_rot("calf_r", Vector3(48,0,0))
+	elif is_flying:
 		_set_bone_rot("thigh_l", Vector3(-18.0 + sin(_time * 4.0) * 6.0, 0, 0))
 		_set_bone_rot("calf_l", Vector3(26.0, 0, 0))
 		_set_bone_rot("thigh_r", Vector3(-28.0 + cos(_time * 4.0) * 6.0, 0, 0))
@@ -266,7 +281,7 @@ func _animate_skeleton(_delta: float) -> void:
 		_set_bone_rot("lowerarm_r", Vector3(-22.0, 0, 0))
 
 	# Secondary motion: flowing cape & bouncy pigtails!
-	var cape_lift := 42.0 if is_flying else (18.0 * move_speed_ratio + 4.0)
+	var cape_lift := 58.0 if is_flying else (18.0 * move_speed_ratio + 4.0)
 	var cape_wave := sin(_time * (11.0 if is_flying else 4.5)) * (12.0 if is_flying else 5.0)
 	for suffix in ["l", "c", "r"]:
 		_set_bone_rot("cape_01_" + suffix, Vector3(cape_lift, 0, 0))

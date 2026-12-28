@@ -49,6 +49,9 @@ func build_world(p_mira: MiraController, p_vfx: VFXManager, p_fader: OcclusionFa
 	_build_multimesh_foliage()
 	_build_navigation_mesh()
 	_spawn_encounters_and_rabbits()
+	var guide := preload("res://scripts/world/guide.gd").new()
+	guide.name = "ButterflyGuide"
+	add_child(guide)
 
 	GameState.home_count_changed.connect(_on_home_count_changed)
 	GameState.reunion_triggered.connect(_on_reunion_triggered)
