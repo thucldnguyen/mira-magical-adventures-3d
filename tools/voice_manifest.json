@@ -1,0 +1,20 @@
+{
+  "locale": "vi-VN",
+  "notes": "32 authorized Vietnamese clips are bundled in assets/audio/vi/. These 2 optional new lines currently fall back cleanly to Vietnamese captions + chimes offline.",
+  "missing_lines": [
+    {
+      "id": "takeoff",
+      "speaker": "Mira",
+      "cast_voice": "Lam",
+      "text": "Bay lên nào!",
+      "target_file": "assets/audio/vi/mira.takeoff.mp3"
+    },
+    {
+      "id": "tree_detour",
+      "speaker": "Bố",
+      "cast_voice": "Tran Nguyen",
+      "text": "Mira ơi, mình đi vòng qua cái cây nhé!",
+      "target_file": "assets/audio/vi/bo.tree_detour.mp3"
+    }
+  ]
+}

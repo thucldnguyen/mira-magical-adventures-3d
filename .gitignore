@@ -1,0 +1,6 @@
+.godot/
+*.tmp
+*.log
+.DS_Store
+build/*.dmg
+build/*.zip
