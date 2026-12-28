@@ -23,10 +23,12 @@ import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { makePerson } from '/cast/body.js';
 import { CAST } from '/cast/cast.js';
+import { HEADS, wearHead } from '/studio/heads.js';
 
 window.exportMiraHero = async () => {
   const p = await makePerson({ design: CAST.mira, name: 'mira', clay: false, live: false, base: '/cast/' });
   p.wear('hero');
+  await wearHead(p, HEADS.mira);
   p.root.updateMatrixWorld(true);
 
   // Remove invisible meshes (play/dungarees outfits) so the GLB is super clean and lightweight
