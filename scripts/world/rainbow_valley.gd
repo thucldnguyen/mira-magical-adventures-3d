@@ -84,7 +84,10 @@ func _build_lighting_and_sky() -> void:
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.48
 	sun.shadow_blur = 1.8
-	sun.directional_shadow_max_distance = 75.0
+	# The camera is 12–16 units from Mira. Keep the visible path and
+	# foreground in one shadow map instead of rendering four cascades.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 33.0
 	sun.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
 	add_child(sun)
 
@@ -100,6 +103,7 @@ func _build_ground_and_paths() -> void:
 	var gmat := ShaderMaterial.new()
 	gmat.shader = load("res://shaders/meadow.gdshader")
 	mi.material_override = gmat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ground.add_child(mi)
 	var col := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -122,6 +126,7 @@ func _build_ground_and_paths() -> void:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color("649e83").lerp(Color("85aaa3"), absf(sin(a*3)))
 		hill.material_override = mat
+		hill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(hill)
 
 	# Visible rounded boundary hedges/trees around valley perimeter (no invisible traps!)
@@ -149,6 +154,7 @@ func _build_crystal_river_and_bridge() -> void:
 	wmat.shader = load("res://shaders/water.gdshader")
 	water_mi.material_override = wmat
 	water_mi.position = Vector3(river_x, 0.05, 0.0)
+	water_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water_mi)
 
 	# Water zone query helper
@@ -170,6 +176,7 @@ func _build_crystal_river_and_bridge() -> void:
 		bmat.roughness = 0.9
 		bank.material_override = bmat
 		bank.position = Vector3(river_x + side * (river_w * 0.5 + 0.35), 0.02, 0.0)
+		bank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(bank)
 
 	# Grounded river barriers (split north & south of the Wide Bridge at z = 1.5!)
@@ -487,6 +494,7 @@ func _build_multimesh_foliage() -> void:
 			px -= 6.0
 		var tf := Transform3D(Basis.from_euler(Vector3(0, _rng.randf_range(0, TAU), 0)).scaled(Vector3.ONE * _rng.randf_range(0.75, 1.3)), Vector3(px, 0.03, pz))
 		grass_mm.set_instance_transform(i, tf)
+	gmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(gmi)
 
 	var fl_mm := MultiMesh.new()
@@ -513,6 +521,7 @@ func _build_multimesh_foliage() -> void:
 			px += 6.5
 		fl_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(px, 0.14, pz)))
 		fl_mm.set_instance_color(i, palette[i % palette.size()])
+	fmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(fmi)
 
 func _build_navigation_mesh() -> void:
@@ -568,7 +577,7 @@ func _process(delta: float) -> void:
 	_smoke_timer -= delta
 	if _smoke_timer <= 0.0:
 		_smoke_timer = 1.1 if GameState.reduced_motion else 0.55
-		if vfx:
+		if vfx and mira.position.distance_squared_to(chimney_pos) < 625.0:
 			vfx.spawn_burst(chimney_pos, [Color(0.96, 0.96, 0.96, 0.65)], 1, 0.5, 2.0, 0.24, 1.4)
 
 	# Check if Mira enters Mother Rabbit's home yard -> send ALL current followers home!

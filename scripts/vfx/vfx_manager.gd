@@ -7,16 +7,36 @@ var effekseer_available: bool = false
 var _active_bolts: Array[Dictionary] = []
 var _active_rings: Array[Dictionary] = []
 var _active_particles: Array[Dictionary] = []
+var _sparks: Array[Dictionary] = []
+var _batch := MultiMesh.new()
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.randomize()
+	var shape := SphereMesh.new()
+	shape.radial_segments = 8
+	shape.rings = 4
+	shape.radius = 1.0
+	shape.height = 2.0
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/sparks.gdshader")
+	shape.material = material
+	_batch.transform_format = MultiMesh.TRANSFORM_3D
+	_batch.use_colors = true
+	_batch.mesh = shape
+	_batch.instance_count = 64
+	_batch.visible_instance_count = 0
+	var batch_node := MultiMeshInstance3D.new()
+	batch_node.multimesh = _batch
+	batch_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch_node)
 	effekseer_available = ClassDB.class_exists("EffekseerEmitter3D")
 
 func _process(delta: float) -> void:
 	_update_bolts(delta)
 	_update_rings(delta)
 	_update_particles(delta)
+	_update_sparks(delta)
 
 # ---------------------------------------------------------------------------
 # 1. HAMMER CHARGE SWIRL (200-350 ms inward sparks + crystal glow)
@@ -231,67 +251,48 @@ func _update_rings(delta: float) -> void:
 func spawn_burst(pos: Vector3, colors: Array[Color], count: int = 16, speed: float = 3.8, life: float = 0.65, radius: float = 0.09, upward_bias: float = 2.4) -> void:
 	var n: int = maxi(4, count / 2) if GameState.reduced_motion else count
 	for i in range(n):
-		var m := MeshInstance3D.new()
-		var sph := SphereMesh.new()
-		sph.radial_segments = 8
-		sph.rings = 4
-		sph.radius = radius
-		sph.height = radius * 2.0
-		m.mesh = sph
-		var col: Color = colors[i % colors.size()]
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.albedo_color = col
-		mat.emission_enabled = true
-		mat.emission = col
-		mat.emission_energy_multiplier = 1.8
-		m.material_override = mat
-		add_child(m)
-		m.global_position = pos + Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf_range(0.0, 0.3), _rng.randf_range(-0.2, 0.2))
+		var start := pos + Vector3(_rng.randf_range(-0.2, 0.2), _rng.randf_range(0.0, 0.3), _rng.randf_range(-0.2, 0.2))
 		var ang := _rng.randf_range(0.0, TAU)
 		var spd := _rng.randf_range(speed * 0.45, speed)
-		_active_particles.append({
-			"node": m,
-			"mat": mat,
-			"mode": "ballistic",
-			"vel": Vector3(cos(ang) * spd, _rng.randf_range(upward_bias * 0.5, upward_bias), sin(ang) * spd),
-			"gravity": 6.5,
-			"age": 0.0,
-			"life": life * _rng.randf_range(0.8, 1.15),
-		})
+		var vel := Vector3(cos(ang) * spd, _rng.randf_range(upward_bias * 0.5, upward_bias), sin(ang) * spd)
+		_add_spark(start, vel, radius, colors[i % colors.size()], life * _rng.randf_range(0.8, 1.15), true)
+
+func _add_spark(pos: Vector3, vel: Vector3, radius: float, tint: Color, life: float, ballistic: bool) -> void:
+	_sparks.append({"pos": to_local(pos), "vel": vel, "radius": radius, "tint": tint,
+		"life": life, "age": 0.0, "ballistic": ballistic})
+
+func _update_sparks(delta: float) -> void:
+	if _sparks.is_empty():
+		return
+	if _sparks.size() > _batch.instance_count:
+		_batch.instance_count = maxi(_sparks.size(), _batch.instance_count * 2)
+	# Pack survivors into the visible prefix. No scene-tree churn on a strike.
+	var live := 0
+	for spark in _sparks:
+		spark.age += delta
+		var t: float = spark.age / spark.life
+		if t >= 1:
+			continue
+		if spark.ballistic:
+			spark.vel.y -= 6.5 * delta
+		spark.pos += spark.vel * delta
+		var size: float = spark.radius * (maxf(0.05, 1.0-t) if spark.ballistic else 1.0-t*0.35)
+		var tint: Color = spark.tint
+		tint.a *= 1.0-t
+		_batch.set_instance_transform(live, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size), spark.pos))
+		_batch.set_instance_color(live, tint)
+		_sparks[live] = spark
+		live += 1
+	_sparks.resize(live)
+	_batch.visible_instance_count = live
 
 func spawn_takeoff_swirl(pos: Vector3) -> void:
 	spawn_ring(pos, Color(1.0, 0.88, 0.36, 0.85), 0.4, 2.2, 0.55)
 	spawn_burst(pos + Vector3(0, 0.3, 0), [Color(1.0, 0.90, 0.35), Color(0.45, 0.88, 1.0), Color(1.0, 1.0, 0.9)], 18, 2.6, 0.7, 0.08, 4.2)
 
 func spawn_flight_trail_dot(pos: Vector3) -> void:
-	var m := MeshInstance3D.new()
-	var sph := SphereMesh.new()
-	sph.radial_segments = 8
-	sph.rings = 4
-	sph.radius = 0.11
-	sph.height = 0.22
-	m.mesh = sph
 	var col := Color.from_hsv(fposmod(Time.get_ticks_msec() / 1600.0, 1.0), 0.56, 1.0, 0.82)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = col
-	mat.emission_enabled = true
-	mat.emission = col
-	mat.emission_energy_multiplier = 1.6
-	m.material_override = mat
-	add_child(m)
-	m.global_position = pos
-	_active_particles.append({
-		"node": m,
-		"mat": mat,
-		"mode": "fade",
-		"vel": Vector3(0, 0.15, 0),
-		"age": 0.0,
-		"life": 0.45,
-	})
+	_add_spark(pos, Vector3(0,0.15,0), 0.11, col, 0.45, false)
 
 func spawn_leaf_burst(pos: Vector3) -> void:
 	spawn_burst(pos + Vector3(0, 1.8, 0), [Color(0.32, 0.72, 0.28), Color(0.55, 0.82, 0.30), Color(0.95, 0.82, 0.32)], 12, 2.4, 0.95, 0.10, 1.6)
@@ -379,14 +380,6 @@ func _update_particles(delta: float) -> void:
 				var rot_off := Vector3(off.x * cos(ang) - off.z * sin(ang), off.y, off.x * sin(ang) + off.z * cos(ang))
 				node.global_position = target_pos + rot_off
 				node.scale = Vector3.ONE * (1.0 - t * 0.5)
-		elif mode == "ballistic":
-			var vel: Vector3 = p["vel"]
-			vel.y -= float(p["gravity"]) * delta
-			p["vel"] = vel
-			node.global_position += vel * delta
-			node.scale = Vector3.ONE * maxf(0.05, 1.0 - t)
-			if p.has("mat"):
-				p["mat"].albedo_color.a = 1.0 - t
 		elif mode == "fade":
 			node.global_position += Vector3(p["vel"]) * delta
 			node.scale = Vector3.ONE * (1.0 - t * 0.35)

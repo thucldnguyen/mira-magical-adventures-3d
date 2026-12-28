@@ -249,20 +249,24 @@ class CritterReactor extends Node3D:
 		elif kind == "firefly":
 			col = Color(0.98, 0.96, 0.42)
 			count = 5
+		# A flock shares its geometry and tint. These tiny props occupy a few pixels.
+		var sph := SphereMesh.new()
+		sph.radial_segments = 10
+		sph.rings = 5
+		sph.radius = 0.14 if kind != "firefly" else 0.07
+		sph.height = sph.radius * (1.2 if kind == "fish" else 1.8)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = col
+		if kind == "firefly":
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.emission_enabled = true
+			mat.emission = col
+			mat.emission_energy_multiplier = 2.5
+		sph.material = mat
 		for i in range(count):
 			var mi := MeshInstance3D.new()
-			var sph := SphereMesh.new()
-			sph.radius = 0.14 if kind != "firefly" else 0.07
-			sph.height = sph.radius * (1.2 if kind == "fish" else 1.8)
 			mi.mesh = sph
-			var mat := StandardMaterial3D.new()
-			mat.albedo_color = col
-			if kind == "firefly":
-				mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-				mat.emission_enabled = true
-				mat.emission = col
-				mat.emission_energy_multiplier = 2.5
-			mi.material_override = mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mi)
 			_meshes.append(mi)
 	func _process(delta: float) -> void:
