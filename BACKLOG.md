@@ -1,7 +1,7 @@
 # Shared Episode 1 backlog
 
 ## Current
-Gemini Neon owns the ongoing model, rig, base animator, screenshots, recording and release. Codex has finished M7a and the optional M10 motion mode in separate files. The regular launch still uses Gemini’s animator. Do not disturb active work. Run `bash tools/handoff.sh` before editing.
+Gemini Neon owns character and rabbit models, rig, hammer, world and terrain work, base animator, screenshots, recording and release. Codex has finished M7a and the optional M10 motion mode in separate files. The regular launch still uses Gemini’s animator. Do not disturb active work. Run `bash tools/handoff.sh` before editing.
 
 Next after Gemini finishes, run M7b on the integrated model. Compare the two launchers before changing the default. See [motion instructions](docs/CARTOON_MOTION.md) and [measurements](docs/PERFORMANCE.md). The existing standalone app may predate source changes.
 
@@ -27,6 +27,16 @@ Next after Gemini finishes, run M7b on the integrated model. Compare the two lau
 - [ ] M8 P2 • Polish art and motion after the rig settles. Check face and hand poses, foreground trunk popping, tree branches and water reflections. Add a flower gift to Golden’s greeting, improve grass response and check reduced motion across all effects.
 - [ ] M9 P2 • Refresh the recording and captures after integration. Verify each new voice caption against any authorized recordings before adding dialogue.
 - [ ] M6 • Family playtest with Mira. Observe whether she follows the butterfly, recognizes herself and chooses to replay. Keep observations private.
+
+## Parallel options • proposed, unclaimed
+
+From the [six-tool clip](https://www.tiktok.com/@neothebuilder/video/7718497406538534157). Prototype in isolated scenes with placeholder geometry and no save access. Leave live world integration until Gemini hands it off.
+
+- [ ] M11 • Compare [Effekseer](https://github.com/effekseer/EffekseerForGodot4) and native Godot on a single rescue. Keep the moving lightning beam. Try a bubble opening into gold stars and butterflies. Verify GL Compatibility and exported Mac playback, reduced motion, p95 frame time and repeated casts. Keep the native fallback.
+- [ ] M12 • Pair gentle positional rabbit calls with the guide. Test mono, muted voice and interrupted dialogue. Stop requests for help on rescue.
+- [ ] M13 • Test [Jolt](https://docs.godotengine.org/en/stable/tutorials/physics/using_jolt_physics.html) on a ball and fallen apple. Verify fence and tree collisions, bounded speed and recovery with no obstruction to Mira.
+- [ ] M14 • Build a [Godot navigation](https://docs.godotengine.org/en/stable/tutorials/navigation/navigation_using_navigationmeshes.html) test course with trees, gates and a bridge. Verify three followers, unreachable targets and stalled progress. Bake the actual walkable surfaces after the new terrain stabilizes.
+- [ ] M15 • Run keyboard-only rescue and camera visibility checks on the new scene before release. Compare both launchers. Keep Terrain3D evaluation with the world owner. Defer Voxel Tools until digging or building is a gameplay goal.
 
 ## Resume
 Open this folder in your editor and say “Read AGENTS.md and BACKLOG.md. Take over the active task, inspect local changes, then implement and verify the next open items. Update the baton as you go.”
