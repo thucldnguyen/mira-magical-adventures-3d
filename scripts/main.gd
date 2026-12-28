@@ -9,6 +9,9 @@ var hud: HUDController
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	if "--smoke" in OS.get_cmdline_user_args():
+		SaveManager.save_enabled = false
+		_smoke_test()
 	SaveManager.load_game()
 	AudioManager.apply_volumes()
 
@@ -55,10 +58,29 @@ func _ready() -> void:
 		AudioManager.queue_dialogue("intro_mira", 2)
 
 func _on_reset_or_replay(temporary: bool) -> void:
-	SaveManager.replay = temporary
+	if not SaveManager.save_enabled:
+		return
+	if temporary and SaveManager.replay:
+		SaveManager.replay = false
+	elif temporary:
+		SaveManager.replay = true
+	else:
+		SaveManager.replay = false
 	if not temporary:
 		SaveManager.delete_save()
 	GameState.reset_progress_in_memory()
+	AudioManager.set_flight_hum(false)
 	AudioManager.clear_dialogue_queue()
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+# Optional launch check for the local release. Never read or write family progress.
+func _smoke_test() -> void:
+	await RenderingServer.frame_post_draw
+	print("Mira first frame (ms) ", Time.get_ticks_msec())
+	var start := Time.get_ticks_usec()
+	for tick in range(90):
+		await RenderingServer.frame_post_draw
+	var ok := is_instance_valid(mira.animator.skeleton) and is_instance_valid(valley.mother_rabbit) and valley.has_node("ButterflyGuide")
+	print("Mira smoke ", ok, " opening FPS ", 90000000.0/(Time.get_ticks_usec()-start))
+	get_tree().quit(0 if ok else 1)

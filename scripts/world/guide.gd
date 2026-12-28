@@ -66,16 +66,20 @@ func _process(delta: float) -> void:
 	elapsed += delta
 	var hero := valley.mira
 	var pos := hero.position
+	var old := destination
 	var point := goal(pos)
+	if old != destination and not old.is_empty():
+		AudioManager.cancel_line("guide_" + old)
+		AudioManager.cancel_line("discovery_" + old)
 	visible = not destination.is_empty()
 	if not visible:
 		return
 	var calm := GameState.reduced_motion
-	if pos.y < 0.3 and (pos.x - 12) * (point.x - 12) < 0:
-		if absf(pos.z - 1.5) > 1.7:
-			point = Vector3(8 if pos.x < 12 else 16, 0, 1.5)
+	if pos.y < 0.3 and ((pos.x < 15 and point.x > 15) or (pos.x > 9 and point.x < 9)):
+		if absf(pos.z - 1.5) > 1.7 and (pos.x < 9 or pos.x > 15):
+			point = Vector3(8 if point.x > 15 else 16, 0, 1.5)
 		else:
-			point = Vector3(16 if pos.x < 12 else 8, 0, 1.5)
+			point = Vector3(16 if point.x > 15 else 8, 0, 1.5)
 	var diff := Vector3(point.x-pos.x,0,point.z-pos.z)
 	var lead := diff.limit_length(3.3)
 	if diff.length() < 2:
@@ -90,9 +94,10 @@ func _process(delta: float) -> void:
 		sparkle = 0.25
 		valley.vfx.spawn_flight_trail_dot(position - Vector3.UP*0.24)
 	idle = idle + delta if hero.velocity.length() < 0.1 else 0.0
-	if idle > 6.0 and not AudioManager._is_speaking:
+	if idle > 6.0 and AudioManager.current_line.is_empty():
 		idle = 0
 		if returning:
 			AudioManager.queue_dialogue("mira_home",1,25)
 		elif diff.length() > 6:
 			AudioManager.queue_dialogue("guide_" + destination,1,24)
+			AudioManager.queue_dialogue("discovery_" + destination,1,24)

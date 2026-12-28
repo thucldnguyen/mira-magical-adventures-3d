@@ -3,7 +3,7 @@ extends Camera3D
 
 var target: Node3D
 var focus := Vector3.ZERO
-var distance := 13.2
+var distance := 11.9
 var pitch := 39.0
 var reunion := 0.0
 var greeting := 0.0
@@ -33,7 +33,7 @@ func _process(delta: float) -> void:
 	var pos := target.global_position
 	var calm := GameState.reduced_motion
 	var desired := Vector3(pos.x, 1.0 + pos.y * 0.62, pos.z)
-	var zoom := 13.2 + pos.y * 0.85
+	var zoom := 11.9 + pos.y * 1.15
 	var angle := 39.0
 	if not calm and pos.y < 0.2:
 		if reunion > 0 and pos.distance_to(Vector3(0,0,-3)) < 5:

@@ -263,7 +263,7 @@ func _build_cottage_and_mother_rabbit() -> void:
 		_spawn_prop_static("fence", Vector3(fx, 0, -5.3), 1.0, true)
 	var gate := InteractiveProps.GardenGate.new()
 	gate.name = "CottageGardenGate"
-	gate.position = Vector3(0.0, 0.0, -5.3)
+	gate.position = Vector3(0.0, 0.0, -4.95)
 	gate.setup()
 	add_child(gate)
 

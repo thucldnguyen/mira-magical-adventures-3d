@@ -4,7 +4,7 @@ set -euo pipefail
 # Relative-path launcher for Mira's Magical Adventures 3D
 DIR="$(cd "$(dirname "$0")" && pwd)"
 
-if [ -d "$DIR/build/Mira3D.app" ]; then
+if [ -d "$DIR/build/Mira3D.app" ] && [ -z "$(find "$DIR/scripts" "$DIR/assets" "$DIR/shaders" "$DIR/scenes" "$DIR/project.godot" -type f -newer "$DIR/build/Mira3D.app" -print -quit)" ]; then
   echo "Launching Mira's Magical Adventures 3D (native macOS app)..."
   open "$DIR/build/Mira3D.app"
   exit 0

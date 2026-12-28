@@ -23,7 +23,8 @@ func _ready() -> void:
 	call_deferred("_run_capture_tour")
 
 func _process(delta: float) -> void:
-	frame_times_ms.append(delta * 1000.0)
+	if ready_ms > 0:
+		frame_times_ms.append(delta * 1000.0)
 
 func _snap(filename: String) -> void:
 	await RenderingServer.frame_post_draw
@@ -141,9 +142,9 @@ func _write_perf_report() -> void:
 	md += "- **Physics**: Jolt Physics\n"
 	md += "- **Engine start to first rendered frame**: %d ms\n" % ready_ms
 	md += "- **Frames Sampled**: %d\n" % frame_times_ms.size()
-	md += "- **Average Frame Time**: %.2f ms (**%.1f FPS**)\n" % [avg_ms, avg_fps]
+	md += "- **Average capture frame time**: %.2f ms (**%.1f FPS**)\n" % [avg_ms, avg_fps]
 	md += "- **95th Percentile Frame Time**: %.2f ms (%.1f FPS)\n" % [p95_ms, 1000.0 / maxf(p95_ms, 0.001)]
-	md += "- **Max Frame Spike (incl. PNG disk saves)**: %.2f ms\n" % max_ms
+	md += "- **Max engine delta (includes screenshot overhead)**: %.2f ms\n" % max_ms
 	md += "- **Static Memory Usage**: %.1f MB (Peak: %.1f MB)\n" % [mem_mb, peak_mb]
 
 	var f := FileAccess.open("res://artifacts/test-results/performance_report.md", FileAccess.WRITE)

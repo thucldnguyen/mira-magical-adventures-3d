@@ -21,6 +21,16 @@ func _run_all() -> void:
 	_test_rescue_24_combinations()
 	_test_persistence_scenarios()
 	await _test_live_world_scenarios()
+	await _test_arrow_route()
+	AudioManager.clear_dialogue_queue()
+	for player in AudioManager.get_children():
+		if player is AudioStreamPlayer:
+			player.stop()
+			player.stream = null
+	AudioManager._stream_cache.clear()
+	for i in range(12):
+		OS.delay_msec(12)
+		await get_tree().process_frame
 	if "--report" in OS.get_cmdline_user_args():
 		_write_report()
 	print("\n=== SUMMARY: %d PASSED, %d FAILED ===" % [passed_count, failed_count])
@@ -185,6 +195,11 @@ func _test_live_world_scenarios() -> void:
 	await _wait_seconds(0.45)
 	record("Lightning", "Midair lightning cast while hovering", GameState.total_lightning_casts > casts_before, "casts=%d" % GameState.total_lightning_casts)
 
+	record("Magic","Water cast makes fish jump",GameState.reactions_triggered.has("fish_jump"))
+	mira.global_position = Vector3(12.0, mira.flight_altitude, 1.5)
+	await _wait_frames(4)
+	record("Magic", "Collect star while flying over bridge", GameState.reactions_triggered.has("sky_star"))
+
 	# Request landing directly over river -> must enter SAFE_LANDING_SEARCH and glide to dry bank!
 	mira.global_position = Vector3(12.0, mira.flight_altitude, 9.0)
 	mira.toggle_flight_manual()
@@ -246,6 +261,18 @@ func _test_live_world_scenarios() -> void:
 	var rcount := GameState.reactions_triggered.size()
 	record("Polish", "At least 12 distinct player-triggered world reactions", rcount >= 12, "%d triggered: %s" % [rcount, str(GameState.reactions_triggered.keys())])
 
+	for item in [
+		[Vector3(0,0,4.2), "apple_rain"],
+		[Vector3(-16,0,19), "windmill_petals"],
+		[Vector3(28,0,24), "flower_garden"]
+	]:
+		mira.position = item[0]
+		await _wait_frames(46)
+		mira.fire_lightning_manual()
+		await _wait_frames(24)
+		record("Magic", item[1], GameState.reactions_triggered.has(item[1]))
+	record("Magic", "Cloud releases rainbow rain",GameState.reactions_triggered.has("rainbow_rain"))
+
 	# Reduced motion toggle works cleanly
 	GameState.apply_settings({"reduced_motion": true})
 	record("Polish", "Reduced motion setting toggles cleanly", GameState.reduced_motion == true)
@@ -274,3 +301,48 @@ func _write_report() -> void:
 	if f:
 		f.store_string(md)
 		f.close()
+
+func _press(key: Key, ticks: int) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	event.pressed = true
+	Input.parse_input_event(event)
+	await _wait_frames(ticks)
+	event.pressed = false
+	Input.parse_input_event(event)
+	await _wait_frames(1)
+
+func _test_arrow_route() -> void:
+	GameState.reset_progress_in_memory()
+	AudioManager.clear_dialogue_queue()
+	var main := preload("res://scenes/Main.tscn").instantiate()
+	get_tree().root.add_child(main)
+	await _wait_frames(10)
+	var guide = main.valley.get_node("ButterflyGuide")
+	var mother: Node3D = main.valley.mother_rabbit
+	record("Family", "Mother outside cottage", mother.position.distance_to(Vector3(0,0,-8.2)) > 3.5)
+	GameState.apply_settings({"reduced_motion":true})
+	await _wait_frames(6)
+	record("Guide", "Reduced motion holds wings steady", is_equal_approx(guide.wings[0].rotation.y,0.15))
+	GameState.apply_settings({"reduced_motion":false})
+	for leg in [
+		["golden", KEY_RIGHT,245,0,0, KEY_LEFT,244],
+		["white", KEY_LEFT,250,KEY_UP,119, KEY_RIGHT,250],
+		["gray", KEY_LEFT,97,KEY_DOWN,190, KEY_RIGHT,97]
+	]:
+		await _press(leg[1],leg[2])
+		if leg[4]:
+			await _press(leg[3],leg[4])
+		await _wait_frames(120)
+		record("Keyboard",leg[0]+" follows and guide leads home",GameState.get_following_rabbits().has(leg[0]) and guide.returning)
+		if leg[4]:
+			await _press(KEY_DOWN if leg[3] == KEY_UP else KEY_UP,119 if leg[3] == KEY_UP else 198)
+		await _press(leg[5],leg[6])
+		await _wait_frames(180)
+		record("Keyboard",leg[0]+" reaches home", GameState.get_rabbit_state(leg[0]) == GameState.RabbitState.HOME)
+	record("Keyboard","Arrow keys alone complete reunion",GameState.reunion_completed and not guide.visible)
+	main.valley._on_home_count_changed(2,"white")
+	main.valley._on_home_count_changed(3,"gray")
+	record("Voice","Final count interrupts old speech", AudioManager.current_line == "home_3" and AudioManager._dialogue_queue.size() == 1 and AudioManager._dialogue_queue[0].id == "mother_all")
+	main.queue_free()
+	await _wait_frames(3)

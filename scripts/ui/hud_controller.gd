@@ -219,7 +219,7 @@ func _build_parent_menu() -> void:
 	row.add_child(btn_resume)
 
 	var btn_replay := Button.new()
-	btn_replay.text = "Chơi thử (không lưu)"
+	btn_replay.text = "Về bản lưu" if SaveManager.replay else "Chơi thử (không lưu)"
 	btn_replay.pressed.connect(func():
 		_toggle_parent_menu()
 		GameState.replay_requested.emit()

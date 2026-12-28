@@ -149,6 +149,10 @@ class WobbleMushroom extends Node3D:
 		GameState.register_reaction("mushroom_wobble_chime")
 	func on_lightning_hit(_mira: Node3D) -> void:
 		trigger_wobble()
+		if not GameState.reduced_motion:
+			var jump := create_tween()
+			jump.tween_property(self, "position:y", 0.36, 0.2)
+			jump.tween_property(self, "position:y", 0.0, 0.32).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	func _process(delta: float) -> void:
 		_cooldown = maxf(0.0, _cooldown - delta)
 		if _wobble > 0.0:
@@ -219,7 +223,7 @@ class GardenGate extends Node3D:
 			GameState.register_reaction("cottage_gate_opens")
 		elif not near:
 			_is_open = false
-		var target_rot := -1.35 if _is_open else 0.0
+		var target_rot := 1.35 if _is_open else 0.0
 		door_pivot.rotation.y = lerpf(door_pivot.rotation.y, target_rot, clampf(delta * 6.0, 0.0, 1.0))
 
 class CritterReactor extends Node3D:

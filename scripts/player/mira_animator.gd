@@ -187,8 +187,8 @@ func _process(delta: float) -> void:
 		var target_roll := 0.0
 		var target_scale := Vector3.ONE * 1.65
 		if is_flying:
-			target_pitch = 29.0 * move_speed_ratio + sin(_time * 3.0) * 3.0
-			target_roll = clampf(bank_angle * 22.0, -24.0, 24.0)
+			target_pitch = (12.0 if GameState.reduced_motion else 29.0) * move_speed_ratio + sin(_time * 3.0) * 3.0
+			target_roll = 0.0 if GameState.reduced_motion else clampf(bank_angle * 22.0, -24.0, 24.0)
 		elif is_taking_off:
 			target_scale = Vector3(1.76, 1.48, 1.76)
 		elif is_landing:
