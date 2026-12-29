@@ -8,6 +8,9 @@ var hammer_attachment: BoneAttachment3D
 var hammer_node: Node3D
 var hammer_emit_point: Marker3D
 var hammer_crystal_mat: StandardMaterial3D
+var cape_attachment: BoneAttachment3D
+var cape_mat: ShaderMaterial
+var _cape_flow_cur: float = 0.15
 
 var _bone_ids: Dictionary = {}
 var _time: float = 0.0
@@ -43,6 +46,7 @@ func _load_mira_model() -> void:
 			for i in range(skeleton.get_bone_count()):
 				_bone_ids[skeleton.get_bone_name(i)] = i
 			_attach_hammer()
+			_attach_flowing_cape()
 		_tune_mira_materials(model_root)
 	else:
 		push_error("MiraAnimator: could not load res://assets/models/mira.glb")
@@ -132,6 +136,60 @@ func _attach_hammer() -> void:
 	hammer_emit_point.position = Vector3(0.0, 0.82, 0.0)
 	hammer_node.add_child(hammer_emit_point)
 
+func _attach_flowing_cape() -> void:
+	var chest_bone := "chest" if _bone_ids.has("chest") else ("spine_02" if _bone_ids.has("spine_02") else "")
+	if chest_bone.is_empty():
+		return
+	cape_attachment = BoneAttachment3D.new()
+	cape_attachment.name = "CapeChestAttachment"
+	cape_attachment.bone_name = chest_bone
+	skeleton.add_child(cape_attachment)
+
+	# Build a lightweight, gracefully flared trapezoid cape mesh (8x10 grid = 160 tris)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cols := 8
+	var rows := 10
+	var top_w := 0.56
+	var bot_w := 1.08
+	var cape_len := 1.28
+	var verts: Array = []
+	for r in range(rows + 1):
+		var v := float(r) / float(rows)
+		var row_pts: Array = []
+		var w := lerpf(top_w, bot_w, pow(v, 0.85))
+		for c in range(cols + 1):
+			var u := float(c) / float(cols)
+			var x := (u - 0.5) * w
+			# Slight natural drape curve around shoulders
+			var arch := (1.0 - absf(u - 0.5) * 2.0) * 0.06
+			var y := -v * cape_len
+			var z := -0.18 - v * 0.14 - arch * (1.0 - v * 0.5)
+			row_pts.append({"pos": Vector3(x, y, z), "uv": Vector2(u, v)})
+		verts.append(row_pts)
+	for r in range(rows):
+		for c in range(cols):
+			var a: Dictionary = verts[r][c]
+			var b: Dictionary = verts[r][c + 1]
+			var d: Dictionary = verts[r + 1][c]
+			var e: Dictionary = verts[r + 1][c + 1]
+			st.set_uv(a["uv"]); st.add_vertex(a["pos"])
+			st.set_uv(b["uv"]); st.add_vertex(b["pos"])
+			st.set_uv(e["uv"]); st.add_vertex(e["pos"])
+			st.set_uv(a["uv"]); st.add_vertex(a["pos"])
+			st.set_uv(e["uv"]); st.add_vertex(e["pos"])
+			st.set_uv(d["uv"]); st.add_vertex(d["pos"])
+	st.generate_normals()
+
+	var cape_mi := MeshInstance3D.new()
+	cape_mi.name = "FlowingSuperheroCape"
+	cape_mi.mesh = st.commit()
+	cape_mi.position = Vector3(0.0, 0.22, -0.02)
+	cape_mat = ShaderMaterial.new()
+	cape_mat.shader = load("res://shaders/cape_flow.gdshader")
+	cape_mi.material_override = cape_mat
+	cape_attachment.add_child(cape_mi)
+
 func set_hammer_state(state: String) -> void:
 	_hammer_state = state
 
@@ -190,3 +248,17 @@ func _process(delta: float) -> void:
 		model_root.rotation_degrees.x = lerpf(model_root.rotation_degrees.x, target_pitch, clampf(delta * 10.0, 0.0, 1.0))
 		model_root.rotation_degrees.z = lerpf(model_root.rotation_degrees.z, target_roll, clampf(delta * 10.0, 0.0, 1.0))
 		model_root.scale = model_root.scale.lerp(target_scale, clampf(delta * 12.0, 0.0, 1.0))
+
+	# Drive GPU-animated flowing cape smoothly based on idle / walking / flying / banking!
+	if cape_mat:
+		var target_flow := 0.14
+		if is_flying:
+			target_flow = 0.95 + move_speed_ratio * 0.45
+		elif is_taking_off:
+			target_flow = 0.85
+		elif move_speed_ratio > 0.08:
+			target_flow = 0.30 + move_speed_ratio * 0.48
+		_cape_flow_cur = lerpf(_cape_flow_cur, target_flow, clampf(delta * 7.0, 0.0, 1.0))
+		cape_mat.set_shader_parameter("flow_amount", _cape_flow_cur)
+		cape_mat.set_shader_parameter("bank_bend", clampf(bank_angle, -1.0, 1.0))
+		cape_mat.set_shader_parameter("motion_scale", 0.35 if GameState.reduced_motion else 1.0)

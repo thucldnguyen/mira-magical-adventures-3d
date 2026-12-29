@@ -2,9 +2,9 @@
 
 - **Renderer**: `gl_compatibility` (1280×720)
 - **Physics**: Jolt Physics
-- **Engine start to first rendered frame**: 8868 ms
-- **Frames Sampled**: 341
-- **Average capture frame time**: 30.13 ms (**33.2 FPS**)
-- **95th Percentile Frame Time**: 133.33 ms (7.5 FPS)
+- **Engine start to first rendered frame**: 8965 ms
+- **Frames Sampled**: 316
+- **Average capture frame time**: 33.01 ms (**30.3 FPS**)
+- **95th Percentile Frame Time**: 136.39 ms (7.3 FPS)
 - **Max engine delta (includes screenshot overhead)**: 150.00 ms
-- **Static Memory Usage**: 350.3 MB (Peak: 354.3 MB)
+- **Static Memory Usage**: 353.4 MB (Peak: 357.4 MB)

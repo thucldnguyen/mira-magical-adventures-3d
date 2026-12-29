@@ -70,6 +70,7 @@ async function exportGLB(root, clips) {
 window.exportMira = async () => {
   const p = await makePerson({ design: CAST.mira, name: 'mira', clay: false, live: false, base: '/cast/' });
   p.wear('hero');
+  p.cape(false); // Strip static unskinned Three.js cloth mesh; Godot attaches a live GPU-animated flowing cape!
   await wearHead(p, HEADS.mira);
   cleanAndConvert(p.root);
   const clipNames = [
