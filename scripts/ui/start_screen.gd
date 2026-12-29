@@ -49,35 +49,59 @@ func _build_ui() -> void:
 		_bg.texture = tex
 	add_child(_bg)
 
-	# 2. Interactive clickable hitbox aligned directly over the artwork's "BẮT ĐẦU CHƠI!" button!
+	# 2. Real styled superhero Start button overlaid cleanly over the start-button slot!
 	_start_btn = Button.new()
-	_start_btn.text = ""
+	_start_btn.text = "BẮT ĐẦU CHƠI!"
 	_start_btn.disabled = true
 	_start_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_start_btn.anchor_left = 0.375
-	_start_btn.anchor_right = 0.665
-	_start_btn.anchor_top = 0.775
-	_start_btn.anchor_bottom = 0.895
+	_start_btn.anchor_left = 0.365
+	_start_btn.anchor_right = 0.675
+	_start_btn.anchor_top = 0.772
+	_start_btn.anchor_bottom = 0.898
+	_apply_font(_start_btn, 30)
+	_start_btn.add_theme_color_override("font_color", Color(1.0, 0.99, 0.92))
+	_start_btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 0.96))
+	_start_btn.add_theme_color_override("font_pressed_color", Color(1.0, 0.94, 0.68))
+	_start_btn.add_theme_color_override("font_disabled_color", Color(0.85, 0.82, 0.78, 0.75))
+	_start_btn.add_theme_color_override("font_outline_color", Color(0.42, 0.08, 0.04, 1.0))
+	_start_btn.add_theme_constant_override("outline_size", 7)
 
 	var btn_normal := StyleBoxFlat.new()
-	btn_normal.bg_color = Color(1.0, 0.92, 0.45, 0.0)
-	btn_normal.border_color = Color(1.0, 0.94, 0.45, 0.85)
-	btn_normal.set_border_width_all(4)
-	btn_normal.set_corner_radius_all(36)
+	btn_normal.bg_color = Color(0.92, 0.24, 0.14, 1.0)
+	btn_normal.border_color = Color(1.0, 0.84, 0.22, 1.0)
+	btn_normal.set_border_width_all(5)
+	btn_normal.set_corner_radius_all(38)
+	btn_normal.shadow_color = Color(0.28, 0.04, 0.02, 0.68)
+	btn_normal.shadow_size = 10
+	btn_normal.shadow_offset = Vector2(0, 5)
 
 	var btn_hover := StyleBoxFlat.new()
-	btn_hover.bg_color = Color(1.0, 0.95, 0.55, 0.22)
-	btn_hover.border_color = Color(1.0, 0.98, 0.65, 1.0)
-	btn_hover.set_border_width_all(5)
-	btn_hover.set_corner_radius_all(36)
+	btn_hover.bg_color = Color(1.0, 0.34, 0.16, 1.0)
+	btn_hover.border_color = Color(1.0, 0.94, 0.45, 1.0)
+	btn_hover.set_border_width_all(6)
+	btn_hover.set_corner_radius_all(38)
+	btn_hover.shadow_color = Color(1.0, 0.78, 0.18, 0.65)
+	btn_hover.shadow_size = 14
+	btn_hover.shadow_offset = Vector2(0, 4)
+
+	var btn_pressed := StyleBoxFlat.new()
+	btn_pressed.bg_color = Color(0.76, 0.16, 0.10, 1.0)
+	btn_pressed.border_color = Color(1.0, 0.78, 0.18, 1.0)
+	btn_pressed.set_border_width_all(5)
+	btn_pressed.set_corner_radius_all(38)
+	btn_pressed.shadow_color = Color(0.20, 0.03, 0.02, 0.55)
+	btn_pressed.shadow_size = 4
+	btn_pressed.shadow_offset = Vector2(0, 2)
 
 	var btn_disabled := StyleBoxFlat.new()
-	btn_disabled.bg_color = Color(0.10, 0.10, 0.16, 0.45)
-	btn_disabled.set_corner_radius_all(36)
+	btn_disabled.bg_color = Color(0.30, 0.24, 0.34, 0.88)
+	btn_disabled.border_color = Color(0.75, 0.68, 0.55, 0.65)
+	btn_disabled.set_border_width_all(4)
+	btn_disabled.set_corner_radius_all(38)
 
 	_start_btn.add_theme_stylebox_override("normal", btn_normal)
 	_start_btn.add_theme_stylebox_override("hover", btn_hover)
-	_start_btn.add_theme_stylebox_override("pressed", btn_hover)
+	_start_btn.add_theme_stylebox_override("pressed", btn_pressed)
 	_start_btn.add_theme_stylebox_override("focus", btn_normal)
 	_start_btn.add_theme_stylebox_override("disabled", btn_disabled)
 	_start_btn.pressed.connect(_on_start_pressed)

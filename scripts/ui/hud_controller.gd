@@ -14,6 +14,10 @@ var _banner_timer: float = 0.0
 var _ui_font: Font
 var _tex_heart: Texture2D
 var _tex_home: Texture2D
+var _key_visuals: Dictionary = {} # action -> {btn, normal, active}
+var _touch_holds: Dictionary = {} # action -> Dictionary of active touch_index / -1 for mouse
+var _bolt_flash_timer: float = 0.0
+var _fly_flash_timer: float = 0.0
 
 func setup(p_mira: Node3D) -> void:
 	_mira = p_mira
@@ -27,6 +31,7 @@ func _ready() -> void:
 	_build_rabbit_portraits()
 	_build_offscreen_home_badge()
 	_build_caption_bar()
+	_build_onscreen_controls()
 	_build_celebration_banner()
 	_build_parent_menu()
 
@@ -157,10 +162,10 @@ func _build_caption_bar() -> void:
 	_caption_panel.anchor_right = 0.5
 	_caption_panel.anchor_top = 1.0
 	_caption_panel.anchor_bottom = 1.0
-	_caption_panel.offset_left = -380
-	_caption_panel.offset_right = 380
-	_caption_panel.offset_top = -80
-	_caption_panel.offset_bottom = -20
+	_caption_panel.offset_left = -290
+	_caption_panel.offset_right = 290
+	_caption_panel.offset_top = -78
+	_caption_panel.offset_bottom = -18
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.14, 0.12, 0.26, 0.86)
 	sb.border_color = Color(1.0, 0.86, 0.34, 0.85)
@@ -177,6 +182,189 @@ func _build_caption_bar() -> void:
 	_apply_font(_caption_label, 20)
 	_caption_panel.add_child(_caption_label)
 	add_child(_caption_panel)
+
+func _make_key_style(bg: Color, border: Color, radius: int = 16, bw: int = 3) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(bw)
+	sb.set_corner_radius_all(radius)
+	sb.shadow_color = Color(0.06, 0.04, 0.14, 0.45)
+	sb.shadow_size = 5
+	sb.shadow_offset = Vector2(0, 3)
+	sb.set_content_margin_all(6)
+	return sb
+
+func _build_onscreen_controls() -> void:
+	# 1. Bottom-Left: Left-hand / Left-thumb Superhero Action Keys (BAY [Space] & SẤM SÉT [Z])
+	var left_box := HBoxContainer.new()
+	left_box.name = "LeftActionPad"
+	left_box.anchor_left = 0.0
+	left_box.anchor_right = 0.0
+	left_box.anchor_top = 1.0
+	left_box.anchor_bottom = 1.0
+	left_box.offset_left = 20
+	left_box.offset_right = 266
+	left_box.offset_top = -104
+	left_box.offset_bottom = -18
+	left_box.add_theme_constant_override("separation", 12)
+	add_child(left_box)
+
+	_add_action_key(
+		left_box, "toggle_flight", "BAY\nSpace", "res://assets/ui/fly_icon.svg",
+		Color(0.16, 0.56, 0.90, 0.86), Color(0.75, 0.94, 1.0, 0.95),
+		Color(1.0, 0.84, 0.22, 0.98), Color(1.0, 1.0, 1.0, 1.0),
+		func():
+			_fly_flash_timer = 0.24
+			if is_instance_valid(_mira) and _mira.has_method("toggle_flight_manual"):
+				_mira.call("toggle_flight_manual")
+	)
+	_add_action_key(
+		left_box, "fire_lightning", "SẤM SÉT\nZ", "res://assets/ui/bolt_icon.svg",
+		Color(0.88, 0.42, 0.12, 0.88), Color(1.0, 0.86, 0.30, 0.96),
+		Color(1.0, 0.92, 0.34, 1.0), Color(1.0, 1.0, 1.0, 1.0),
+		func():
+			_bolt_flash_timer = 0.24
+			if is_instance_valid(_mira) and _mira.has_method("fire_lightning_manual"):
+				_mira.call("fire_lightning_manual")
+	)
+
+	# 2. Bottom-Right: Right-hand / Right-thumb Inverted-T Arrow Keys (↑ ← ↓ →)
+	var dpad := GridContainer.new()
+	dpad.name = "RightArrowPad"
+	dpad.columns = 3
+	dpad.anchor_left = 1.0
+	dpad.anchor_right = 1.0
+	dpad.anchor_top = 1.0
+	dpad.anchor_bottom = 1.0
+	dpad.offset_left = -224
+	dpad.offset_right = -20
+	dpad.offset_top = -152
+	dpad.offset_bottom = -18
+	dpad.add_theme_constant_override("h_separation", 8)
+	dpad.add_theme_constant_override("v_separation", 8)
+	add_child(dpad)
+
+	var spacer1 := Control.new()
+	spacer1.custom_minimum_size = Vector2(62, 62)
+	spacer1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dpad.add_child(spacer1)
+	_add_dir_key(dpad, "move_up", "res://assets/ui/arrow_up.svg")
+	var spacer2 := Control.new()
+	spacer2.custom_minimum_size = Vector2(62, 62)
+	spacer2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dpad.add_child(spacer2)
+
+	_add_dir_key(dpad, "move_left", "res://assets/ui/arrow_left.svg")
+	_add_dir_key(dpad, "move_down", "res://assets/ui/arrow_down.svg")
+	_add_dir_key(dpad, "move_right", "res://assets/ui/arrow_right.svg")
+
+func _add_action_key(parent: Control, action: String, label_text: String, icon_path: String,
+		bg: Color, border: Color, active_bg: Color, active_border: Color, on_tap: Callable) -> void:
+	var btn := Button.new()
+	btn.custom_minimum_size = Vector2(114, 82)
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.text = label_text
+	if ResourceLoader.exists(icon_path):
+		btn.icon = load(icon_path) as Texture2D
+		btn.expand_icon = true
+		btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_apply_font(btn, 14)
+	btn.add_theme_color_override("font_color", Color(1.0, 0.99, 0.94))
+	btn.add_theme_color_override("font_outline_color", Color(0.14, 0.08, 0.24, 0.95))
+	btn.add_theme_constant_override("outline_size", 4)
+	var n_sb := _make_key_style(bg, border, 20, 3)
+	var a_sb := _make_key_style(active_bg, active_border, 20, 4)
+	btn.add_theme_stylebox_override("normal", n_sb)
+	btn.add_theme_stylebox_override("hover", n_sb)
+	btn.add_theme_stylebox_override("pressed", a_sb)
+	btn.add_theme_stylebox_override("focus", n_sb)
+	btn.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventScreenTouch:
+			if ev.pressed:
+				on_tap.call()
+				btn.accept_event()
+		elif ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+			if ev.pressed:
+				on_tap.call()
+				btn.accept_event()
+	)
+	parent.add_child(btn)
+	_key_visuals[action] = {"btn": btn, "normal": n_sb, "active": a_sb, "is_active": false}
+
+func _add_dir_key(parent: Control, action: String, icon_path: String) -> void:
+	var btn := Button.new()
+	btn.custom_minimum_size = Vector2(62, 62)
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	if ResourceLoader.exists(icon_path):
+		btn.icon = load(icon_path) as Texture2D
+		btn.expand_icon = true
+		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var n_sb := _make_key_style(Color(0.18, 0.16, 0.34, 0.80), Color(0.95, 0.92, 1.0, 0.88), 16, 3)
+	var a_sb := _make_key_style(Color(1.0, 0.82, 0.20, 0.98), Color(1.0, 1.0, 1.0, 1.0), 16, 4)
+	btn.add_theme_stylebox_override("normal", n_sb)
+	btn.add_theme_stylebox_override("hover", n_sb)
+	btn.add_theme_stylebox_override("pressed", a_sb)
+	btn.add_theme_stylebox_override("focus", n_sb)
+	_touch_holds[action] = {}
+	btn.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventScreenTouch:
+			_set_dir_hold(action, ev.index, ev.pressed)
+			btn.accept_event()
+		elif ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+			_set_dir_hold(action, -1, ev.pressed)
+			btn.accept_event()
+	)
+	btn.mouse_exited.connect(func():
+		if _touch_holds[action].has(-1):
+			_set_dir_hold(action, -1, false)
+	)
+	parent.add_child(btn)
+	_key_visuals[action] = {"btn": btn, "normal": n_sb, "active": a_sb, "is_active": false}
+
+func _set_dir_hold(action: String, pointer_id: int, pressed: bool) -> void:
+	var holds: Dictionary = _touch_holds[action]
+	var was_held := not holds.is_empty()
+	if pressed:
+		holds[pointer_id] = true
+	else:
+		holds.erase(pointer_id)
+	var now_held := not holds.is_empty()
+	if now_held and not was_held:
+		Input.action_press(action)
+	elif not now_held and was_held:
+		Input.action_release(action)
+
+func _update_key_highlights(delta: float) -> void:
+	if _bolt_flash_timer > 0.0:
+		_bolt_flash_timer = maxf(0.0, _bolt_flash_timer - delta)
+	if _fly_flash_timer > 0.0:
+		_fly_flash_timer = maxf(0.0, _fly_flash_timer - delta)
+	for action in ["move_up", "move_down", "move_left", "move_right"]:
+		var holds: Dictionary = _touch_holds.get(action, {})
+		var active: bool = Input.is_action_pressed(action) or (not holds.is_empty())
+		_set_key_visual(action, active)
+	var fly_active := Input.is_action_pressed("toggle_flight") or _fly_flash_timer > 0.0
+	if is_instance_valid(_mira) and _mira.get("flight_state") != null and int(_mira.get("flight_state")) != 0:
+		fly_active = true
+	_set_key_visual("toggle_flight", fly_active)
+	var bolt_active := Input.is_action_pressed("fire_lightning") or _bolt_flash_timer > 0.0
+	_set_key_visual("fire_lightning", bolt_active)
+
+func _set_key_visual(action: String, active: bool) -> void:
+	if not _key_visuals.has(action):
+		return
+	var entry: Dictionary = _key_visuals[action]
+	if bool(entry["is_active"]) == active:
+		return
+	entry["is_active"] = active
+	var btn: Button = entry["btn"]
+	var sb: StyleBoxFlat = entry["active"] if active else entry["normal"]
+	btn.add_theme_stylebox_override("normal", sb)
+	btn.add_theme_stylebox_override("hover", sb)
+	btn.scale = Vector2(0.94, 0.94) if active else Vector2.ONE
 
 func _build_celebration_banner() -> void:
 	_celebration_banner = PanelContainer.new()
@@ -362,6 +550,7 @@ func _on_reunion_triggered() -> void:
 	_banner_timer = 7.0
 
 func _process(delta: float) -> void:
+	_update_key_highlights(delta)
 	if _banner_timer > 0.0:
 		_banner_timer -= delta
 		if _banner_timer <= 0.0:

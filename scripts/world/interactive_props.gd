@@ -92,7 +92,7 @@ class MagicStone extends Node3D:
 	var vfx: VFXManager
 	var is_lit: bool = false
 	var _lit_timer: float = 0.0
-	var _light: OmniLight3D
+	var _glow_halo: MeshInstance3D
 	func setup(p_vfx: VFXManager) -> void:
 		vfx = p_vfx
 		add_to_group("lightning_reactors")
@@ -101,18 +101,30 @@ class MagicStone extends Node3D:
 			var m := s.instantiate() as Node3D
 			m.scale = Vector3.ONE * 1.25
 			add_child(m)
-		_light = OmniLight3D.new()
-		_light.light_color = Color(0.35, 0.90, 1.0)
-		_light.light_energy = 0.0
-		_light.omni_range = 6.0
-		_light.position = Vector3(0, 1.5, 0)
-		add_child(_light)
+		# Lightweight unshaded glow halo instead of OmniLight3D (eliminates WebGL/mobile omni-light shader stutters!)
+		_glow_halo = MeshInstance3D.new()
+		var sph := SphereMesh.new()
+		sph.radius = 1.35
+		sph.height = 2.7
+		sph.radial_segments = 12
+		sph.rings = 6
+		_glow_halo.mesh = sph
+		_glow_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var gmat := StandardMaterial3D.new()
+		gmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		gmat.albedo_color = Color(0.35, 0.90, 1.0, 0.28)
+		_glow_halo.material_override = gmat
+		_glow_halo.position = Vector3(0, 1.15, 0)
+		_glow_halo.visible = false
+		add_child(_glow_halo)
 	func can_react_to_lightning() -> bool:
 		return true
 	func on_lightning_hit(_mira: Node3D) -> void:
 		is_lit = true
 		_lit_timer = 12.0
-		_light.light_energy = 3.2
+		if _glow_halo:
+			_glow_halo.visible = true
 		AudioManager.play_sfx("stone_chime", 0.9, randf_range(0.95, 1.12))
 		if vfx:
 			vfx.spawn_ring(global_position, Color(0.38, 0.90, 1.0, 0.9), 0.4, 2.6, 0.55)
@@ -122,7 +134,8 @@ class MagicStone extends Node3D:
 			_lit_timer -= delta
 			if _lit_timer <= 0.0:
 				is_lit = false
-				_light.light_energy = 0.0
+				if _glow_halo:
+					_glow_halo.visible = false
 
 class WobbleMushroom extends Node3D:
 	var vfx: VFXManager

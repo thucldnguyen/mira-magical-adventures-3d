@@ -52,6 +52,9 @@ func _run() -> void:
 	var main := get_tree().current_scene
 	var spoke_after_start: bool = AudioManager._is_speaking or not AudioManager._dialogue_queue.is_empty()
 	print("AFTER_START | dialogue_started=%s" % str(spoke_after_start))
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://artifacts/screenshots/01_cottage_spawn.png"))
+	print("CAPTURED: 01_cottage_spawn.png")
 
 	# Measure real gameplay FPS + Space (flight) + Z (left-hand lightning) frame spikes!
 	measuring = true

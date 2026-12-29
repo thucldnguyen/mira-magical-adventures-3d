@@ -53,4 +53,23 @@ write_svg("gear_icon.svg", '''
   <circle cx="48" cy="48" r="14" fill="#3a1c64" stroke="#ffd54f" stroke-width="6"/>
 ''')
 
-print("GENERATED 6 CRISP WEB-SAFE SVG HUD ICONS!")
+write_svg("arrow_up.svg", '''
+  <path d="M48 16 L80 54 H60 V80 H36 V54 H16 Z" fill="#ffffff" stroke="#2c1842" stroke-width="5" stroke-linejoin="round"/>
+''')
+write_svg("arrow_down.svg", '''
+  <path d="M48 80 L16 42 H36 V16 H60 V42 H80 Z" fill="#ffffff" stroke="#2c1842" stroke-width="5" stroke-linejoin="round"/>
+''')
+write_svg("arrow_left.svg", '''
+  <path d="M16 48 L54 16 V36 H80 V60 H54 V80 Z" fill="#ffffff" stroke="#2c1842" stroke-width="5" stroke-linejoin="round"/>
+''')
+write_svg("arrow_right.svg", '''
+  <path d="M80 48 L42 80 V60 H16 V36 H42 V16 Z" fill="#ffffff" stroke="#2c1842" stroke-width="5" stroke-linejoin="round"/>
+''')
+write_svg("bolt_icon.svg", '''
+  <path d="M55 10 L20 52 H44 L36 86 L76 40 H51 Z" fill="#ffe64d" stroke="#5a1c08" stroke-width="5" stroke-linejoin="round"/>
+''')
+write_svg("fly_icon.svg", '''
+  <path d="M48 14 L70 42 H56 V64 L74 78 L48 70 L22 78 L40 64 V42 H26 Z" fill="#ffffff" stroke="#103b66" stroke-width="4.5" stroke-linejoin="round"/>
+''')
+
+print("GENERATED 12 CRISP WEB-SAFE SVG HUD ICONS!")
