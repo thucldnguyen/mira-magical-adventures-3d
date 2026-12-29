@@ -19,6 +19,7 @@ var _time: float = 0.0
 var _call_cooldown: float = 0.0
 var _happy_timer: float = 0.0
 var _stall_timer: float = 0.0
+var _progress_window := 0.0
 var _last_check_pos: Vector3 = Vector3.ZERO
 var _is_bubble_riding: bool = false
 var _nav_update_timer: float = 0.0
@@ -49,7 +50,7 @@ func setup(p_id: String, p_spawn: Vector3, p_home_slot: Vector3, p_mira: Node3D,
 			_play_anim("Idle_A")
 
 	nav_agent = NavigationAgent3D.new()
-	nav_agent.path_desired_distance = 0.7
+	nav_agent.path_desired_distance = 0.24
 	nav_agent.target_desired_distance = 0.65
 	nav_agent.radius = 0.45
 	add_child(nav_agent)
@@ -160,18 +161,18 @@ func _process_available(_delta: float) -> void:
 	var d := Vector2(mira.global_position.x - global_position.x, mira.global_position.z - global_position.z).length()
 	if d < 3.6:
 		GameState.set_rabbit_state(rabbit_id, GameState.RabbitState.FOLLOWING)
+		if vfx:
+			vfx.spawn_rescue(global_position + Vector3.UP*0.85)
 		_happy_timer = 1.6
 		AudioManager.play_sfx("rabbit_hop", 0.85, 1.15)
 		AudioManager.queue_dialogue("rabbit_thanks", 3, 2.0)
-		if vfx:
-			vfx.spawn_burst(global_position + Vector3(0, 0.9, 0), [Color(1.0, 0.45, 0.65), Color(1.0, 0.88, 0.35)], 14, 2.8, 0.75, 0.09, 3.0)
 
 func _process_following(delta: float) -> bool:
 	if not is_instance_valid(mira):
 		return false
 	var target_xz := Vector3(mira.global_position.x + follow_offset.x, 0.0, mira.global_position.z + follow_offset.z)
 	var dist := Vector2(target_xz.x - global_position.x, target_xz.z - global_position.z).length()
-	if dist < 1.2:
+	if dist < 1.2 and not _is_bubble_riding:
 		_is_bubble_riding = false
 		rescue_bubble.visible = false
 		_stall_timer = 0.0
@@ -196,13 +197,22 @@ func _process_home(delta: float) -> void:
 	global_position = global_position.lerp(orbit, clampf(delta * 3.0, 0.0, 1.0))
 
 func _navigate_toward(dest: Vector3, delta: float, spd: float, is_returning: bool) -> bool:
+	var nav_map := nav_agent.get_navigation_map()
+	if NavigationServer3D.map_get_iteration_id(nav_map) == 0:
+		return false
+	if _is_bubble_riding or _nav_update_timer <= delta:
+		dest = NavigationServer3D.map_get_closest_point(nav_map, dest)
+		if not is_returning and global_position.distance_to(dest) < 0.7 and not _is_bubble_riding:
+			_stall_timer = 0
+			return false
 	if _is_bubble_riding:
 		rescue_bubble.visible = true
 		var to_d := Vector3(dest.x - global_position.x, 0.0, dest.z - global_position.z)
-		if to_d.length() < 1.5:
+		if to_d.length() < 0.55:
 			_is_bubble_riding = false
 			rescue_bubble.visible = false
-			global_position.y = 0.0
+			global_position = dest
+			_nav_update_timer = 0
 			return false
 		var dir := to_d.normalized()
 		global_position.x += dir.x * (spd * 1.25) * delta
@@ -214,28 +224,34 @@ func _navigate_toward(dest: Vector3, delta: float, spd: float, is_returning: boo
 	_nav_update_timer -= delta
 	if _nav_update_timer <= 0.0:
 		_nav_update_timer = 0.18
-		nav_agent.target_position = dest
+		var goal := dest
+		if goal.distance_squared_to(nav_agent.target_position) > 0.04 or nav_agent.is_navigation_finished():
+			nav_agent.target_position = goal
+
+	# Measure displacement over a window, including frames with no path.
+	# A direct step toward an unreachable destination can cross the river.
+	_progress_window += delta
+	if _progress_window >= 0.45:
+		if global_position.distance_to(_last_check_pos) < 0.25:
+			_stall_timer += _progress_window
+		else:
+			_stall_timer = 0.0
+		_progress_window = 0.0
+		_last_check_pos = global_position
+		if _stall_timer > (1.8 if is_returning else 2.6):
+			_stall_timer = 0.0
+			_is_bubble_riding = true
+			rescue_bubble.visible = true
+			GameState.register_reaction("rabbit_bubble_rescue")
+			return false
 
 	var next_pt := nav_agent.get_next_path_position()
-	var step := Vector3(next_pt.x - global_position.x, 0.0, next_pt.z - global_position.z)
-	if step.length_squared() < 0.04:
-		step = Vector3(dest.x - global_position.x, 0.0, dest.z - global_position.z)
-	if step.length_squared() < 0.01:
+	if nav_agent.is_navigation_finished():
 		return false
-
-	var move_dir := step.normalized()
-	global_position.x += move_dir.x * spd * delta
-	global_position.z += move_dir.z * spd * delta
-	global_position.y = 0.0
-	rotation.y = lerp_angle(rotation.y, atan2(move_dir.x, move_dir.z), clampf(delta * 10.0, 0.0, 1.0))
-
-	var moved := global_position.distance_to(_last_check_pos)
-	if moved < 0.015:
-		_stall_timer += delta
-		if _stall_timer > (1.8 if is_returning else 2.6):
-			_is_bubble_riding = true
-			_stall_timer = 0.0
-	else:
-		_stall_timer = maxf(0.0, _stall_timer - delta * 2.0)
-	_last_check_pos = global_position
+	next_pt.y = 0
+	var step := next_pt - global_position
+	if step.length_squared() < 0.0001:
+		return false
+	global_position = global_position.move_toward(next_pt, spd * delta)
+	rotation.y = lerp_angle(rotation.y, atan2(step.x,step.z), clampf(delta * 10.0, 0.0, 1.0))
 	return true

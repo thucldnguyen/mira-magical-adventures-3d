@@ -28,10 +28,11 @@ func _ready() -> void:
 		_arm_tracks.append(int(joint.begins_with("clav") or joint.contains("arm") or joint.begins_with("wrist") or joint.begins_with("hand")))
 	_height = skeleton.get_bone_rest(_indices[0]).origin.y
 
+	# Use the embedded clips only as fallback when the skeleton is incompatible.
+	if anim_player:
+		anim_player.active = false
+
 func _animate_skeleton(delta: float) -> void:
-	if _indices.is_empty():
-		super(delta)
-		return
 	var moving := move_speed_ratio > 0.08
 	_moving = _moving + delta if moving and not is_flying else 0.0
 	var next := "idle"
@@ -74,6 +75,7 @@ func _animate_skeleton(delta: float) -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	if not _indices.is_empty():
+		_animate_skeleton(delta)
 		# The sampled hips already contain vertical travel and superhero pitch.
 		model_root.position.y = 0.0
 		if is_flying:

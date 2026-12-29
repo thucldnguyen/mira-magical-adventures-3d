@@ -325,6 +325,16 @@ func _test_arrow_route() -> void:
 	await _wait_frames(6)
 	record("Guide", "Reduced motion holds wings steady", is_equal_approx(guide.wings[0].rotation.y,0.15))
 	GameState.apply_settings({"reduced_motion":false})
+	var framing := {"samples":0, "misses":0}
+	var sample := func():
+		var camera: Camera3D = main.camera
+		var viewport := camera.get_viewport().get_visible_rect()
+		for height in [0.0, 1.9]:
+			var point: Vector3 = main.mira.global_position + Vector3.UP * height
+			if camera.is_position_behind(point) or not viewport.has_point(camera.unproject_position(point)):
+				framing.misses += 1
+		framing.samples += 1
+	get_tree().physics_frame.connect(sample)
 	for leg in [
 		["golden", KEY_RIGHT,245,0,0, KEY_LEFT,244],
 		["white", KEY_LEFT,250,KEY_UP,119, KEY_RIGHT,250],
@@ -341,6 +351,8 @@ func _test_arrow_route() -> void:
 		await _wait_frames(180)
 		record("Keyboard",leg[0]+" reaches home", GameState.get_rabbit_state(leg[0]) == GameState.RabbitState.HOME)
 	record("Keyboard","Arrow keys alone complete reunion",GameState.reunion_completed and not guide.visible)
+	get_tree().physics_frame.disconnect(sample)
+	record("Camera","Mira stays in frame through the rescue route",framing.samples > 2000 and framing.misses == 0,str(framing))
 	main.valley._on_home_count_changed(2,"white")
 	main.valley._on_home_count_changed(3,"gray")
 	record("Voice","Final count interrupts old speech", AudioManager.current_line == "home_3" and AudioManager._dialogue_queue.size() == 1 and AudioManager._dialogue_queue[0].id == "mother_all")

@@ -19,9 +19,9 @@ var _reunion_done_visual: bool = false
 var _rng := RandomNumberGenerator.new()
 
 const HOME_SLOTS := {
-	"white": Vector3(-2.3, 0.0, -4.4),
+	"white": Vector3(-1.65, 0.0, -4.55),
 	"golden": Vector3(0.0, 0.0, -2.9),
-	"gray": Vector3(2.3, 0.0, -4.4),
+	"gray": Vector3(1.65, 0.0, -4.55),
 }
 
 const RABBIT_SPAWNS := {
@@ -536,18 +536,7 @@ func _build_multimesh_foliage() -> void:
 func _build_navigation_mesh() -> void:
 	nav_region = NavigationRegion3D.new()
 	nav_region.name = "ValleyNavRegion"
-	var nav_mesh := NavigationMesh.new()
-	var verts := PackedVector3Array([
-		Vector3(-40, 0, -34), Vector3(8.6, 0, -34), Vector3(8.6, 0, -1.0), Vector3(8.6, 0, 4.0), Vector3(8.6, 0, 34), Vector3(-40, 0, 34),
-		Vector3(15.4, 0, -34), Vector3(40, 0, -34), Vector3(40, 0, 34), Vector3(15.4, 0, 34), Vector3(15.4, 0, 4.0), Vector3(15.4, 0, -1.0),
-	])
-	nav_mesh.vertices = verts
-	nav_mesh.add_polygon(PackedInt32Array([0, 1, 2, 5]))
-	nav_mesh.add_polygon(PackedInt32Array([5, 2, 3, 4]))
-	nav_mesh.add_polygon(PackedInt32Array([2, 11, 10, 3]))
-	nav_mesh.add_polygon(PackedInt32Array([11, 6, 7, 8]))
-	nav_mesh.add_polygon(PackedInt32Array([11, 8, 9, 10]))
-	nav_region.navigation_mesh = nav_mesh
+	nav_region.navigation_mesh = preload("res://scripts/world/rabbit_paths.gd").bake(self)
 	add_child(nav_region)
 
 func _spawn_encounters_and_rabbits() -> void:

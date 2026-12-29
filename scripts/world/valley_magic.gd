@@ -1,7 +1,6 @@
 extends Node3D
 
 const FLOWER = preload("res://assets/models/magic_flower_open.glb")
-const APPLE = preload("res://assets/models/apple.glb")
 var valley: RainbowValley
 var hero: MiraController
 var stars: Array[Node3D] = []
@@ -100,13 +99,11 @@ func _strike(target: Node3D, point: Vector3) -> void:
 		return
 	for tree in get_tree().get_nodes_in_group("apple_trees"):
 		if tree.position.distance_to(hero.position) < 5 or tree.position.distance_to(point) < 3:
-			var apple := APPLE.instantiate() as Node3D
+			var apple := InteractiveProps.RollableToy.new()
+			apple.position = tree.position + Vector3(0.8,2.4,0.4)
+			apple.setup("apple")
 			add_child(apple)
-			apple.position = tree.position + Vector3(0.8,2.7,0.4)
-			var drop := create_tween()
-			drop.tween_property(apple,"position:y",0.15,0.85).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-			drop.tween_property(apple,"scale",Vector3.ONE*0.01,0.4).set_delay(4)
-			drop.tween_callback(apple.queue_free)
+			create_tween().tween_callback(apple.queue_free).set_delay(6)
 			GameState.register_reaction("apple_rain")
 			break
 	if not is_instance_valid(target):

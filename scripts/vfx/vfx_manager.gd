@@ -385,3 +385,11 @@ func _update_particles(delta: float) -> void:
 			node.scale = Vector3.ONE * (1.0 - t * 0.35)
 			if p.has("mat"):
 				p["mat"].albedo_color.a = clampf(1.0 - t, 0.0, 1.0)
+
+func spawn_rescue(center: Vector3, use_plugin: bool = false) -> Node3D:
+	var rescue := preload("res://scripts/vfx/rescue.gd").new()
+	add_child(rescue)
+	rescue.start(center,use_plugin and effekseer_available)
+	if not rescue.used_plugin and not GameState.reduced_motion:
+		spawn_ring(Vector3(center.x,0.04,center.z),Color("ffd97b"),0.45,2.2,0.8)
+	return rescue

@@ -166,38 +166,7 @@ class WobbleMushroom extends Node3D:
 				if Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z).length() < 1.55 and p.global_position.y < 1.0:
 					trigger_wobble()
 
-class RollableToy extends Node3D:
-	var vel := Vector3.ZERO
-	var toy_kind: String = "ball"
-	var _sound_cd: float = 0.0
-	func setup(kind: String) -> void:
-		toy_kind = kind
-		var path := "res://assets/models/%s.glb" % ("ball" if kind == "ball" else "apple")
-		var s := load(path) as PackedScene
-		if s:
-			var m := s.instantiate() as Node3D
-			m.scale = Vector3.ONE * (1.25 if kind == "ball" else 1.45)
-			add_child(m)
-	func _process(delta: float) -> void:
-		_sound_cd = maxf(0.0, _sound_cd - delta)
-		var players := get_tree().get_nodes_in_group("player")
-		if not players.is_empty():
-			var p: Node3D = players[0]
-			var diff := Vector3(global_position.x - p.global_position.x, 0.0, global_position.z - p.global_position.z)
-			if diff.length() < 1.15 and p.global_position.y < 0.8:
-				var push_dir := diff.normalized() if diff.length_squared() > 0.001 else Vector3.RIGHT
-				vel = push_dir * (7.5 if toy_kind == "ball" else 4.8)
-				if _sound_cd <= 0.0:
-					_sound_cd = 0.45
-					AudioManager.play_sfx("impact_soft_medium_000", 0.65, 1.15 if toy_kind == "ball" else 1.35)
-					GameState.register_reaction("kick_ball" if toy_kind == "ball" else "roll_apple")
-		if vel.length_squared() > 0.01:
-			global_position += vel * delta
-			global_position.x = clampf(global_position.x, -38.0, 38.0)
-			global_position.z = clampf(global_position.z, -32.0, 32.0)
-			vel = vel.lerp(Vector3.ZERO, clampf(delta * 2.8, 0.0, 1.0))
-			rotation.x += vel.z * delta * 2.2
-			rotation.z -= vel.x * delta * 2.2
+const RollableToy = preload("res://scripts/world/toy.gd")
 
 class GardenGate extends Node3D:
 	var door_pivot: Node3D
