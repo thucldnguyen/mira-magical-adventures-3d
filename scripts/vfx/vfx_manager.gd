@@ -19,6 +19,7 @@ var _shared_charge_mat_gold: StandardMaterial3D
 var _shared_charge_mat_cyan: StandardMaterial3D
 var _shared_bolt_core_mat: StandardMaterial3D
 var _shared_bolt_halo_mat: StandardMaterial3D
+var _ring_pool: Array[Dictionary] = []
 var _prewarmed: bool = false
 
 func _ready() -> void:
@@ -84,6 +85,24 @@ func _init_shared_vfx_resources() -> void:
 	_shared_bolt_halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_shared_bolt_halo_mat.albedo_color = Color(0.06, 0.6, 1.0, 0.48)
 	_shared_bolt_halo_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	# Pre-allocate 10 reusable pooled ground rings so landing/ripples/impacts NEVER allocate!
+	for _i in range(10):
+		var rm := MeshInstance3D.new()
+		rm.mesh = _shared_ring_mesh
+		rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var rmat := StandardMaterial3D.new()
+		rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		rmat.albedo_color = Color(0.32, 0.88, 1.0, 0.85)
+		rmat.emission_enabled = true
+		rmat.emission = Color(0.32, 0.88, 1.0)
+		rmat.emission_energy_multiplier = 1.6
+		rm.material_override = rmat
+		rm.visible = false
+		rm.position = Vector3(0, -120, 0)
+		add_child(rm)
+		_ring_pool.append({"node": rm, "mat": rmat, "busy": false})
 
 func prewarm() -> void:
 	if _prewarmed:
@@ -243,25 +262,25 @@ func _emit_ribbon_strip(im: ImmediateMesh, pts: Array, width: float) -> void:
 # 3. GROUND-ALIGNED RINGS (Impact, Landing grass ripple, Water ripple)
 # ---------------------------------------------------------------------------
 func spawn_ring(pos: Vector3, color: Color, start_r: float = 0.35, end_r: float = 2.4, duration: float = 0.48) -> void:
-	var m := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.82
-	torus.outer_radius = 1.0
-	torus.rings = 24
-	torus.ring_segments = 8
-	m.mesh = torus
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var slot: Dictionary = {}
+	for entry in _ring_pool:
+		if not bool(entry["busy"]):
+			slot = entry
+			break
+	if slot.is_empty():
+		if _ring_pool.is_empty():
+			return
+		slot = _ring_pool[0]
+	slot["busy"] = true
+	var m: MeshInstance3D = slot["node"]
+	var mat: StandardMaterial3D = slot["mat"]
 	mat.albedo_color = color
-	mat.emission_enabled = true
 	mat.emission = color
-	mat.emission_energy_multiplier = 1.6
-	m.material_override = mat
-	add_child(m)
+	m.visible = true
 	m.global_position = Vector3(pos.x, pos.y + 0.08, pos.z)
 	m.scale = Vector3(start_r, 0.25, start_r)
 	_active_rings.append({
+		"slot": slot,
 		"node": m,
 		"mat": mat,
 		"start_r": start_r,
@@ -277,7 +296,10 @@ func _update_rings(delta: float) -> void:
 		r["age"] = float(r["age"]) + delta
 		var t := float(r["age"]) / float(r["life"])
 		if t >= 1.0:
-			r["node"].queue_free()
+			r["node"].visible = false
+			r["node"].position = Vector3(0, -120, 0)
+			if r.has("slot"):
+				r["slot"]["busy"] = false
 			_active_rings.remove_at(i)
 			continue
 		var rad := lerpf(float(r["start_r"]), float(r["end_r"]), ease(t, 0.45))

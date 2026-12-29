@@ -27,4 +27,4 @@ if [ -z "$GODOT_BIN" ]; then
 fi
 
 echo "Launching Mira's Magical Adventures 3D..."
-exec "$GODOT_BIN" --path "$DIR" --resolution 1280x720
+exec "$GODOT_BIN" --path "$DIR" --maximized

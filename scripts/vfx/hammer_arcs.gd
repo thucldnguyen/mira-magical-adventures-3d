@@ -3,17 +3,25 @@ var source: Node3D
 var duration := 0.0
 var age := 0.0
 var layers: Array[ImmediateMesh] = []
+static var _shared_mats: Array[StandardMaterial3D] = []
 
-func start(marker: Node3D, seconds: float) -> void:
-	source = marker
-	duration = seconds
-	for color in [Color("1278ed"),Color("76efff"),Color.WHITE]:
-		var strip := MeshInstance3D.new()
+func _ensure_mats() -> void:
+	if not _shared_mats.is_empty():
+		return
+	for color in [Color("1278ed"), Color("76efff"), Color.WHITE]:
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.albedo_color = color
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		strip.material_override = mat
+		_shared_mats.append(mat)
+
+func start(marker: Node3D, seconds: float) -> void:
+	_ensure_mats()
+	source = marker
+	duration = seconds
+	for i in range(3):
+		var strip := MeshInstance3D.new()
+		strip.material_override = _shared_mats[i]
 		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		strip.mesh = ImmediateMesh.new()
 		layers.append(strip.mesh)
