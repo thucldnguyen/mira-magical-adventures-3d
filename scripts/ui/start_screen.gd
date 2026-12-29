@@ -38,8 +38,7 @@ func _apply_font(ctrl: Control, sz: int) -> void:
 	ctrl.add_theme_font_size_override("font_size", sz)
 
 func _build_ui() -> void:
-	# 1. Full-bleed NanoBanana3 illustrated Start Screen (already includes superhero logo,
-	#    Start button art, and controls bar — zero duplicate text!)
+	# 1. Clean, UI-free full-bleed artwork (Mira + three rabbits + Rainbow Valley, zero baked-in buttons!)
 	_bg = TextureRect.new()
 	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -49,16 +48,103 @@ func _build_ui() -> void:
 		_bg.texture = tex
 	add_child(_bg)
 
-	# 2. Real styled superhero Start button overlaid cleanly over the start-button slot!
+	# 2. Responsive Superhero Comic Title Logo (upper-right, safe margin for 20:9 mobile & fullscreen pill!)
+	var title_box := VBoxContainer.new()
+	title_box.name = "HeroTitleBox"
+	title_box.anchor_left = 0.48
+	title_box.anchor_right = 0.98
+	title_box.anchor_top = 0.08
+	title_box.anchor_bottom = 0.44
+	title_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	title_box.add_theme_constant_override("separation", -4)
+	title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(title_box)
+
+	var line1 := HBoxContainer.new()
+	line1.alignment = BoxContainer.ALIGNMENT_CENTER
+	line1.add_theme_constant_override("separation", 8)
+	line1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_box.add_child(line1)
+
+	var bolt_tex := load("res://assets/ui/bolt_icon.svg") as Texture2D
+	if bolt_tex:
+		var b_left := TextureRect.new()
+		b_left.texture = bolt_tex
+		b_left.custom_minimum_size = Vector2(44, 44)
+		b_left.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		b_left.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		line1.add_child(b_left)
+
+	var lbl_mira := Label.new()
+	lbl_mira.text = "MIRA"
+	_apply_font(lbl_mira, 64)
+	lbl_mira.add_theme_color_override("font_color", Color(1.0, 0.90, 0.24))
+	lbl_mira.add_theme_color_override("font_outline_color", Color(0.46, 0.11, 0.05))
+	lbl_mira.add_theme_constant_override("outline_size", 15)
+	lbl_mira.add_theme_color_override("font_shadow_color", Color(0.18, 0.04, 0.10, 0.65))
+	lbl_mira.add_theme_constant_override("shadow_offset_x", 0)
+	lbl_mira.add_theme_constant_override("shadow_offset_y", 6)
+	line1.add_child(lbl_mira)
+
+	if bolt_tex:
+		var b_right := TextureRect.new()
+		b_right.texture = bolt_tex
+		b_right.custom_minimum_size = Vector2(44, 44)
+		b_right.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		b_right.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		line1.add_child(b_right)
+
+	var lbl_sub := Label.new()
+	lbl_sub.text = "SIÊU ANH HÙNG!"
+	lbl_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_apply_font(lbl_sub, 44)
+	lbl_sub.add_theme_color_override("font_color", Color(1.0, 0.78, 0.18))
+	lbl_sub.add_theme_color_override("font_outline_color", Color(0.46, 0.11, 0.05))
+	lbl_sub.add_theme_constant_override("outline_size", 13)
+	lbl_sub.add_theme_color_override("font_shadow_color", Color(0.18, 0.04, 0.10, 0.65))
+	lbl_sub.add_theme_constant_override("shadow_offset_x", 0)
+	lbl_sub.add_theme_constant_override("shadow_offset_y", 5)
+	title_box.add_child(lbl_sub)
+
+	var ribbon_wrap := HBoxContainer.new()
+	ribbon_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	title_box.add_child(ribbon_wrap)
+
+	var ribbon := PanelContainer.new()
+	var rsb := StyleBoxFlat.new()
+	rsb.bg_color = Color(0.82, 0.22, 0.16, 0.96)
+	rsb.border_color = Color(1.0, 0.86, 0.30, 1.0)
+	rsb.set_border_width_all(3)
+	rsb.set_corner_radius_all(20)
+	rsb.content_margin_left = 18
+	rsb.content_margin_right = 18
+	rsb.content_margin_top = 5
+	rsb.content_margin_bottom = 5
+	rsb.shadow_color = Color(0.15, 0.04, 0.08, 0.50)
+	rsb.shadow_size = 6
+	rsb.shadow_offset = Vector2(0, 3)
+	ribbon.add_theme_stylebox_override("panel", rsb)
+	ribbon_wrap.add_child(ribbon)
+
+	var lbl_rib := Label.new()
+	lbl_rib.text = "THUNG LŨNG CẦU VỒNG · BA CHÚ THỎ ĐI LẠC"
+	_apply_font(lbl_rib, 15)
+	lbl_rib.add_theme_color_override("font_color", Color(1.0, 0.97, 0.88))
+	ribbon.add_child(lbl_rib)
+
+	# 3. Real styled superhero Start button floating cleanly over open meadow grass!
 	_start_btn = Button.new()
 	_start_btn.text = "BẮT ĐẦU CHƠI!"
+	if bolt_tex:
+		_start_btn.icon = bolt_tex
+		_start_btn.expand_icon = true
 	_start_btn.disabled = true
 	_start_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_start_btn.anchor_left = 0.365
-	_start_btn.anchor_right = 0.675
-	_start_btn.anchor_top = 0.772
-	_start_btn.anchor_bottom = 0.898
-	_apply_font(_start_btn, 30)
+	_start_btn.anchor_left = 0.355
+	_start_btn.anchor_right = 0.645
+	_start_btn.anchor_top = 0.80
+	_start_btn.anchor_bottom = 0.925
+	_apply_font(_start_btn, 28)
 	_start_btn.add_theme_color_override("font_color", Color(1.0, 0.99, 0.92))
 	_start_btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 0.96))
 	_start_btn.add_theme_color_override("font_pressed_color", Color(1.0, 0.94, 0.68))

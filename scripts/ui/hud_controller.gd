@@ -285,7 +285,7 @@ func _add_action_key(parent: Control, action: String, label_text: String, icon_p
 			if ev.pressed:
 				on_tap.call()
 				btn.accept_event()
-		elif ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+		elif ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.device != InputEvent.DEVICE_ID_EMULATION:
 			if ev.pressed:
 				on_tap.call()
 				btn.accept_event()
@@ -313,7 +313,7 @@ func _add_dir_key(parent: Control, action: String, icon_path: String) -> void:
 		if ev is InputEventScreenTouch:
 			_set_dir_hold(action, ev.index, ev.pressed)
 			btn.accept_event()
-		elif ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+		elif ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.device != InputEvent.DEVICE_ID_EMULATION:
 			_set_dir_hold(action, -1, ev.pressed)
 			btn.accept_event()
 	)
@@ -346,10 +346,14 @@ func _update_key_highlights(delta: float) -> void:
 		var holds: Dictionary = _touch_holds.get(action, {})
 		var active: bool = Input.is_action_pressed(action) or (not holds.is_empty())
 		_set_key_visual(action, active)
-	var fly_active := Input.is_action_pressed("toggle_flight") or _fly_flash_timer > 0.0
-	if is_instance_valid(_mira) and _mira.get("flight_state") != null and int(_mira.get("flight_state")) != 0:
-		fly_active = true
+	var is_airborne := is_instance_valid(_mira) and _mira.get("flight_state") != null and int(_mira.get("flight_state")) != 0
+	var fly_active := Input.is_action_pressed("toggle_flight") or _fly_flash_timer > 0.0 or is_airborne
 	_set_key_visual("toggle_flight", fly_active)
+	if _key_visuals.has("toggle_flight"):
+		var fbtn: Button = _key_visuals["toggle_flight"]["btn"]
+		var want_txt := "HẠ CÁNH\nSpace" if is_airborne else "BAY\nSpace"
+		if fbtn.text != want_txt:
+			fbtn.text = want_txt
 	var bolt_active := Input.is_action_pressed("fire_lightning") or _bolt_flash_timer > 0.0
 	_set_key_visual("fire_lightning", bolt_active)
 

@@ -43,6 +43,7 @@ var vfx: VFXManager
 var shadow_blob: MeshInstance3D
 var shadow_mat: StandardMaterial3D
 var ground_collision_shape: CollisionShape3D
+var _flight_toggle_cooldown: float = 0.0
 
 func _ready() -> void:
 	add_to_group("player")
@@ -107,8 +108,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func toggle_flight_manual() -> void:
+	if _flight_toggle_cooldown > 0.0:
+		return
+	_flight_toggle_cooldown = 0.28
 	is_assisted_flight = false
-	if flight_state == FlightState.GROUNDED or flight_state == FlightState.LANDING:
+	if flight_state == FlightState.GROUNDED:
 		_start_takeoff(false)
 	elif flight_state == FlightState.FLYING or flight_state == FlightState.TAKING_OFF:
 		_request_landing()
@@ -185,6 +189,8 @@ func _get_raw_input_vec() -> Vector2:
 	return v
 
 func _physics_process(delta: float) -> void:
+	if _flight_toggle_cooldown > 0.0:
+		_flight_toggle_cooldown = maxf(0.0, _flight_toggle_cooldown - delta)
 	if _ouch_invuln_timer > 0.0:
 		_ouch_invuln_timer = maxf(0.0, _ouch_invuln_timer - delta)
 	if _knockback_vel.length_squared() > 0.05:
