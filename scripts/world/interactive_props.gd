@@ -65,7 +65,6 @@ class MagicFlower extends Node3D:
 		if is_open:
 			return
 		is_open = true
-		_reset_timer = 14.0 # Repeatable magic!
 		if closed_mesh:
 			closed_mesh.visible = false
 		if open_mesh:
@@ -77,16 +76,8 @@ class MagicFlower extends Node3D:
 		GameState.register_reaction("lightning_opens_flower")
 		GameState.register_reaction("butterflies_from_flower")
 	func _process(delta: float) -> void:
-		if is_open:
-			if open_mesh:
-				open_mesh.scale = open_mesh.scale.lerp(Vector3.ONE * 1.35, clampf(delta * 8.0, 0.0, 1.0))
-			_reset_timer -= delta
-			if _reset_timer <= 0.0:
-				is_open = false
-				if closed_mesh:
-					closed_mesh.visible = true
-				if open_mesh:
-					open_mesh.visible = false
+		if is_open and open_mesh:
+			open_mesh.scale = open_mesh.scale.lerp(Vector3.ONE * 1.35, clampf(delta * 8.0, 0.0, 1.0))
 
 class MagicStone extends Node3D:
 	var vfx: VFXManager

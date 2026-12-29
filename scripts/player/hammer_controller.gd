@@ -78,8 +78,8 @@ func _process(delta: float) -> void:
 		_charge_timer -= delta
 		if _charge_timer <= 0.0:
 			_execute_strike()
-	else:
-		_update_assisted_casting(delta)
+	elif animator and _swing_timer <= 0.0:
+		animator.set_crystal_glow(1.2)
 
 func _execute_strike() -> void:
 	is_charging = false
@@ -146,44 +146,8 @@ func _find_best_target() -> Node3D:
 				best_prop = p
 	return best_prop
 
-func _update_assisted_casting(delta: float) -> void:
-	if not is_instance_valid(mira) or not can_fire():
-		_assist_timer = 0.0
-		return
-	var mpos := mira.global_position
-	var candidate: Node3D = null
-
-	# Only auto-assist on the opening Magic Flowers near the cottage spawn so Mira discovers
-	# her lightning power! Creatures require manual lightning (Z / F / Shift / Enter) so battles are fun!
-	if GameState.has_started_move:
-		for f in get_tree().get_nodes_in_group("assist_flowers"):
-			if f is Node3D and f.has_method("can_assist_bloom") and f.call("can_assist_bloom"):
-				if Vector2(f.global_position.x, f.global_position.z - 2.0).length() < 9.5:
-					var d := Vector2(f.global_position.x - mpos.x, f.global_position.z - mpos.z).length()
-					if d < 4.8:
-						candidate = f
-						break
-
-	if candidate != null:
-		# Glow the hammer crystal as visual cue!
-		if animator:
-			animator.set_crystal_glow(2.8 + sin(Time.get_ticks_msec() * 0.012) * 0.8)
-		var speed_xz := Vector2(mira.velocity.x, mira.velocity.z).length()
-		if speed_xz < 1.2:
-			if _assist_candidate == candidate:
-				_assist_timer += delta * GameState.assist_strength
-				if _assist_timer >= assist_pause_time:
-					_assist_timer = 0.0
-					_assist_candidate = null
-					AudioManager.queue_dialogue("hammer", 2, 10.0)
-					_begin_charge(candidate)
-			else:
-				_assist_candidate = candidate
-				_assist_timer = 0.0
-		else:
-			_assist_timer = maxf(0.0, _assist_timer - delta)
-	else:
-		_assist_candidate = null
-		_assist_timer = 0.0
-		if animator and _swing_timer <= 0.0:
-			animator.set_crystal_glow(1.2)
+# Auto-lightning and nagging hammer voiceover disabled per Mira's direct playtest feedback:
+# Mira is 100% in control of when she casts lightning (Z / F / Shift / Enter or touch button).
+func _update_assisted_casting(_delta: float) -> void:
+	_assist_candidate = null
+	_assist_timer = 0.0
