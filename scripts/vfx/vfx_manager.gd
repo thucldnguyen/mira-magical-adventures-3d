@@ -4,6 +4,7 @@ extends Node3D
 # Reusable effects interface (native Godot procedural meshes + particles,
 # with optional Effekseer hook checked at startup).
 var effekseer_available: bool = false
+var spells := preload("res://scripts/vfx/spell_effects.gd").new()
 var _active_bolts: Array[Dictionary] = []
 var _active_rings: Array[Dictionary] = []
 var _active_particles: Array[Dictionary] = []
@@ -12,6 +13,7 @@ var _batch := MultiMesh.new()
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
+	add_child(spells)
 	_rng.randomize()
 	var shape := SphereMesh.new()
 	shape.radial_segments = 8
@@ -42,7 +44,9 @@ func _process(delta: float) -> void:
 # 1. HAMMER CHARGE SWIRL (200-350 ms inward sparks + crystal glow)
 # ---------------------------------------------------------------------------
 func spawn_charge(source_node: Node3D, duration: float = 0.26) -> void:
-	var count := 6 if GameState.reduced_motion else 14
+	if not GameState.reduced_motion:
+		spells.charge(source_node,duration)
+	var count := 4 if GameState.reduced_motion else 6
 	for i in range(count):
 		var m := MeshInstance3D.new()
 		var sph := SphereMesh.new()
@@ -75,6 +79,7 @@ func spawn_charge(source_node: Node3D, duration: float = 0.26) -> void:
 # 2. BRANCHING LIGHTNING BOLT (live-anchored to hammer head & moving target)
 # ---------------------------------------------------------------------------
 func spawn_lightning_bolt(source_node: Node3D, target_node: Node3D, fallback_target: Vector3, duration: float = 0.34) -> void:
+	spells.impact(fallback_target)
 	var core_mi := MeshInstance3D.new()
 	var core_im := ImmediateMesh.new()
 	core_mi.mesh = core_im
@@ -94,11 +99,7 @@ func spawn_lightning_bolt(source_node: Node3D, target_node: Node3D, fallback_tar
 	var halo_mat := StandardMaterial3D.new()
 	halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	halo_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	halo_mat.albedo_color = Color(0.25, 0.82, 1.0, 0.55)
-	halo_mat.emission_enabled = true
-	halo_mat.emission = Color(0.20, 0.78, 1.0)
-	halo_mat.emission_energy_multiplier = 2.0
+	halo_mat.albedo_color = Color(0.06, 0.6, 1.0, 0.48)
 	halo_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	halo_mi.material_override = halo_mat
 	add_child(halo_mi)
@@ -171,8 +172,8 @@ func _rebuild_bolt_mesh(b: Dictionary) -> void:
 		branches.append([origin, b_mid, b_end])
 
 	var alpha_fade := clampf(1.0 - float(b["age"]) / float(b["life"]), 0.2, 1.0)
-	_draw_ribbon_chain(b["core_im"], pts, branches, 0.075 * alpha_fade)
-	_draw_ribbon_chain(b["halo_im"], pts, branches, 0.24 * alpha_fade)
+	_draw_ribbon_chain(b["core_im"], pts, branches, 0.049 * alpha_fade)
+	_draw_ribbon_chain(b["halo_im"], pts, branches, 0.135 * alpha_fade)
 
 func _draw_ribbon_chain(im: ImmediateMesh, main_pts: Array[Vector3], branches: Array, width: float) -> void:
 	im.clear_surfaces()
@@ -287,10 +288,15 @@ func _update_sparks(delta: float) -> void:
 	_batch.visible_instance_count = live
 
 func spawn_takeoff_swirl(pos: Vector3) -> void:
+	spells.takeoff(pos)
 	spawn_ring(pos, Color(1.0, 0.88, 0.36, 0.85), 0.4, 2.2, 0.55)
 	spawn_burst(pos + Vector3(0, 0.3, 0), [Color(1.0, 0.90, 0.35), Color(0.45, 0.88, 1.0), Color(1.0, 1.0, 0.9)], 18, 2.6, 0.7, 0.08, 4.2)
 
 func spawn_flight_trail_dot(pos: Vector3) -> void:
+	spells.trail(pos)
+	spawn_glitter_dot(pos)
+
+func spawn_glitter_dot(pos: Vector3) -> void:
 	var col := Color.from_hsv(fposmod(Time.get_ticks_msec() / 1600.0, 1.0), 0.56, 1.0, 0.82)
 	_add_spark(pos, Vector3(0,0.15,0), 0.11, col, 0.45, false)
 
@@ -326,39 +332,11 @@ func spawn_footprints(from_pos: Vector3, to_pos: Vector3, steps: int = 5) -> voi
 			"life": 2.4,
 		})
 
-func spawn_rainbow(center: Vector3) -> void:
-	var colors := [
-		Color(0.98, 0.36, 0.36, 0.72),
-		Color(1.00, 0.62, 0.24, 0.72),
-		Color(1.00, 0.92, 0.32, 0.72),
-		Color(0.42, 0.88, 0.46, 0.72),
-		Color(0.34, 0.78, 0.98, 0.72),
-		Color(0.56, 0.52, 0.96, 0.72),
-		Color(0.88, 0.50, 0.94, 0.72),
-	]
-	var holder := Node3D.new()
-	holder.name = "CelebrationRainbow"
-	add_child(holder)
-	holder.global_position = center + Vector3(0, 0.5, -3.5)
-	for i in range(colors.size()):
-		var r := 8.5 - float(i) * 0.38
-		var m := MeshInstance3D.new()
-		var torus := TorusMesh.new()
-		torus.inner_radius = r - 0.19
-		torus.outer_radius = r + 0.19
-		torus.rings = 32
-		torus.ring_segments = 8
-		m.mesh = torus
-		m.rotation_degrees = Vector3(90, 0, 0)
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.albedo_color = colors[i]
-		mat.emission_enabled = true
-		mat.emission = colors[i]
-		mat.emission_energy_multiplier = 1.25
-		m.material_override = mat
-		holder.add_child(m)
+func spawn_rainbow(center: Vector3, instant: bool = false) -> void:
+	var finale := preload("res://scripts/vfx/finale.gd").new()
+	finale.name = "CelebrationRainbow"
+	add_child(finale)
+	finale.start(center,spells,instant)
 
 func _update_particles(delta: float) -> void:
 	for i in range(_active_particles.size() - 1, -1, -1):

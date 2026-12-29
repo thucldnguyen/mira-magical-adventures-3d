@@ -92,7 +92,7 @@ func _process(delta: float) -> void:
 	sparkle -= delta
 	if sparkle <= 0 and not calm:
 		sparkle = 0.25
-		valley.vfx.spawn_flight_trail_dot(position - Vector3.UP*0.24)
+		valley.vfx.spawn_glitter_dot(position - Vector3.UP*0.24)
 	idle = idle + delta if hero.velocity.length() < 0.1 else 0.0
 	if idle > 6.0 and AudioManager.current_line.is_empty():
 		idle = 0

@@ -1,0 +1,15 @@
+[remap]
+
+importer="effekseer.resource"
+type="Resource"
+uid="uid://u6mg2imm7utb"
+path="res://.godot/imported/mt_wind03_groundAura.efkmat-ae8d7a97d14fcb6603981ba79a6d8a2e.res"
+
+[deps]
+
+source_file="res://assets/spells/Materials/mt_wind03_groundAura.efkmat"
+dest_files=["res://.godot/imported/mt_wind03_groundAura.efkmat-ae8d7a97d14fcb6603981ba79a6d8a2e.res"]
+
+[params]
+
+compress=true

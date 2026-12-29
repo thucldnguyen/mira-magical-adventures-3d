@@ -7,6 +7,7 @@ Gemini Neon owns character and rabbit models, rig, hammer, world and terrain wor
 Next run M7b when the Mac is idle on the integrated model. Compare the two launchers before changing the default. See [motion instructions](docs/CARTOON_MOTION.md) and [measurements](docs/PERFORMANCE.md). The existing standalone app may predate source changes.
 
 ## Latest checks
+- M16 passed 11 rendered spell checks in an isolated Godot project and 8 headless checks in the shared checkout. Seven test shots in local build/spell-preview. Run [SpellCheck](docs/ARCHITECTURE_AND_WORKFLOW.md) to reproduce. The standalone app still needs a release rebuild and profiling with effects active.
 - Both modes passed 34/34 acceptance checks including the arrow-only reunion. Camera framing sampled feet and head height over 2,719 frames per mode with zero misses. This does not test occlusion.
 - Both passed 12/12 supplemental checks. Cartoon motion passed 6/6 skin and pose checks after adapting to the new embedded clips. The base animator and model are unchanged.
 - Native gold ring, stars and butterflies selected for visibility. Effekseer worked in the isolated Mac benchmark. See [repeatable checks and limitations](docs/PLAY_CHECKS.md). Release owner should rebuild the regular app after integration.
@@ -42,6 +43,8 @@ From the [six-tool clip](https://www.tiktok.com/@neothebuilder/video/77184974065
 - [x] M13 • Test [Jolt](https://docs.godotengine.org/en/stable/tutorials/physics/using_jolt_physics.html) on a ball and fallen apple. Verify fence and tree collisions, bounded speed and recovery with no obstruction to Mira.
 - [x] M14 • Build a [Godot navigation](https://docs.godotengine.org/en/stable/tutorials/navigation/navigation_using_navigationmeshes.html) test course with trees, gates and a bridge. Verify three followers, unreachable targets and stalled progress. Bake the actual walkable surfaces after the new terrain stabilizes.
 - [x] M15 • Run keyboard-only rescue and camera visibility checks on the new scene before release. Compare both launchers. Keep Terrain3D evaluation with the world owner. Defer Voxel Tools until digging or building is a gameplay goal.
+
+- [x] M16 • Effekseer charge, impact, lift, flight and fireworks. Hammer coils, three-color wake, rising hearts and seven-band reunion rainbow. Verify cleanup, quiet save restore and reduced motion.
 
 ## Resume
 Open this folder in your editor and say “Read AGENTS.md and BACKLOG.md. Take over the active task, inspect local changes, then implement and verify the next open items. Update the baton as you go.”

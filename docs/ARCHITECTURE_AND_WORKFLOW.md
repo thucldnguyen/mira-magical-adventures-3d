@@ -28,9 +28,22 @@ The project separates responsibilities into small, composable scripts under `scr
 
 ## 2. Renderer & Effekseer Evaluation
 
-- **Renderer**: `gl_compatibility` on the 2019 Intel MacBook Pro (AMD Radeon Pro 5500M OpenGL Engine) achieved **62.9 FPS average** at 1280×720 with **373 ms startup** and **321.6 MB static memory**, zero crashes, and crisp soft shadows.
-- **Physics**: Integrated **Jolt Physics** (`physics/3d/physics_engine="Jolt Physics"`) works natively in Godot 4.8-stable.
-- **EffekseerForGodot4 1.80.5.1**: Installed in `addons/effekseer/` and verified loading on Godot 4.8-stable macOS x86_64 (`EffekseerEmitter3D` and `EffekseerEffect` classes registered after import). Note that during headless shutdown, Effekseer's GDExtension logs a benign `frame_pre_draw` disconnect message. Because Mira's signature lightning requires **live frame-by-frame anchoring** to both the moving `HammerEmitPoint` bone and patrolling creatures — plus guaranteed offline zero-dependency rendering across Compatibility/Mobile — **the shipped effects use native Godot procedural crossed-ribbon `ImmediateMesh` branching lightning, emissive halo, expanding torus rings, and pooled particle bursts** behind `VFXManager`.
+Godot 4.8 runs GL Compatibility and Jolt physics. See [performance measurements](PERFORMANCE.md) for earlier builds. Profile the integrated game before drawing performance conclusions.
+
+**EffekseerForGodot4 1.80.5.1** supplies the electrical aura during charge, lightning and impact flares, takeoff vortex, airborne wind and reunion fireworks. `scripts/vfx/spell_effects.gd` loads four local resources once per valley and limits each emitter lifetime. Only Mira samples the flight ribbon. The butterfly uses the cheaper glitter dots.
+
+The hammer arcs follow the marker’s rotation. Native Godot geometry draws the central forked beam between moving endpoints, the wake, the seven rainbow bands, the hearts and the stars. These remain available without Effekseer. Reduced motion skips extra emitters, coils, ribbon and animated finale. Reloading a finished game restores the arch silently.
+
+Run the visual check after importing. The scene disables saves. Use an isolated copy if the main checkout is being edited.
+
+```bash
+engine=/Applications/Godot.app/Contents/MacOS/Godot
+mkdir -p build
+"$engine" --headless --import
+"$engine" --fixed-fps 60 --resolution 1280x720 res://tests/SpellCheck.tscn
+```
+
+Review the seven PNGs in build for charge, strike, lift, flight, airbolt, family and hearts. The fixed simulation clock and screenshot writes make this unsuitable for measuring frame rate. Add `--headless` to exercise the fallback without captures.
 
 ---
 

@@ -1,0 +1,15 @@
+[remap]
+
+importer="effekseer.resource"
+type="Resource"
+uid="uid://cw6y0tkpmsys1"
+path="res://.godot/imported/ms_lightning01.efkmodel-ab2e08f6736a393c90dfac99409178a3.res"
+
+[deps]
+
+source_file="res://assets/spells/Meshes/ms_lightning01.efkmodel"
+dest_files=["res://.godot/imported/ms_lightning01.efkmodel-ab2e08f6736a393c90dfac99409178a3.res"]
+
+[params]
+
+compress=true

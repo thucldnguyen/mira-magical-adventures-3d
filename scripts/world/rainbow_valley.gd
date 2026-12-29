@@ -612,7 +612,7 @@ func _trigger_reunion_visuals(instant: bool) -> void:
 		return
 	_reunion_done_visual = true
 	if vfx:
-		vfx.spawn_rainbow(home_center)
+		vfx.spawn_rainbow(home_center, instant)
 		if not instant:
 			AudioManager.play_sfx("reunion_fanfare", 0.95)
 			vfx.spawn_burst(home_center + Vector3(0, 1.5, 0), [
