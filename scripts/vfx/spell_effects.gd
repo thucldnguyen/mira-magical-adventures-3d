@@ -39,9 +39,25 @@ func _ready() -> void:
 					_pools[key].append(em)
 
 func prewarm() -> void:
-	if _prewarmed or effects.is_empty():
+	if _prewarmed:
 		return
 	_prewarmed = true
+	# Warm flight_ribbon and hammer_arcs inside the camera frustum during the Start Screen
+	# so Spacebar (flight) and Z/F (lightning) have ZERO shader-compilation stutter!
+	wake.sample(Vector3(0.0, 1.0, 0.0))
+	wake.sample(Vector3(0.02, 1.0, 0.0))
+	var dummy_anchor := Node3D.new()
+	dummy_anchor.position = Vector3(0.0, 1.0, 0.0)
+	add_child(dummy_anchor)
+	var arcs := preload("res://scripts/vfx/hammer_arcs.gd").new()
+	add_child(arcs)
+	arcs.start(dummy_anchor, 0.08)
+	get_tree().create_timer(0.12).timeout.connect(func():
+		if is_instance_valid(dummy_anchor):
+			dummy_anchor.queue_free()
+	)
+	if effects.is_empty():
+		return
 	for key in _pools.keys():
 		var arr: Array = _pools[key]
 		if not arr.is_empty():

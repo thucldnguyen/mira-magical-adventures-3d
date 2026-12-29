@@ -16,8 +16,8 @@ func plant(world: Node3D, mask: Image) -> void:
 	)
 	_ridges(world)
 	_landmarks(world)
-	# Scatter clusters, leaving the path, garden and water clear.
-	for i in 6900:
+	# Scatter clusters, leaving the path, garden and water clear (budgeted for 60 FPS on Intel Mac & WebGL).
+	for i in 1400:
 		var p := Vector2(rng.randf_range(-63,63),rng.randf_range(-55,55))
 		if absf(p.x-12)<4.1 or (absf(p.x)<8 and p.y<0 and p.y> -12):
 			continue
@@ -27,12 +27,12 @@ func plant(world: Node3D, mask: Image) -> void:
 		var patch: String = ["Grass_Common_Short","Grass_Wide_Short","Grass_Wispy_Tall"][i%3]
 		if p.y>26 and p.x<0 and i%2==0:
 			patch = "Grass_Wheat"
-		for j in rng.randi_range(3,7):
+		for j in rng.randi_range(2,3):
 			var center := p + Vector2.from_angle(rng.randf()*TAU)*rng.randf()*0.8
-			_put(patch,center,rng.randf_range(0.16,0.4))
-		if i%4==0:
+			_put(patch,center,rng.randf_range(0.18,0.42))
+		if i%3==0:
 			_put(["Flower_1_Group","Clover_1","Flower_3_Group","Flower_4_Group","Fern_1"][i%5],p,0.16 if i%5==4 else rng.randf_range(0.24,0.49))
-		if i%13==0 and coverage<0.05 and p.length()>10:
+		if i%10==0 and coverage<0.05 and p.length()>10:
 			_put("Bush_Common_Flowers",p,rng.randf_range(0.32,0.74))
 	# Tile batches so a close camera doesn't draw the entire valley.
 	for tile in batches:
@@ -47,6 +47,7 @@ func plant(world: Node3D, mask: Image) -> void:
 			var chunk := MultiMeshInstance3D.new()
 			chunk.multimesh = mm
 			chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			chunk.visibility_range_end = 42.0
 			if key.begins_with("Grass"):
 				chunk.material_override = grass
 			add_child(chunk)
@@ -134,8 +135,8 @@ func _landmarks(world: Node3D) -> void:
 		for j in 11:
 			var verge := Vector2(side*rng.randf_range(1.7,6.8),rng.randf_range(3.8,4.9))
 			_put("Flower_3_Group" if j%4==0 else "Grass_Common_Short",verge,0.31)
-	# Break up the outer meadows with KayKit copses and wooded hills.
+	# Break up the outer meadows with KayKit copses and wooded hills (no shadows on distant hills).
 	for p in [Vector2(-54,4),Vector2(-42,-5),Vector2(-14,-42),Vector2(0,-28),Vector2(23,-43),Vector2(55,-36),Vector2(28,39),Vector2(53,43),Vector2(-54,26),Vector2(-8,48)]:
-		world._spawn_kaykit("res://assets/kaykit/decoration/nature/hills_B_trees.gltf",Layout.ground(p),4.5,rng.randf()*TAU,true,2.5)
-		for j in 4:
-			world._spawn_tree(Layout.ground(p+Vector2.from_angle(j*1.57)*6),"CommonTree_3",true)
+		world._disable_shadows(world._spawn_kaykit("res://assets/kaykit/decoration/nature/hills_B_trees.gltf",Layout.ground(p),4.5,rng.randf()*TAU,true,2.5))
+		for j in 2:
+			world._spawn_tree(Layout.ground(p+Vector2.from_angle(j*3.14)*6),"CommonTree_3",true)

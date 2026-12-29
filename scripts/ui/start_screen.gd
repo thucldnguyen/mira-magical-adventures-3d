@@ -4,11 +4,10 @@ const MAIN_SCENE_PATH := "res://scenes/Main.tscn"
 
 var _bg: TextureRect
 var _hero_font: Font
-var _title_wrap: Control
+var _loading_overlay: PanelContainer
 var _progress_bar: ProgressBar
 var _status_label: Label
 var _start_btn: Button
-var _controls_bar: PanelContainer
 
 var _load_started: bool = false
 var _scene_ready: bool = false
@@ -24,8 +23,8 @@ func _ready() -> void:
 		return
 
 	AudioManager.clear_dialogue_queue()
-	if ResourceLoader.exists("res://assets/fonts/Baloo2-ExtraBold.ttf"):
-		_hero_font = load("res://assets/fonts/Baloo2-ExtraBold.ttf") as Font
+	if ResourceLoader.exists("res://assets/fonts/BeVietnamPro-ExtraBold.ttf"):
+		_hero_font = load("res://assets/fonts/BeVietnamPro-ExtraBold.ttf") as Font
 
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_build_ui()
@@ -39,7 +38,8 @@ func _apply_font(ctrl: Control, sz: int) -> void:
 	ctrl.add_theme_font_size_override("font_size", sz)
 
 func _build_ui() -> void:
-	# 1. Full-bleed storybook artwork (Mira Superhero + Rainbow Valley + 3 Rabbits)
+	# 1. Full-bleed NanoBanana3 illustrated Start Screen (already includes superhero logo,
+	#    Start button art, and controls bar — zero duplicate text!)
 	_bg = TextureRect.new()
 	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -49,158 +49,88 @@ func _build_ui() -> void:
 		_bg.texture = tex
 	add_child(_bg)
 
-	# 2. Playful Marvel/Avengers-inspired tilted Superhero Title Crest (upper-right sky!)
-	_title_wrap = Control.new()
-	_title_wrap.anchor_left = 0.48
-	_title_wrap.anchor_right = 0.98
-	_title_wrap.anchor_top = 0.03
-	_title_wrap.anchor_bottom = 0.34
-	_title_wrap.rotation_degrees = -2.2
-	add_child(_title_wrap)
+	# 2. Interactive clickable hitbox aligned directly over the artwork's "BẮT ĐẦU CHƠI!" button!
+	_start_btn = Button.new()
+	_start_btn.text = ""
+	_start_btn.disabled = true
+	_start_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_start_btn.anchor_left = 0.375
+	_start_btn.anchor_right = 0.665
+	_start_btn.anchor_top = 0.775
+	_start_btn.anchor_bottom = 0.895
 
-	var crest := VBoxContainer.new()
-	crest.set_anchors_preset(Control.PRESET_FULL_RECT)
-	crest.alignment = BoxContainer.ALIGNMENT_CENTER
-	crest.add_theme_constant_override("separation", -6)
-	_title_wrap.add_child(crest)
+	var btn_normal := StyleBoxFlat.new()
+	btn_normal.bg_color = Color(1.0, 0.92, 0.45, 0.0)
+	btn_normal.border_color = Color(1.0, 0.94, 0.45, 0.85)
+	btn_normal.set_border_width_all(4)
+	btn_normal.set_corner_radius_all(36)
 
-	# Giant chunky comic superhero "MIRA!" header
-	var hero_name := Label.new()
-	hero_name.text = "⚡ MIRA SIÊU ANH HÙNG! ⚡"
-	hero_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_apply_font(hero_name, 46)
-	hero_name.add_theme_color_override("font_color", Color(1.0, 0.90, 0.18))
-	hero_name.add_theme_color_override("font_outline_color", Color(0.68, 0.08, 0.14))
-	hero_name.add_theme_constant_override("outline_size", 14)
-	hero_name.add_theme_color_override("font_shadow_color", Color(0.14, 0.05, 0.22, 0.85))
-	hero_name.add_theme_constant_override("shadow_offset_x", 5)
-	hero_name.add_theme_constant_override("shadow_offset_y", 6)
-	crest.add_child(hero_name)
+	var btn_hover := StyleBoxFlat.new()
+	btn_hover.bg_color = Color(1.0, 0.95, 0.55, 0.22)
+	btn_hover.border_color = Color(1.0, 0.98, 0.65, 1.0)
+	btn_hover.set_border_width_all(5)
+	btn_hover.set_corner_radius_all(36)
 
-	# Bright comic ribbon badge for Episode 1 subtitle
-	var sub_pill := PanelContainer.new()
-	sub_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var ssb := StyleBoxFlat.new()
-	ssb.bg_color = Color(0.88, 0.16, 0.22, 0.96)
-	ssb.border_color = Color(1.0, 0.88, 0.28, 1.0)
-	ssb.set_border_width_all(4)
-	ssb.set_corner_radius_all(22)
-	ssb.content_margin_left = 22
-	ssb.content_margin_right = 22
-	ssb.content_margin_top = 4
-	ssb.content_margin_bottom = 6
-	ssb.shadow_color = Color(0.08, 0.04, 0.16, 0.55)
-	ssb.shadow_size = 8
-	sub_pill.add_theme_stylebox_override("panel", ssb)
-	crest.add_child(sub_pill)
+	var btn_disabled := StyleBoxFlat.new()
+	btn_disabled.bg_color = Color(0.10, 0.10, 0.16, 0.45)
+	btn_disabled.set_corner_radius_all(36)
 
-	var subtitle := Label.new()
-	subtitle.text = "🌈 THUNG LŨNG CẦU VỒNG · BA CHÚ THỎ ĐI LẠC 🐰"
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_apply_font(subtitle, 20)
-	subtitle.add_theme_color_override("font_color", Color(1.0, 0.98, 0.92))
-	subtitle.add_theme_color_override("font_outline_color", Color(0.32, 0.06, 0.10))
-	subtitle.add_theme_constant_override("outline_size", 4)
-	sub_pill.add_child(subtitle)
+	_start_btn.add_theme_stylebox_override("normal", btn_normal)
+	_start_btn.add_theme_stylebox_override("hover", btn_hover)
+	_start_btn.add_theme_stylebox_override("pressed", btn_hover)
+	_start_btn.add_theme_stylebox_override("focus", btn_normal)
+	_start_btn.add_theme_stylebox_override("disabled", btn_disabled)
+	_start_btn.pressed.connect(_on_start_pressed)
+	add_child(_start_btn)
 
-	# 3. Bottom-center Loading Progress Bar + Chunky Playful Superhero Start Button
-	var center_box := VBoxContainer.new()
-	center_box.anchor_left = 0.24
-	center_box.anchor_right = 0.76
-	center_box.anchor_top = 0.69
-	center_box.anchor_bottom = 0.91
-	center_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	center_box.add_theme_constant_override("separation", 10)
-	add_child(center_box)
+	# 3. Clean Loading Progress Bar overlay (visible ONLY while loading, hides at 100%!)
+	_loading_overlay = PanelContainer.new()
+	_loading_overlay.anchor_left = 0.30
+	_loading_overlay.anchor_right = 0.70
+	_loading_overlay.anchor_top = 0.73
+	_loading_overlay.anchor_bottom = 0.90
+	var lsb := StyleBoxFlat.new()
+	lsb.bg_color = Color(0.14, 0.10, 0.28, 0.90)
+	lsb.border_color = Color(1.0, 0.86, 0.30, 0.96)
+	lsb.set_border_width_all(4)
+	lsb.set_corner_radius_all(24)
+	lsb.set_content_margin_all(16)
+	_loading_overlay.add_theme_stylebox_override("panel", lsb)
+	add_child(_loading_overlay)
+
+	var lvbox := VBoxContainer.new()
+	lvbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	lvbox.add_theme_constant_override("separation", 10)
+	_loading_overlay.add_child(lvbox)
 
 	_status_label = Label.new()
-	_status_label.text = "✨ Đang mở Thung Lũng Cầu Vồng..."
+	_status_label.text = "Đang mở Thung Lũng Cầu Vồng..."
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_apply_font(_status_label, 22)
-	_status_label.add_theme_color_override("font_color", Color(1.0, 0.98, 0.86))
-	_status_label.add_theme_color_override("font_outline_color", Color(0.18, 0.08, 0.28))
-	_status_label.add_theme_constant_override("outline_size", 6)
-	center_box.add_child(_status_label)
+	_apply_font(_status_label, 20)
+	_status_label.add_theme_color_override("font_color", Color(1.0, 0.96, 0.82))
+	lvbox.add_child(_status_label)
 
 	_progress_bar = ProgressBar.new()
 	_progress_bar.min_value = 0.0
 	_progress_bar.max_value = 100.0
 	_progress_bar.value = 0.0
-	_progress_bar.custom_minimum_size = Vector2(460, 30)
+	_progress_bar.custom_minimum_size = Vector2(360, 28)
 	_progress_bar.show_percentage = true
-	_apply_font(_progress_bar, 16)
+	_apply_font(_progress_bar, 15)
 	var bg_sb := StyleBoxFlat.new()
-	bg_sb.bg_color = Color(0.18, 0.10, 0.32, 0.88)
-	bg_sb.border_color = Color(1.0, 0.88, 0.30, 0.98)
-	bg_sb.set_border_width_all(3)
-	bg_sb.set_corner_radius_all(15)
+	bg_sb.bg_color = Color(0.24, 0.16, 0.42, 0.95)
+	bg_sb.border_color = Color(1.0, 0.88, 0.30, 0.9)
+	bg_sb.set_border_width_all(2)
+	bg_sb.set_corner_radius_all(14)
 	var fill_sb := StyleBoxFlat.new()
 	fill_sb.bg_color = Color(1.0, 0.78, 0.16, 1.0)
 	fill_sb.set_corner_radius_all(12)
 	_progress_bar.add_theme_stylebox_override("background", bg_sb)
 	_progress_bar.add_theme_stylebox_override("fill", fill_sb)
-	center_box.add_child(_progress_bar)
-
-	_start_btn = Button.new()
-	_start_btn.text = "⚡  BẮT ĐẦU CHƠI!  ▶"
-	_start_btn.disabled = true
-	_start_btn.custom_minimum_size = Vector2(340, 70)
-	_start_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_apply_font(_start_btn, 30)
-	_start_btn.add_theme_color_override("font_color", Color(1.0, 0.98, 0.88))
-	_start_btn.add_theme_color_override("font_outline_color", Color(0.55, 0.06, 0.10))
-	_start_btn.add_theme_constant_override("outline_size", 6)
-	_start_btn.add_theme_color_override("font_disabled_color", Color(0.90, 0.90, 0.95, 0.65))
-
-	var btn_normal := StyleBoxFlat.new()
-	btn_normal.bg_color = Color(0.94, 0.18, 0.24, 1.0)
-	btn_normal.border_color = Color(1.0, 0.90, 0.24, 1.0)
-	btn_normal.set_border_width_all(5)
-	btn_normal.set_corner_radius_all(35)
-	btn_normal.shadow_color = Color(0.24, 0.04, 0.36, 0.65)
-	btn_normal.shadow_size = 12
-	btn_normal.shadow_offset = Vector2(0, 5)
-
-	var btn_hover := btn_normal.duplicate() as StyleBoxFlat
-	btn_hover.bg_color = Color(1.0, 0.28, 0.30, 1.0)
-
-	var btn_disabled := btn_normal.duplicate() as StyleBoxFlat
-	btn_disabled.bg_color = Color(0.36, 0.34, 0.48, 0.78)
-	btn_disabled.border_color = Color(0.80, 0.80, 0.88, 0.55)
-
-	_start_btn.add_theme_stylebox_override("normal", btn_normal)
-	_start_btn.add_theme_stylebox_override("hover", btn_hover)
-	_start_btn.add_theme_stylebox_override("pressed", btn_hover)
-	_start_btn.add_theme_stylebox_override("disabled", btn_disabled)
-	_start_btn.pressed.connect(_on_start_pressed)
-	center_box.add_child(_start_btn)
-
-	# 4. Cheerful comic controls pill at bottom
-	_controls_bar = PanelContainer.new()
-	_controls_bar.anchor_left = 0.12
-	_controls_bar.anchor_right = 0.88
-	_controls_bar.anchor_top = 0.925
-	_controls_bar.anchor_bottom = 0.985
-	var csb := StyleBoxFlat.new()
-	csb.bg_color = Color(0.24, 0.12, 0.42, 0.84)
-	csb.border_color = Color(1.0, 0.86, 0.30, 0.85)
-	csb.set_border_width_all(2)
-	csb.set_corner_radius_all(18)
-	_controls_bar.add_theme_stylebox_override("panel", csb)
-	add_child(_controls_bar)
-
-	var clbl := Label.new()
-	clbl.text = "⬅⬆⬇➡ Đi & Chạy (Tay phải)   •   Space: 🦸‍♀️ Bay lên (Tay trái)   •   Z / F / Shift: ⚡ Búa sấm sét (Tay trái)"
-	clbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	clbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_apply_font(clbl, 16)
-	clbl.add_theme_color_override("font_color", Color(1.0, 0.98, 0.90))
-	_controls_bar.add_child(clbl)
+	lvbox.add_child(_progress_bar)
 
 func _process(delta: float) -> void:
 	_time += delta
-	if _title_wrap:
-		_title_wrap.rotation_degrees = -2.0 + sin(_time * 2.2) * 1.1
 
 	if _loading_phase == 0 and _load_started:
 		var prog := []
@@ -210,7 +140,7 @@ func _process(delta: float) -> void:
 		_progress_bar.value = _display_progress
 		if status == ResourceLoader.THREAD_LOAD_LOADED:
 			_loading_phase = 1
-			_status_label.text = "⚡ Đang chuẩn bị phép thuật sấm sét & bay..."
+			_status_label.text = "Đang chuẩn bị phép thuật..."
 			var packed := ResourceLoader.load_threaded_get(MAIN_SCENE_PATH) as PackedScene
 			if packed:
 				_prewarmed_main = packed.instantiate() as Node3D
@@ -234,16 +164,16 @@ func _process(delta: float) -> void:
 			_loading_phase = 2
 			_scene_ready = true
 			_progress_bar.value = 100.0
-			_progress_bar.visible = false
-			_status_label.text = "🌈 Sẵn sàng giải cứu ba chú thỏ!"
+			_loading_overlay.visible = false
 			_start_btn.disabled = false
 			_start_btn.grab_focus()
 			AudioManager.play_sfx("flower_bloom", 0.75, 1.1)
 
 	elif _loading_phase == 2:
-		var pulse := 1.0 + sin(_time * 4.8) * 0.045
-		_start_btn.pivot_offset = _start_btn.size * 0.5
-		_start_btn.scale = Vector2.ONE * pulse
+		# Gentle golden pulse on the Start button border so it invites clicking!
+		var sb := _start_btn.get_theme_stylebox("normal") as StyleBoxFlat
+		if sb:
+			sb.border_color.a = 0.55 + 0.45 * sin(_time * 4.5)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _scene_ready:

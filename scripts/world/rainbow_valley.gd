@@ -91,8 +91,8 @@ func _build_lighting_and_sky() -> void:
 	sun.light_energy = 0.92
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.46
-	sun.shadow_blur = 1.8
-	sun.directional_shadow_max_distance = 80.0
+	sun.shadow_blur = 1.4
+	sun.directional_shadow_max_distance = 45.0
 	sun.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
 	add_child(sun)
 
@@ -112,6 +112,7 @@ func _build_ground_and_valley_perimeter() -> void:
 	trail_mask = Layout.paths()
 	tmat.set_shader_parameter("trails",ImageTexture.create_from_image(trail_mask))
 	mi.material_override = tmat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ground.add_child(mi)
 
 	var col := CollisionShape3D.new()
@@ -130,17 +131,18 @@ func _build_ground_and_valley_perimeter() -> void:
 		"res://assets/kaykit/decoration/nature/mountain_A_grass_trees.gltf",
 		"res://assets/kaykit/decoration/nature/mountain_B_grass_trees.gltf",
 	]
-	for x in range(-68, 70, 8):
-		_spawn_kaykit(hill_models[absi(x) % hill_models.size()], Vector3(x, 0, -60.5), 4.2, _rng.randf_range(0, TAU))
-		_spawn_kaykit(hill_models[absi(x + 3) % hill_models.size()], Vector3(x, 0, 60.5), 3.6, _rng.randf_range(0, TAU))
-	for z in range(-56, 58, 8):
-		_spawn_kaykit(hill_models[absi(z) % hill_models.size()], Vector3(-68.0, 0, z), 4.0, _rng.randf_range(0, TAU))
-		_spawn_kaykit(hill_models[absi(z + 2) % hill_models.size()], Vector3(68.0, 0, z), 4.0, _rng.randf_range(0, TAU))
+	for x in range(-68, 70, 12):
+		_disable_shadows(_spawn_kaykit(hill_models[absi(x) % hill_models.size()], Vector3(x, 0, -60.5), 4.6, _rng.randf_range(0, TAU)))
+		_disable_shadows(_spawn_kaykit(hill_models[absi(x + 3) % hill_models.size()], Vector3(x, 0, 60.5), 4.0, _rng.randf_range(0, TAU)))
+	for z in range(-56, 58, 12):
+		_disable_shadows(_spawn_kaykit(hill_models[absi(z) % hill_models.size()], Vector3(-68.0, 0, z), 4.4, _rng.randf_range(0, TAU)))
+		_disable_shadows(_spawn_kaykit(hill_models[absi(z + 2) % hill_models.size()], Vector3(68.0, 0, z), 4.4, _rng.randf_range(0, TAU)))
 
 	# Gentle drifting KayKit 3D clouds high overhead (outside gameplay occlusion)
 	for cp in [Vector3(-28, 12.5, -24), Vector3(18, 13.0, -22), Vector3(-14, 12.0, 28), Vector3(26, 13.5, 16)]:
 		var cl := _spawn_kaykit("res://assets/kaykit/decoration/nature/cloud_big.gltf", cp, 3.2, _rng.randf_range(0, TAU))
 		if cl:
+			_disable_shadows(cl)
 			_clouds.append(cl)
 
 func _build_crystal_river_and_bridge() -> void:
@@ -158,6 +160,7 @@ func _build_crystal_river_and_bridge() -> void:
 	var wmat := ShaderMaterial.new()
 	wmat.shader = load("res://shaders/water.gdshader")
 	water_mi.material_override = wmat
+	water_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	water_mi.position = Vector3(river_x, 0.06, 0.0)
 	add_child(water_mi)
 
@@ -193,19 +196,20 @@ func _build_crystal_river_and_bridge() -> void:
 	wfb.size = Vector3(river_w + 1.2, 5.4, 2.2)
 	wf.mesh = wfb
 	wf.material_override = wmat
+	wf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	wf.position = Vector3(river_x, 2.5, -56.0)
 	add_child(wf)
-	_spawn_kaykit("res://assets/kaykit/decoration/nature/rock_single_A.gltf", Vector3(river_x - 4.0, 0, -55.2), 3.6, 0.4)
-	_spawn_kaykit("res://assets/kaykit/decoration/nature/rock_single_B.gltf", Vector3(river_x + 4.0, 0, -55.2), 3.8, 1.2)
+	_disable_shadows(_spawn_kaykit("res://assets/kaykit/decoration/nature/rock_single_A.gltf", Vector3(river_x - 4.0, 0, -55.2), 3.6, 0.4))
+	_disable_shadows(_spawn_kaykit("res://assets/kaykit/decoration/nature/rock_single_B.gltf", Vector3(river_x + 4.0, 0, -55.2), 3.8, 1.2))
 
 	# Sculpted KayKit Lily Pads & River Reeds along Crystal River!
 	for lz in [-47,-36,-26,29,39,50,-15.0, -9.5, -4.5, 7.5, 13.5, 19.5]:
 		var lily := "res://assets/kaykit/decoration/nature/waterlily_A.gltf" if int(absf(lz)) % 2 == 0 else "res://assets/kaykit/decoration/nature/waterlily_B.gltf"
-		_spawn_kaykit(lily, Vector3(river_x + _rng.randf_range(-1.6, 1.6), 0.08, lz), 2.4, _rng.randf_range(0, TAU))
+		_disable_shadows(_spawn_kaykit(lily, Vector3(river_x + _rng.randf_range(-1.6, 1.6), 0.08, lz), 2.4, _rng.randf_range(0, TAU)))
 	for rz in [-50,-41,-30,31,42,52,-18.0, -11.0, -5.0, 6.0, 11.5, 17.0, 22.5]:
 		var reed := "res://assets/kaykit/decoration/nature/waterplant_A.gltf" if int(absf(rz)) % 2 == 0 else "res://assets/kaykit/decoration/nature/waterplant_B.gltf"
-		_spawn_kaykit(reed, Vector3(river_x - 2.9, 0.0, rz), 2.4, _rng.randf_range(0, TAU))
-		_spawn_kaykit("res://assets/kaykit/decoration/nature/waterplant_C.gltf", Vector3(river_x + 2.9, 0.0, rz + 1.8), 2.2, _rng.randf_range(0, TAU))
+		_disable_shadows(_spawn_kaykit(reed, Vector3(river_x - 2.9, 0.0, rz), 2.4, _rng.randf_range(0, TAU)))
+		_disable_shadows(_spawn_kaykit("res://assets/kaykit/decoration/nature/waterplant_C.gltf", Vector3(river_x + 2.9, 0.0, rz + 1.8), 2.2, _rng.randf_range(0, TAU)))
 
 	for fz in [-6.5, 6.8, 15.5]:
 		var fish := InteractiveProps.CritterReactor.new()
@@ -414,6 +418,14 @@ func _build_landmarks_and_props() -> void:
 		ridx += 1
 	for bp in [Vector3(-8.5, 0, -5.5), Vector3(6.8, 0, -2.5), Vector3(-15.0, 0, 12.0), Vector3(17.5, 0, -9.5), Vector3(-12.5, 0, 22.8)]:
 		_spawn_prop_static("bush", bp, _rng.randf_range(0.95, 1.2), false)
+
+func _disable_shadows(node: Node) -> void:
+	if node == null:
+		return
+	if node is GeometryInstance3D:
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for c in node.get_children():
+		_disable_shadows(c)
 
 func _spawn_kaykit(res_path: String, pos: Vector3, scl: float, rot_y: float = 0.0, solid: bool = false, col_radius: float = 0.8) -> Node3D:
 	var s := load(res_path) as PackedScene

@@ -23,14 +23,6 @@ func _ready() -> void:
 			spoke.position = spoke.basis.y.normalized()*0.21
 		_oval(star,Vector3(0,0,0.08),Vector3.ONE*0.15,Color("fff5a0"))
 		stars.append(star)
-	for i in range(2):
-		var bird := Node3D.new()
-		add_child(bird)
-		_oval(bird,Vector3.ZERO,Vector3(0.16,0.15,0.28),Color("3790ba"))
-		_oval(bird,Vector3(0,0,0.26),Vector3(0.08,0.05,0.1),Color.ORANGE)
-		for side in [-1,1]:
-			_oval(bird,Vector3(side*0.24,0,0),Vector3(0.24,0.045,0.14),Color("77d4e7"))
-		birds.append(bird)
 
 func _oval(parent: Node3D, at: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
@@ -45,6 +37,7 @@ func _oval(parent: Node3D, at: Vector3, size: Vector3, color: Color) -> MeshInst
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	part.material_override = mat
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(part)
 	return part
 
@@ -61,14 +54,6 @@ func _process(delta: float) -> void:
 			AudioManager.play_sfx("stone_chime",0.7)
 			valley.vfx.spawn_burst(star.position,[Color.GOLD,Color.PINK],14,2,0.65,0.07,2)
 			create_tween().tween_callback(star.show).set_delay(18)
-	for i in range(birds.size()):
-		var bird := birds[i]
-		bird.visible = flying and not GameState.reduced_motion
-		if bird.visible:
-			bird.position = hero.position + Vector3((i*2-1)*1.6,0.7+sin(age*3+i)*0.2,1)
-			bird.rotation.y = hero.rotation.y
-			bird.get_child(2).rotation.z = sin(age*13)*0.6
-			bird.get_child(3).rotation.z = -sin(age*13)*0.6
 	if boost > 0:
 		boost -= delta
 		if not GameState.reduced_motion:

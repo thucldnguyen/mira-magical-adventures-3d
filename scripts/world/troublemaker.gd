@@ -177,10 +177,11 @@ func _process(delta: float) -> void:
 	if _hit_flash_timer > 0.0:
 		_hit_flash_timer = maxf(0.0, _hit_flash_timer - delta)
 		if model_node:
-			var sc := SCALES[creature_id] * (1.0 + sin(_hit_flash_timer * 32.0) * 0.22)
-			model_node.scale = Vector3(sc, SCALES[creature_id] * 0.85, sc)
+			var base_sc: float = float(SCALES[creature_id])
+			var sc: float = base_sc * (1.0 + sin(_hit_flash_timer * 32.0) * 0.22)
+			model_node.scale = Vector3(sc, base_sc * 0.85, sc)
 	elif model_node:
-		model_node.scale = model_node.scale.lerp(Vector3.ONE * SCALES[creature_id], clampf(delta * 10.0, 0.0, 1.0))
+		model_node.scale = model_node.scale.lerp(Vector3.ONE * float(SCALES[creature_id]), clampf(delta * 10.0, 0.0, 1.0))
 
 	player.speed_scale = 0.55 if calm else 1.0
 	var t := _time

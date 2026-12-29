@@ -110,9 +110,19 @@ func prewarm() -> void:
 	_prewarmed = true
 	if spells and spells.has_method("prewarm"):
 		spells.prewarm()
-	# Render 1 offscreen frame of bolt & ring materials so OpenGL compiles shaders during loading bar!
-	spawn_ring(Vector3(0, -120, 0), Color(0.32, 0.88, 1.0, 0.8), 0.2, 0.4, 0.08)
-	spawn_lightning_bolt(self, null, Vector3(0, -118, 1), 0.08)
+	# Render 1 in-frustum frame (behind the Start Screen overlay!) so OpenGL/Metal/WebGL
+	# compiles EVERY VFX shader during the loading bar — zero stutter on first Space or Z!
+	var cam_spot := Vector3(0.0, 1.0, 0.0)
+	spawn_ring(cam_spot, Color(0.32, 0.88, 1.0, 0.5), 0.05, 0.08, 0.08)
+	var src := Node3D.new()
+	src.position = cam_spot
+	add_child(src)
+	spawn_lightning_bolt(src, null, cam_spot + Vector3(0.05, 0.0, 0.05), 0.08)
+	spawn_burst(cam_spot, [Color(1.0, 0.9, 0.35)], 2, 0.2, 0.08, 0.04, 0.2)
+	get_tree().create_timer(0.14).timeout.connect(func():
+		if is_instance_valid(src):
+			src.queue_free()
+	)
 
 func _process(delta: float) -> void:
 	_update_bolts(delta)

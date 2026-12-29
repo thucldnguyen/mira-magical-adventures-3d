@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+    <!-- Left & Right Ears -->
+    <ellipse cx="32" cy="24" rx="10" ry="22" transform="rotate(-12 32 24)" fill="#f5c26b" stroke="#4a342e" stroke-width="3.5"/>
+    <ellipse cx="32" cy="25" rx="5.5" ry="15" transform="rotate(-12 32 25)" fill="#f9a49c"/>
+    <ellipse cx="64" cy="24" rx="10" ry="22" transform="rotate(12 64 24)" fill="#f5c26b" stroke="#4a342e" stroke-width="3.5"/>
+    <ellipse cx="64" cy="25" rx="5.5" ry="15" transform="rotate(12 64 25)" fill="#f9a49c"/>
+    <!-- Round Cute Head -->
+    <circle cx="48" cy="56" r="27" fill="#f5c26b" stroke="#4a342e" stroke-width="3.5"/>
+    <!-- Rosy Cheeks -->
+    <ellipse cx="31" cy="61" rx="6" ry="4" fill="#f4886c" opacity="0.65"/>
+    <ellipse cx="65" cy="61" rx="6" ry="4" fill="#f4886c" opacity="0.65"/>
+    <!-- Big Sparkling Eyes -->
+    <circle cx="37" cy="52" r="5.5" fill="#2d1a14"/>
+    <circle cx="35.5" cy="50" r="2.1" fill="#ffffff"/>
+    <circle cx="59" cy="52" r="5.5" fill="#2d1a14"/>
+    <circle cx="57.5" cy="50" r="2.1" fill="#ffffff"/>
+    <!-- Cute Pink Nose & Smile -->
+    <ellipse cx="48" cy="59" rx="4.2" ry="3" fill="#f07288"/>
+    <path d="M 42 64 Q 48 70 54 64" fill="none" stroke="#4a342e" stroke-width="2.8" stroke-linecap="round"/>
+    <!-- Overalls / Collar accent -->
+    <path d="M 30 78 Q 48 87 66 78 L 62 90 Q 48 94 34 90 Z" fill="#4da860" stroke="#4a342e" stroke-width="2.5"/>
+    </svg>
