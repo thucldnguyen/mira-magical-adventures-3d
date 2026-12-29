@@ -18,6 +18,13 @@ var home_pos: Vector3 = Vector3.ZERO
 var is_friendly: bool = false
 var model_node: Node3D
 var bubble_cage: MeshInstance3D = null
+var max_hp: int = 3
+var hp: int = 3
+var _hp_bar_root: Node3D = null
+var _hp_pips: Array[MeshInstance3D] = []
+var _hit_flash_timer: float = 0.0
+var _attack_cooldown: float = 0.0
+var _chase_pos: Vector3 = Vector3.ZERO
 
 func setup(p_id: String, p_pos: Vector3, p_vfx: VFXManager, rabbit_pos: Vector3) -> void:
 	creature_id = p_id
@@ -69,7 +76,59 @@ func setup(p_id: String, p_pos: Vector3, p_vfx: VFXManager, rabbit_pos: Vector3)
 			trick.add_child(bubble)
 
 	if GameState.is_creature_cleared(creature_id):
+		hp = 0
 		apply_friendly_visuals(true)
+	else:
+		hp = max_hp
+		_chase_pos = home_pos
+		_build_hp_bar()
+
+func _build_hp_bar() -> void:
+	_hp_bar_root = Node3D.new()
+	_hp_bar_root.name = "HPBar"
+	_hp_bar_root.position = Vector3(0, 2.15, 0)
+	add_child(_hp_bar_root)
+
+	# Dark rounded backing bar
+	var back := MeshInstance3D.new()
+	var bmesh := BoxMesh.new()
+	bmesh.size = Vector3(1.56, 0.28, 0.10)
+	back.mesh = bmesh
+	back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var bmat := StandardMaterial3D.new()
+	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bmat.albedo_color = Color(0.12, 0.10, 0.16, 0.92)
+	back.material_override = bmat
+	_hp_bar_root.add_child(back)
+
+	# 3 bright glowing HP segments (3 hits to defeat!)
+	_hp_pips.clear()
+	for i in range(max_hp):
+		var pip := MeshInstance3D.new()
+		var pmesh := BoxMesh.new()
+		pmesh.size = Vector3(0.42, 0.18, 0.14)
+		pip.mesh = pmesh
+		pip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pip.position = Vector3((float(i) - 1.0) * 0.48, 0.0, 0.03)
+		var pmat := StandardMaterial3D.new()
+		pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		pmat.albedo_color = Color(0.96, 0.24, 0.24)
+		pmat.emission_enabled = true
+		pmat.emission = Color(1.0, 0.28, 0.20)
+		pmat.emission_energy_multiplier = 1.4
+		pip.material_override = pmat
+		_hp_bar_root.add_child(pip)
+		_hp_pips.append(pip)
+
+func _refresh_hp_bar() -> void:
+	if not is_instance_valid(_hp_bar_root):
+		return
+	if is_friendly or hp <= 0:
+		_hp_bar_root.visible = false
+		return
+	_hp_bar_root.visible = true
+	for i in range(_hp_pips.size()):
+		_hp_pips[i].visible = i < hp
 
 func is_active_troublemaker() -> bool:
 	return not is_friendly
@@ -114,11 +173,63 @@ func _spin_web() -> void:
 func _process(delta: float) -> void:
 	var calm := GameState.reduced_motion
 	_time += delta * (0.55 if calm else 1.0)
+	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	if _hit_flash_timer > 0.0:
+		_hit_flash_timer = maxf(0.0, _hit_flash_timer - delta)
+		if model_node:
+			var sc := SCALES[creature_id] * (1.0 + sin(_hit_flash_timer * 32.0) * 0.22)
+			model_node.scale = Vector3(sc, SCALES[creature_id] * 0.85, sc)
+	elif model_node:
+		model_node.scale = model_node.scale.lerp(Vector3.ONE * SCALES[creature_id], clampf(delta * 10.0, 0.0, 1.0))
+
 	player.speed_scale = 0.55 if calm else 1.0
 	var t := _time
 	var focus := _mira.global_position if is_instance_valid(_mira) else den
+	var dist_to_mira := Vector2(focus.x - global_position.x, focus.z - global_position.z).length()
+	var mira_dist_from_home := Vector2(focus.x - home_pos.x, focus.z - home_pos.z).length()
+	var mira_is_low := focus.y < 1.35
 	var offset := Vector3.ZERO
-	var facing := focus-home_pos
+	var facing := focus - global_position
+
+	# Active mini-battle AI! Spider is the aggressive chaser; Frog & Bee also engage!
+	var engaging := not is_friendly and is_instance_valid(_mira) and mira_dist_from_home < 10.5 and dist_to_mira < 9.5
+	if engaging:
+		var chase_spd := 3.5 if creature_id == "forest_puff" else (2.9 if creature_id == "grumpy_cloud" else 2.4)
+		var to_mira := Vector3(focus.x - global_position.x, 0.0, focus.z - global_position.z)
+		var dir := to_mira.normalized() if to_mira.length_squared() > 0.01 else Vector3.FORWARD
+		if _attack_cooldown <= 0.0:
+			global_position.x += dir.x * chase_spd * delta
+			global_position.z += dir.z * chase_spd * delta
+		# Keep leashed near encounter arena
+		var from_home := Vector3(global_position.x - home_pos.x, 0.0, global_position.z - home_pos.z)
+		if from_home.length() > 9.0:
+			var clamped := home_pos + from_home.normalized() * 9.0
+			global_position.x = clamped.x
+			global_position.z = clamped.z
+		if creature_id == "forest_puff":
+			_play("Spider_Jump" if dist_to_mira < 2.6 and not calm else "Spider_Walk", 1.55)
+		elif creature_id == "bubble_mischief":
+			_play("Jump", 1.25)
+			global_position.y = absf(sin(t * 5.0)) * 0.55
+		else:
+			_play("Flying", 1.35)
+			global_position.y = 0.65 + sin(t * 5.0) * 0.30
+
+		# Bite / bump Mira if she gets too close without zapping! (Red ouch flash, NEVER dies!)
+		if dist_to_mira < 1.55 and mira_is_low and _attack_cooldown <= 0.0:
+			_attack_cooldown = 1.45
+			if _mira.has_method("on_creature_ouch"):
+				_mira.call("on_creature_ouch", global_position)
+			# Small playful recoil back after biting
+			global_position.x -= dir.x * 0.9
+			global_position.z -= dir.z * 0.9
+		if facing.length_squared() > 0.01:
+			rotation.y = lerp_angle(rotation.y, atan2(facing.x, facing.z), 1.0 - exp(-delta * 10.0))
+		if is_instance_valid(_hp_bar_root):
+			_hp_bar_root.global_rotation = Vector3(-0.95, 0.0, 0.0)
+		return
+
+	facing = focus - home_pos
 	match creature_id:
 		"forest_puff":
 			# Scuttle between the web and the trail, then lift the silk.
@@ -165,9 +276,25 @@ func _process(delta: float) -> void:
 	global_position = global_position.lerp(home_pos+offset,1-exp(-delta*20))
 	if facing.length_squared()>0.01:
 		rotation.y = lerp_angle(rotation.y,atan2(facing.x,facing.z),1-exp(-delta*9))
+	if is_instance_valid(_hp_bar_root):
+		_hp_bar_root.global_rotation = Vector3(-0.95, 0.0, 0.0)
 
 func on_lightning_hit(mira: Node3D) -> void:
 	if not is_friendly:
+		hp -= 1
+		_hit_flash_timer = 0.35
+		_refresh_hp_bar()
+		# Knock creature back playfully on each lightning hit!
+		if is_instance_valid(mira):
+			var away := Vector3(global_position.x - mira.global_position.x, 0.0, global_position.z - mira.global_position.z)
+			if away.length_squared() > 0.01:
+				global_position += away.normalized() * 1.4
+		if hp > 0:
+			AudioManager.play_sfx("impact_soft_heavy_001", 0.95, 1.1 + float(max_hp - hp) * 0.12)
+			if _vfx:
+				_vfx.spawn_burst(global_position + Vector3(0, 0.9, 0), [Color(0.45, 0.92, 1.0), Color(1.0, 0.85, 0.25)], 14, 3.6, 0.5, 0.09, 2.4)
+			return
+		# 3rd hit defeats & disables the troublemaker!
 		var newly_cleared := GameState.mark_creature_cleared(creature_id)
 		apply_friendly_visuals(false)
 		if newly_cleared:
@@ -187,6 +314,8 @@ func on_lightning_hit(mira: Node3D) -> void:
 
 func apply_friendly_visuals(instant: bool) -> void:
 	is_friendly = true
+	hp = 0
+	_refresh_hp_bar()
 	if bubble_cage and is_instance_valid(bubble_cage):
 		if not instant and _vfx:
 			_vfx.spawn_burst(bubble_cage.global_position, [Color(0.55, 0.92, 1.0), Color(0.92, 0.78, 1.0), Color(1, 1, 1)], 20, 4.0, 0.8, 0.10, 3.0)

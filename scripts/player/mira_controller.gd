@@ -29,6 +29,8 @@ var _ripple_timer: float = 0.0
 var _step_timer: float = 0.0
 var _prev_pos := Vector3.ZERO
 var _shallow_hold_timer: float = 0.0
+var _ouch_invuln_timer: float = 0.0
+var _knockback_vel := Vector3.ZERO
 
 # Scripted input override for automated acceptance tests & demos
 var test_input_override: Vector2 = Vector2.ZERO
@@ -117,6 +119,20 @@ func toggle_flight_manual() -> void:
 func fire_lightning_manual() -> bool:
 	return hammer.trigger_manual_fire()
 
+func on_creature_ouch(attacker_pos: Vector3) -> void:
+	# Playful "Ouch!" reaction — NO HP bar on Mira, NEVER dies! Just turns red & hops back!
+	if _ouch_invuln_timer > 0.0:
+		return
+	_ouch_invuln_timer = 1.25
+	var away := Vector3(global_position.x - attacker_pos.x, 0.0, global_position.z - attacker_pos.z)
+	away = away.normalized() if away.length_squared() > 0.01 else Vector3.BACK
+	_knockback_vel = away * 7.5
+	if animator:
+		animator.trigger_ouch(0.50)
+	AudioManager.play_sfx("impact_soft_heavy_000", 0.9, 1.15)
+	if vfx:
+		vfx.spawn_burst(global_position + Vector3(0, 0.85, 0), [Color(1.0, 0.25, 0.22), Color(1.0, 0.65, 0.25)], 12, 3.2, 0.45, 0.08, 2.2)
+
 func _start_takeoff(assisted: bool, target_land: Vector3 = Vector3.ZERO) -> void:
 	is_assisted_flight = assisted
 	_assisted_flight_target = target_land
@@ -169,6 +185,13 @@ func _get_raw_input_vec() -> Vector2:
 	return v
 
 func _physics_process(delta: float) -> void:
+	if _ouch_invuln_timer > 0.0:
+		_ouch_invuln_timer = maxf(0.0, _ouch_invuln_timer - delta)
+	if _knockback_vel.length_squared() > 0.05:
+		global_position.x += _knockback_vel.x * delta
+		global_position.z += _knockback_vel.z * delta
+		_knockback_vel = _knockback_vel.lerp(Vector3.ZERO, clampf(delta * 9.0, 0.0, 1.0))
+
 	var raw_2d := _get_raw_input_vec()
 	var raw_dir := Vector3(raw_2d.x, 0.0, raw_2d.y)
 	if raw_dir.length_squared() > 0.01:

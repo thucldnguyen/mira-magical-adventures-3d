@@ -11,12 +11,15 @@ var _celebration_banner: PanelContainer
 var _mira: Node3D
 var _home_pos := Vector3(0.0, 0.0, -4.4)
 var _banner_timer: float = 0.0
+var _ui_font: Font
 
 func setup(p_mira: Node3D) -> void:
 	_mira = p_mira
 
 func _ready() -> void:
 	layer = 10
+	if ResourceLoader.exists("res://assets/fonts/Baloo2-ExtraBold.ttf"):
+		_ui_font = load("res://assets/fonts/Baloo2-ExtraBold.ttf") as Font
 	_build_rabbit_portraits()
 	_build_offscreen_home_badge()
 	_build_caption_bar()
@@ -82,10 +85,22 @@ func _build_rabbit_portraits() -> void:
 	pbtn.focus_mode = Control.FOCUS_NONE
 	pbtn.anchor_left = 1.0
 	pbtn.anchor_right = 1.0
-	pbtn.offset_left = -112
+	pbtn.offset_left = -128
 	pbtn.offset_right = -18
 	pbtn.offset_top = 18
-	pbtn.offset_bottom = 52
+	pbtn.offset_bottom = 58
+	if _ui_font:
+		pbtn.add_theme_font_override("font", _ui_font)
+	pbtn.add_theme_font_size_override("font_size", 18)
+	var psb := StyleBoxFlat.new()
+	psb.bg_color = Color(0.28, 0.14, 0.48, 0.88)
+	psb.border_color = Color(1.0, 0.86, 0.30, 0.95)
+	psb.set_border_width_all(3)
+	psb.set_corner_radius_all(18)
+	pbtn.add_theme_stylebox_override("normal", psb)
+	var psb_h := psb.duplicate() as StyleBoxFlat
+	psb_h.bg_color = Color(0.42, 0.22, 0.66, 0.96)
+	pbtn.add_theme_stylebox_override("hover", psb_h)
 	pbtn.pressed.connect(_toggle_parent_menu)
 	add_child(pbtn)
 
@@ -125,7 +140,9 @@ func _build_caption_bar() -> void:
 	_caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_caption_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_caption_label.add_theme_font_size_override("font_size", 20)
+	if _ui_font:
+		_caption_label.add_theme_font_override("font", _ui_font)
+	_caption_label.add_theme_font_size_override("font_size", 21)
 	_caption_panel.add_child(_caption_label)
 	add_child(_caption_panel)
 
@@ -166,14 +183,18 @@ func _build_parent_menu() -> void:
 	panel.anchor_right = 0.5
 	panel.anchor_top = 0.5
 	panel.anchor_bottom = 0.5
-	panel.offset_left = -230
-	panel.offset_right = 230
-	panel.offset_top = -230
-	panel.offset_bottom = 230
+	panel.offset_left = -255
+	panel.offset_right = 255
+	panel.offset_top = -245
+	panel.offset_bottom = 245
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.98, 0.96, 0.92)
-	sb.set_corner_radius_all(20)
-	sb.set_content_margin_all(20)
+	sb.bg_color = Color(0.99, 0.96, 0.90)
+	sb.border_color = Color(0.94, 0.24, 0.28)
+	sb.set_border_width_all(5)
+	sb.set_corner_radius_all(26)
+	sb.set_content_margin_all(22)
+	sb.shadow_color = Color(0.12, 0.06, 0.24, 0.45)
+	sb.shadow_size = 16
 	panel.add_theme_stylebox_override("panel", sb)
 	_parent_overlay.add_child(panel)
 
@@ -182,10 +203,12 @@ func _build_parent_menu() -> void:
 	panel.add_child(vbox)
 
 	var title := Label.new()
-	title.text = "Cài đặt cho Bố Mẹ · Parent Controls"
+	title.text = "⚡ Cài đặt Bố Mẹ · Parent Menu 🌈"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_color_override("font_color", Color(0.18, 0.18, 0.22))
-	title.add_theme_font_size_override("font_size", 20)
+	if _ui_font:
+		title.add_theme_font_override("font", _ui_font)
+	title.add_theme_color_override("font_color", Color(0.76, 0.14, 0.22))
+	title.add_theme_font_size_override("font_size", 24)
 	vbox.add_child(title)
 
 	_add_slider_row(vbox, "Nhạc nền (Music)", GameState.music_volume, func(v): GameState.apply_settings({"music_volume": v}))

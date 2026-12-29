@@ -17,6 +17,8 @@ var _time: float = 0.0
 var _hammer_state: String = "idle"
 var _celebrate_timer: float = 0.0
 var _bump_timer: float = 0.0
+var _ouch_timer: float = 0.0
+var _mira_mats: Array[Dictionary] = []
 var _current_anim: String = ""
 
 # Current movement inputs passed from MiraController
@@ -91,6 +93,7 @@ func _tune_mira_materials(node: Node) -> void:
 			if mat is StandardMaterial3D:
 				mat.roughness = clampf(mat.roughness, 0.50, 0.80)
 				mat.metallic = minf(mat.metallic, 0.12)
+				_mira_mats.append({"mat": mat, "orig_col": mat.albedo_color, "orig_em": mat.emission_enabled})
 	for c in node.get_children():
 		_tune_mira_materials(c)
 
@@ -203,12 +206,30 @@ func trigger_celebrate(duration: float = 1.4) -> void:
 func trigger_bump(duration: float = 0.35) -> void:
 	_bump_timer = duration
 
+func trigger_ouch(duration: float = 0.50) -> void:
+	_ouch_timer = duration
+	_bump_timer = maxf(_bump_timer, 0.38)
+	for entry in _mira_mats:
+		var m: StandardMaterial3D = entry["mat"]
+		m.albedo_color = Color(1.0, 0.25, 0.22)
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.15, 0.12)
+		m.emission_energy_multiplier = 0.85
+
 func _process(delta: float) -> void:
 	_time += delta
 	if _celebrate_timer > 0.0:
 		_celebrate_timer = maxf(0.0, _celebrate_timer - delta)
 	if _bump_timer > 0.0:
 		_bump_timer = maxf(0.0, _bump_timer - delta)
+	if _ouch_timer > 0.0:
+		_ouch_timer = maxf(0.0, _ouch_timer - delta)
+		if _ouch_timer <= 0.0:
+			for entry in _mira_mats:
+				var m: StandardMaterial3D = entry["mat"]
+				m.albedo_color = entry["orig_col"]
+				m.emission_enabled = entry["orig_em"]
+				m.emission_energy_multiplier = 0.0
 
 	# Select real baked KayKit / Quaternius animation clip!
 	if _hammer_state == "charge":

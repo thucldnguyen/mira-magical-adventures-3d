@@ -5,8 +5,8 @@ signal lightning_fired(target_node: Node3D, impact_pos: Vector3)
 
 @export var creature_range: float = 11.5
 @export var prop_range: float = 8.5
-@export var charge_duration: float = 0.25
-@export var cooldown_duration: float = 0.65
+@export var charge_duration: float = 0.18
+@export var cooldown_duration: float = 0.38
 @export var assist_pause_time: float = 0.55
 
 var is_charging: bool = false
@@ -152,24 +152,17 @@ func _update_assisted_casting(delta: float) -> void:
 		return
 	var mpos := mira.global_position
 	var candidate: Node3D = null
-	var min_d := 6.8
 
-	# Check nearby active troublemaker first
-	for c in get_tree().get_nodes_in_group("troublemakers"):
-		if c is Node3D and c.has_method("is_active_troublemaker") and c.call("is_active_troublemaker"):
-			var d := Vector2(c.global_position.x - mpos.x, c.global_position.z - mpos.z).length()
-			if d < 7.2 and d < min_d:
-				min_d = d
-				candidate = c
-
-	# Otherwise check closed magic flower (for delightful first-30-seconds discovery!)
-	if candidate == null and GameState.has_started_move:
+	# Only auto-assist on the opening Magic Flowers near the cottage spawn so Mira discovers
+	# her lightning power! Creatures require manual lightning (Z / F / Shift / Enter) so battles are fun!
+	if GameState.has_started_move:
 		for f in get_tree().get_nodes_in_group("assist_flowers"):
 			if f is Node3D and f.has_method("can_assist_bloom") and f.call("can_assist_bloom"):
-				var d := Vector2(f.global_position.x - mpos.x, f.global_position.z - mpos.z).length()
-				if d < 4.8:
-					candidate = f
-					break
+				if Vector2(f.global_position.x, f.global_position.z - 2.0).length() < 9.5:
+					var d := Vector2(f.global_position.x - mpos.x, f.global_position.z - mpos.z).length()
+					if d < 4.8:
+						candidate = f
+						break
 
 	if candidate != null:
 		# Glow the hammer crystal as visual cue!
