@@ -88,6 +88,19 @@ func _ready() -> void:
 	check(not calm.used_plugin and calm.get_child_count() == 4,"Reduced motion uses four quiet glints")
 	await wait_frames(75)
 	check(not is_instance_valid(calm),"Rescue visuals clean up")
+	for rid in GameState.RABBIT_IDS:
+		var id: String = GameState.RABBIT_CREATURE_MAP[rid]
+		var restored := Troublemaker.new()
+		add_child(restored)
+		restored.setup(id,RainbowValley.CREATURE_SPAWNS[id],main.vfx,valley.rabbit_spawns[rid])
+		await wait_frames(3)
+		var ok := restored.is_friendly and restored.bubble_cage==null and restored.player.is_playing()
+		if rid=="gray":
+			ok = ok and restored.trick.global_position.distance_to(restored.den+Vector3(1.6,0,0))<0.01
+		else:
+			ok = ok and not restored.trick.visible
+		check(ok,restored.MODELS[id]+" stays friendly on restore")
+		restored.queue_free()
 	main.queue_free()
 	AudioManager.clear_dialogue_queue()
 	for player in AudioManager.get_children():

@@ -1,12 +1,16 @@
 # Shared Episode 1 backlog
 
 ## Current
-Codex finished M17 on Gemini checkpoint d040ff0. No active Codex edits. Keep existing audio unchanged. Start with the expanded terrain in scripts/world/valley_layout.gd and scripts/world/meadow.gd.
+Codex finished M18 on 94dd211. No active Codex edits. Keep existing audio and original creature save keys. New models are in assets/critters and assets/quaternius. See THIRD_PARTY_ASSETS.md for licenses.
 Gemini Neon owns character and rabbit models, rig, hammer, world and terrain work, base animator, screenshots, recording and release. Codex has finished M7a and the optional M10 motion mode in separate files. The regular launch still uses Gemini’s animator. Do not disturb active work. Run `bash tools/handoff.sh` before editing.
 
 Next run M7b when the Mac is idle on the integrated model. Compare the two launchers before changing the default. See [motion instructions](docs/CARTOON_MOTION.md) and [measurements](docs/PERFORMANCE.md). The existing standalone app may predate source changes.
 
 ## Latest checks
+- M18 adds rigged Spider, Frog and Bee, four textured tree variants and a clear sightline through foliage. The old cloud and simple tree assets are retained for history. Use README's ValleyTour command with `-- friends` to reproduce the before and after shots in build/valley.
+- Both modes passed 45 acceptance checks and 15 play checks. The new tests sample animated bone rotations on the bound meshes, verify each rescue and check friendly state on restoration. FollowGuide reached the reunion. The standalone release and M7b measurements still need refreshing.
+
+## Earlier valley checks
 - M17 passed 38/38 acceptance and 12/12 play checks in both modes. Camera missed zero of 5,940 samples per mode. Each den has a walkable path and a ridge blocking its direct sightline home. The four rabbits have separate places behind the open gate.
 - FollowGuide completed the reunion with cardinal movement and pauses using only the visible butterfly. GameplayDemo also reached the reunion headlessly. See README for reproduction. Local renders in build/valley are ignored by Git.
 - One 60-second M17 run at 1280 × 720 on the 5500M averaged 41.1 FPS. Median frame 17.48 ms, p95 31.53 ms, p99 115.44 ms. First frame took 12.68 s. This covers the first minute of the new route. M7b still needs repeated idle launches and stall analysis. Release owner should rebuild after integration.
@@ -52,6 +56,8 @@ From the [six-tool clip](https://www.tiktok.com/@neothebuilder/video/77184974065
 - [x] M16 • Effekseer charge, impact, lift, flight and fireworks. Hammer coils, three-color wake, rising hearts and seven-band reunion rainbow. Verify cleanup, quiet save restore and reduced motion.
 
 - [x] M17 • Expand playable bounds from 84 × 72 to 128 × 112. Use Quaternius plants and rocks alongside KayKit, turn the three routes around solid ridges, fix the family layout and make guide, camera, gameplay demo and tests follow the new world.
+
+- [x] M18 • Replace three cloud encounters with animated CC0 animals. Add web, bubble trail, stolen sunflower and friendly transformations. Replace the main interactive trees with Quaternius canopies and keep Mira visible.
 
 ## Resume
 Open this folder in your editor and say “Read AGENTS.md and BACKLOG.md. Take over the active task, inspect local changes, then implement and verify the next open items. Update the baton as you go.”

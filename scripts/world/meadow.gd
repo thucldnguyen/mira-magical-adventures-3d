@@ -124,7 +124,7 @@ func _landmarks(world: Node3D) -> void:
 			var at := den + Vector2.from_angle(i*PI/6)*6.6
 			if absf(at.x-den.x)<2 or (at.y>den.y and absf(at.x-den.x)<4):
 				continue
-			world._spawn_tree(Layout.ground(at),"tree_blossom" if rid=="golden" else "kaykit_B",true)
+			world._spawn_tree(Layout.ground(at),"CherryBlossom_5" if rid=="golden" else ("Pine_4" if rid=="white" else "CommonTree_5"),true)
 			_put("Rock_Medium_2",at+Vector2(1.4,0.6),0.68)
 	for side in [-1,1]:
 		for j in 10:
@@ -138,4 +138,4 @@ func _landmarks(world: Node3D) -> void:
 	for p in [Vector2(-54,4),Vector2(-42,-5),Vector2(-14,-42),Vector2(0,-28),Vector2(23,-43),Vector2(55,-36),Vector2(28,39),Vector2(53,43),Vector2(-54,26),Vector2(-8,48)]:
 		world._spawn_kaykit("res://assets/kaykit/decoration/nature/hills_B_trees.gltf",Layout.ground(p),4.5,rng.randf()*TAU,true,2.5)
 		for j in 4:
-			world._spawn_tree(Layout.ground(p+Vector2.from_angle(j*1.57)*6),"kaykit_A",true)
+			world._spawn_tree(Layout.ground(p+Vector2.from_angle(j*1.57)*6),"CommonTree_3",true)

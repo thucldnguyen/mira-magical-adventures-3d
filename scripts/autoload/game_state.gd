@@ -43,10 +43,10 @@ var reunion_completed: bool = false
 var has_started_move: bool = false
 
 # Parent-configurable settings
-var music_volume: float = 0.55
+var music_volume: float = 0.72
 var voice_volume: float = 0.95
-var sfx_volume: float = 0.80
-var ambience_volume: float = 0.45
+var sfx_volume: float = 0.88
+var ambience_volume: float = 0.50
 var reduced_motion: bool = false
 var assist_strength: float = 1.0 # 0.5 = gentle, 1.0 = standard, 1.5 = extra helpful
 var captions_enabled: bool = true

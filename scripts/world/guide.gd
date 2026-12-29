@@ -89,7 +89,12 @@ func _process(delta: float) -> void:
 		point = _waypoint
 	var diff := Vector3(point.x-pos.x,0,point.z-pos.z)
 	var lead := diff.normalized()*minf(distance,3.3)
-	if distance < 2:
+	# When the spell pops the bubble, leave the baby's face visible.
+	if not returning and distance < 5.2 and GameState.get_rabbit_state(destination)==GameState.RabbitState.AVAILABLE:
+		var rabbit: Node3D = valley.rabbits[destination]
+		var side := 1.35 if destination=="golden" else -1.35
+		lead = (rabbit.position-pos+Vector3.RIGHT*side).slide(Vector3.UP).limit_length(4.6)
+	elif distance < 2:
 		lead = Vector3(1.4,0,-0.4)
 	var hover := Vector3(0,1.35 + (0.0 if calm else sin(elapsed*3.0)*0.18),0)
 	position = position.lerp(pos+lead+hover, 1.0-exp(-delta*8))

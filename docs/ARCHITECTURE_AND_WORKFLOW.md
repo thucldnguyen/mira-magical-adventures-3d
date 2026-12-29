@@ -16,7 +16,8 @@ The project separates responsibilities into small, composable scripts under `scr
 - **World & Entities (`scripts/world/`)**
   - `rainbow_valley.gd`: Builds Rainbow Valley, lighting, Crystal River shader, Wide Wooden Bridge, `NavigationRegion3D` spanning the bridge, MultiMesh grass/wildflowers, landmarks, and reunion rainbow.
   - `rabbit_companion.gd`: Independent `NavigationAgent3D` companion AI with staggered follower slots, bridge crossing when Mira flies over water, visible glowing bubble-ride fallback if stranded, and arrival-only home counting.
-  - `troublemaker.gd`: Gentle patrolling encounters (`forest_puff`, `bubble_mischief`, `grumpy_cloud`) with one-strike joyful transformation into permanently friendly interactive helpers.
+  - `troublemaker.gd`: The original save keys `forest_puff`, `bubble_mischief` and `grumpy_cloud` now map to the Quaternius spider, frog and bee. Their rigs play embedded clips. Clearing an encounter restores the friendly pose and colors on subsequent loads.
+  - `woodland.gd` shares four canopy materials across the interactive tree models. The shader opens a sightline around Mira and respects reduced motion.
   - `interactive_props.gd`: Reusable components for all 16+ player-triggered world reactions.
 - **Camera, VFX & UI (`scripts/camera/`, `scripts/vfx/`, `scripts/ui/`)**
   - `fixed_camera.gd`: True 3D orthographic camera (`-54°` pitch, `0°` yaw/roll, fixed zoom), smooth XZ-only follow for calm ground framing during flight.

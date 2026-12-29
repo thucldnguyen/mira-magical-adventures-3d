@@ -67,7 +67,7 @@ func _run_capture_tour() -> void:
 	await _snap("05_takeoff_flight.png")
 	mira.test_input_override = Vector2.ZERO
 
-	# 6. Hammer charge + 7. Branching lightning strike on Bubble Mischief (airborne!)
+	# 6. Hammer charge + 7. Branching lightning strike on the bubble frog (airborne!)
 	mira.global_position = valley.rabbit_spawns.golden + Vector3(-1,mira.flight_altitude,5)
 	main.camera.set_target(mira,true)
 	await _wait(0.35)
@@ -85,14 +85,14 @@ func _run_capture_tour() -> void:
 	await _wait(0.4)
 	await _snap("09_crystal_river_bridge.png")
 
-	# 8. Whispering Mushroom Grove + Forest Puff transformation!
+	# 8. Whispering Mushroom Grove + spider transformation!
 	mira.global_position = valley.rabbit_spawns.white + Vector3(0,0,5)
 	await _wait(0.4)
 	mira.fire_lightning_manual()
 	await _wait(0.55)
 	await _snap("08_mushroom_grove_transform.png")
 
-	# 10. Sunflower clearing + Grumpy Cloud + Gray Rabbit!
+	# 10. Sunflower clearing + the sunflower bee + Gray Rabbit!
 	mira.global_position = valley.rabbit_spawns.gray + Vector3(0,0,4)
 	await _wait(0.45)
 	await _snap("10_sunflower_hill.png")

@@ -12,9 +12,19 @@ var _sparks: Array[Dictionary] = []
 var _batch := MultiMesh.new()
 var _rng := RandomNumberGenerator.new()
 
+# Pre-created shared meshes & materials to prevent OpenGL shader compilation freezes on Space/Enter!
+var _shared_spark_mesh: SphereMesh
+var _shared_ring_mesh: TorusMesh
+var _shared_charge_mat_gold: StandardMaterial3D
+var _shared_charge_mat_cyan: StandardMaterial3D
+var _shared_bolt_core_mat: StandardMaterial3D
+var _shared_bolt_halo_mat: StandardMaterial3D
+var _prewarmed: bool = false
+
 func _ready() -> void:
 	add_child(spells)
 	_rng.randomize()
+	_init_shared_vfx_resources()
 	var shape := SphereMesh.new()
 	shape.radial_segments = 8
 	shape.rings = 4
@@ -34,6 +44,57 @@ func _ready() -> void:
 	add_child(batch_node)
 	effekseer_available = ClassDB.class_exists("EffekseerEmitter3D")
 
+func _init_shared_vfx_resources() -> void:
+	_shared_spark_mesh = SphereMesh.new()
+	_shared_spark_mesh.radial_segments = 8
+	_shared_spark_mesh.rings = 4
+	_shared_spark_mesh.radius = 0.065
+	_shared_spark_mesh.height = 0.13
+
+	_shared_ring_mesh = TorusMesh.new()
+	_shared_ring_mesh.inner_radius = 0.82
+	_shared_ring_mesh.outer_radius = 1.0
+	_shared_ring_mesh.rings = 20
+	_shared_ring_mesh.ring_segments = 6
+
+	_shared_charge_mat_gold = StandardMaterial3D.new()
+	_shared_charge_mat_gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shared_charge_mat_gold.albedo_color = Color(1.0, 0.90, 0.35)
+	_shared_charge_mat_gold.emission_enabled = true
+	_shared_charge_mat_gold.emission = Color(1.0, 0.90, 0.35)
+	_shared_charge_mat_gold.emission_energy_multiplier = 2.2
+
+	_shared_charge_mat_cyan = StandardMaterial3D.new()
+	_shared_charge_mat_cyan.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shared_charge_mat_cyan.albedo_color = Color(0.45, 0.92, 1.0)
+	_shared_charge_mat_cyan.emission_enabled = true
+	_shared_charge_mat_cyan.emission = Color(0.45, 0.92, 1.0)
+	_shared_charge_mat_cyan.emission_energy_multiplier = 2.2
+
+	_shared_bolt_core_mat = StandardMaterial3D.new()
+	_shared_bolt_core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shared_bolt_core_mat.albedo_color = Color(0.92, 0.98, 1.0, 1.0)
+	_shared_bolt_core_mat.emission_enabled = true
+	_shared_bolt_core_mat.emission = Color(0.85, 0.96, 1.0)
+	_shared_bolt_core_mat.emission_energy_multiplier = 3.2
+	_shared_bolt_core_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	_shared_bolt_halo_mat = StandardMaterial3D.new()
+	_shared_bolt_halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shared_bolt_halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_shared_bolt_halo_mat.albedo_color = Color(0.06, 0.6, 1.0, 0.48)
+	_shared_bolt_halo_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+func prewarm() -> void:
+	if _prewarmed:
+		return
+	_prewarmed = true
+	if spells and spells.has_method("prewarm"):
+		spells.prewarm()
+	# Render 1 offscreen frame of bolt & ring materials so OpenGL compiles shaders during loading bar!
+	spawn_ring(Vector3(0, -120, 0), Color(0.32, 0.88, 1.0, 0.8), 0.2, 0.4, 0.08)
+	spawn_lightning_bolt(self, null, Vector3(0, -118, 1), 0.08)
+
 func _process(delta: float) -> void:
 	_update_bolts(delta)
 	_update_rings(delta)
@@ -49,19 +110,8 @@ func spawn_charge(source_node: Node3D, duration: float = 0.26) -> void:
 	var count := 4 if GameState.reduced_motion else 6
 	for i in range(count):
 		var m := MeshInstance3D.new()
-		var sph := SphereMesh.new()
-		sph.radial_segments = 8
-		sph.rings = 4
-		sph.radius = 0.065
-		sph.height = 0.13
-		m.mesh = sph
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = Color(1.0, 0.90, 0.35) if i % 2 == 0 else Color(0.45, 0.92, 1.0)
-		mat.emission_enabled = true
-		mat.emission = mat.albedo_color
-		mat.emission_energy_multiplier = 2.2
-		m.material_override = mat
+		m.mesh = _shared_spark_mesh
+		m.material_override = _shared_charge_mat_gold if i % 2 == 0 else _shared_charge_mat_cyan
 		add_child(m)
 		var angle := float(i) * TAU / float(count)
 		var start_offset := Vector3(cos(angle) * 0.95, sin(angle * 2.0) * 0.45, sin(angle) * 0.95)
@@ -83,25 +133,13 @@ func spawn_lightning_bolt(source_node: Node3D, target_node: Node3D, fallback_tar
 	var core_mi := MeshInstance3D.new()
 	var core_im := ImmediateMesh.new()
 	core_mi.mesh = core_im
-	var core_mat := StandardMaterial3D.new()
-	core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	core_mat.albedo_color = Color(0.92, 0.98, 1.0, 1.0)
-	core_mat.emission_enabled = true
-	core_mat.emission = Color(0.85, 0.96, 1.0)
-	core_mat.emission_energy_multiplier = 3.2
-	core_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	core_mi.material_override = core_mat
+	core_mi.material_override = _shared_bolt_core_mat
 	add_child(core_mi)
 
 	var halo_mi := MeshInstance3D.new()
 	var halo_im := ImmediateMesh.new()
 	halo_mi.mesh = halo_im
-	var halo_mat := StandardMaterial3D.new()
-	halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	halo_mat.albedo_color = Color(0.06, 0.6, 1.0, 0.48)
-	halo_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	halo_mi.material_override = halo_mat
+	halo_mi.material_override = _shared_bolt_halo_mat
 	add_child(halo_mi)
 
 	var bolt := {

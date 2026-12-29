@@ -68,7 +68,23 @@ func _ready() -> void:
 		_sfx_pool.append(p)
 
 	apply_volumes()
+	_preload_common_sfx()
 	_start_background_audio()
+
+func _preload_common_sfx() -> void:
+	for nm in [
+		"takeoff_whoosh", "flight_hum", "land_soft", "hammer_charge",
+		"lightning_strike", "transform_sparkle", "rabbit_hop", "flower_bloom",
+		"mushroom_chime", "stone_chime", "water_splash", "bird_chirp",
+		"reunion_fanfare", "cheer", "footstep_snow_000",
+		"impact_wood_light_000", "impact_wood_light_001", "impact_wood_medium_000",
+		"impact_soft_medium_000"
+	]:
+		for ext in ["wav", "ogg", "mp3"]:
+			var p := "res://assets/audio/sfx/%s.%s" % [nm, ext]
+			if ResourceLoader.exists(p):
+				_load_stream(p)
+				break
 
 func _setup_buses() -> void:
 	for bus_name in ["Music", "Voice", "SFX", "Ambience"]:
@@ -105,7 +121,10 @@ func _load_stream(path: String) -> AudioStream:
 	return st
 
 func _start_background_audio() -> void:
-	var music := _load_stream("res://assets/audio/music/picnic.mp3")
+	# Play upbeat Rainbow Valley adventure soundtrack (falls back to picnic.mp3 if needed)
+	var music := _load_stream("res://assets/audio/music/valley_adventure.mp3")
+	if music == null:
+		music = _load_stream("res://assets/audio/music/picnic.mp3")
 	if music:
 		if music is AudioStreamMP3:
 			music.loop = true
@@ -119,8 +138,8 @@ func _start_background_audio() -> void:
 		_ambience_player.play()
 
 func _process(delta: float) -> void:
-	# Smooth music ducking
-	_music_duck_target = 0.35 if _is_speaking else 1.0
+	# Smooth music ducking (stays warm & audible under dialogue!)
+	_music_duck_target = 0.48 if _is_speaking else 1.0
 	if absf(_music_duck_current - _music_duck_target) > 0.005:
 		_music_duck_current = lerpf(_music_duck_current, _music_duck_target, clampf(delta * 6.0, 0.0, 1.0))
 		_set_bus_vol("Music", GameState.music_volume * _music_duck_current)

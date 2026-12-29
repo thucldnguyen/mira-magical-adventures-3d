@@ -34,9 +34,9 @@ Or open the project directly in Godot 4.8-stable:
 
 | Input | Action |
 |---|---|
-| **Arrow keys** (or WASD) | Move in the corresponding screen direction (Up = top, Left = left). Instant stop on release. |
-| **Space** (single press) | Toggle superhero flight (take off / hover / safe landing). Key-repeat is ignored. |
-| **Enter** (single press) | Fire branching lightning from Mira’s magic hammer (works on ground and midair!). |
+| **Arrow keys** (or WASD) | Move in the corresponding screen direction (right hand). Instant stop on release. |
+| **Space** (single press) | Toggle superhero flight (left hand — take off / hover / safe landing). Key-repeat is ignored. |
+| **Z / F / Left Shift** (or X / C / E / Q / Enter) | Fire branching lightning from Mira’s magic hammer (left hand — works on ground and midair!). |
 | **Arrows alone** | Complete the entire episode! Holding against a tree bumps & detours; holding toward the shallow stream triggers gentle assisted flight; pausing near closed Magic Flowers or guarded rabbits triggers assisted lightning. |
 | **Esc** or **P** or **⚙ Bố Mẹ** | Open Parent Controls (volumes, reduced motion, assist strength, captions, replay, reset, quit). |
 
@@ -52,6 +52,8 @@ Rainbow Valley spans 128 × 112 playable metres. Three trails curl around pine r
 - **White Rabbit** is in the northwest clearing. Head west from the cottage, turn north at the mushrooms, then follow the red caps west and north around the rock walls.
 - **Golden Rabbit** is beyond Crystal River. Cross the bridge, turn south at the yellow flowers, then east and north to the pink blossom trees.
 - **Gray Rabbit** is in the southwest. Take the first southbound path west of the cottage, follow the sunflowers past the windmill and head west, then south into the sheltered meadow.
+
+A spider spins silk beside White Rabbit, a frog blows bubbles around Golden Rabbit and a bee carries off a sunflower near Gray Rabbit. Stop near each animal or press Enter to help it become friendly. The spider turns purple and drops its web, the frog waves and releases the bubble, and the bee returns the flower.
 
 Rescue the three rabbits in **any order** and bring them home in **any grouping** (`1+1+1`, `1+2`, `2+1`, or all `3` together). After the rainbow reunion celebration, the entire valley stays playable with both powers unlocked and repeatable environmental magic!
 
@@ -77,7 +79,7 @@ bash tools/check.sh -- --report
 /Applications/Godot.app/Contents/MacOS/Godot --headless --fixed-fps 60 res://tests/FollowGuide.tscn
 
 # Local valley and family previews in build/valley, with saves disabled
-/Applications/Godot.app/Contents/MacOS/Godot --fixed-fps 60 --resolution 1280x720 res://tests/ValleyTour.tscn
+/Applications/Godot.app/Contents/MacOS/Godot --fixed-fps 60 --resolution 1280x720 res://tests/ValleyTour.tscn -- friends
 
 # Rendered 1280x720 screenshot suite + real FPS/memory profiler
 /Applications/Godot.app/Contents/MacOS/Godot --path . --resolution 1280x720 res://scenes/CaptureSuite.tscn

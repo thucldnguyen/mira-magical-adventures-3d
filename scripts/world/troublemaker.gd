@@ -4,18 +4,22 @@ extends Node3D
 signal transformed(creature_id: String)
 
 @export var creature_id: String = "forest_puff"
-@export var patrol_radius: float = 2.4
-@export var patrol_speed: float = 1.4
-
+# Retain the original keys so completed encounters survive a model update.
+const MODELS := {"forest_puff":"Spider","bubble_mischief":"Frog","grumpy_cloud":"Bee"}
+const SCALES := {"forest_puff":0.37,"bubble_mischief":0.56,"grumpy_cloud":0.74}
+var player: AnimationPlayer
+var trick: Node3D
+var den: Vector3
+var _mira: Node3D
+var _clip := ""
+var _time := 0.0
+var _vfx: VFXManager
 var home_pos: Vector3 = Vector3.ZERO
 var is_friendly: bool = false
 var model_node: Node3D
 var bubble_cage: MeshInstance3D = null
-var _time: float = 0.0
-var _squash_timer: float = 0.0
-var _vfx: VFXManager
 
-func setup(p_id: String, p_pos: Vector3, p_vfx: VFXManager, p_bubble_target: Vector3 = Vector3.ZERO) -> void:
+func setup(p_id: String, p_pos: Vector3, p_vfx: VFXManager, rabbit_pos: Vector3) -> void:
 	creature_id = p_id
 	home_pos = p_pos
 	global_position = p_pos
@@ -23,15 +27,25 @@ func setup(p_id: String, p_pos: Vector3, p_vfx: VFXManager, p_bubble_target: Vec
 	add_to_group("troublemakers")
 	add_to_group("lightning_reactors")
 
-	var model_path := "res://assets/models/%s.glb" % creature_id
-	var scene := load(model_path) as PackedScene
-	if scene:
-		model_node = scene.instantiate() as Node3D
-		model_node.scale = Vector3.ONE * 1.25
-		add_child(model_node)
-
+	den = rabbit_pos
+	_mira = get_tree().get_first_node_in_group("player")
+	var scene := load("res://assets/critters/%s.glb" % MODELS[p_id]) as PackedScene
+	model_node = scene.instantiate()
+	model_node.scale = Vector3.ONE * SCALES[p_id]
+	add_child(model_node)
+	player = model_node.find_child("AnimationPlayer",true,false)
+	trick = Node3D.new()
+	add_child(trick)
+	trick.top_level = true
+	trick.global_position = den
+	if p_id == "forest_puff":
+		_spin_web()
+	elif p_id == "grumpy_cloud":
+		var flower := preload("res://assets/models/sunflower.glb").instantiate() as Node3D
+		flower.scale = Vector3.ONE*0.48
+		trick.add_child(flower)
 	# Bubble Mischief surrounds the Golden Rabbit with a translucent floating bubble!
-	if creature_id == "bubble_mischief" and p_bubble_target != Vector3.ZERO:
+	if creature_id == "bubble_mischief" and rabbit_pos != Vector3.ZERO:
 		bubble_cage = MeshInstance3D.new()
 		var sph := SphereMesh.new()
 		sph.radius = 1.15
@@ -47,7 +61,12 @@ func setup(p_id: String, p_pos: Vector3, p_vfx: VFXManager, p_bubble_target: Vec
 		bubble_cage.material_override = mat
 		bubble_cage.top_level = true
 		add_child(bubble_cage)
-		bubble_cage.global_position = p_bubble_target + Vector3(0, 0.9, 0)
+		bubble_cage.global_position = rabbit_pos + Vector3(0, 0.9, 0)
+		for i in 4:
+			var bubble := MeshInstance3D.new()
+			bubble.mesh = sph
+			bubble.material_override = mat
+			trick.add_child(bubble)
 
 	if GameState.is_creature_cleared(creature_id):
 		apply_friendly_visuals(true)
@@ -58,32 +77,96 @@ func is_active_troublemaker() -> bool:
 func can_react_to_lightning() -> bool:
 	return true
 
+func _play(suffix: String, rate: float = 1.0) -> void:
+	if _clip == suffix:
+		return
+	for key in player.get_animation_list():
+		if key.get_slice("|",1)==suffix:
+			player.get_animation(key).loop_mode = Animation.LOOP_LINEAR
+			player.play(key,0.1,rate)
+			_clip = suffix
+			return
+	push_error("Missing animal clip "+suffix)
+
+func _spin_web() -> void:
+	var silk := ImmediateMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color("ccf6ff")
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	silk.surface_begin(Mesh.PRIMITIVE_TRIANGLES,mat)
+	for spoke in 9:
+		var a := Vector3.UP.rotated(Vector3.BACK,TAU*spoke/9)
+		var b := Vector3.UP.rotated(Vector3.BACK,TAU*(spoke+1)/9)
+		for r in [0.0,0.38,0.72,1.0]:
+			var start: Vector3 = a*r
+			var end: Vector3 = b*r if r else a*1.24
+			var edge := (end-start).normalized().cross(Vector3.BACK)*0.012
+			for v in [start-edge,start+edge,end+edge,start-edge,end+edge,end-edge]:
+				silk.surface_add_vertex(v)
+	silk.surface_end()
+	var web := MeshInstance3D.new()
+	web.mesh = silk
+	web.position = Vector3(1.95,1.22,0.6)
+	web.rotation.x = -0.36
+	trick.add_child(web)
+
 func _process(delta: float) -> void:
-	_time += delta
-	# Gentle circular patrol
-	var ang := _time * patrol_speed
-	var rad := patrol_radius * (0.55 if is_friendly else 1.0)
-	var bob := absf(sin(_time * (4.2 if is_friendly else 3.0))) * (0.45 if creature_id == "forest_puff" else 0.25)
-	var hover_base := 0.0 if creature_id == "forest_puff" else (0.55 if creature_id == "bubble_mischief" else 1.05)
-	var desired := home_pos + Vector3(cos(ang) * rad, hover_base + bob, sin(ang) * rad)
-	var vel := desired - global_position
-	global_position = desired
-	if Vector2(vel.x, vel.z).length_squared() > 0.0001:
-		rotation.y = lerp_angle(rotation.y, atan2(vel.x, vel.z), clampf(delta * 6.0, 0.0, 1.0))
-
-	if _squash_timer > 0.0:
-		_squash_timer = maxf(0.0, _squash_timer - delta)
-		var s := 1.0 + sin(_squash_timer * 24.0) * 0.25
-		if model_node:
-			model_node.scale = Vector3(1.25 * s, 1.25 / s, 1.25 * s)
-	elif model_node:
-		model_node.scale = model_node.scale.lerp(Vector3.ONE * 1.25, clampf(delta * 8.0, 0.0, 1.0))
-
-	if bubble_cage and is_instance_valid(bubble_cage):
-		bubble_cage.scale = Vector3.ONE * (1.0 + sin(_time * 3.5) * 0.04)
+	var calm := GameState.reduced_motion
+	_time += delta * (0.55 if calm else 1.0)
+	player.speed_scale = 0.55 if calm else 1.0
+	var t := _time
+	var focus := _mira.global_position if is_instance_valid(_mira) else den
+	var offset := Vector3.ZERO
+	var facing := focus-home_pos
+	match creature_id:
+		"forest_puff":
+			# Scuttle between the web and the trail, then lift the silk.
+			var phase := fmod(t,4.4)
+			if is_friendly:
+				_play("Spider_Idle")
+			elif phase < 3.4:
+				var angle := phase*TAU/3.4
+				offset = Vector3(-sin(angle)*1.28,0,0.65*sin(angle*2))
+				facing = Vector3(-cos(angle),0,cos(angle*2))
+				_play("Spider_Walk",1.25)
+			else:
+				_play("Spider_Jump" if phase<4.1 and not calm else "Spider_Idle")
+		"bubble_mischief":
+			var phase := fmod(t,4.0)
+			if is_friendly:
+				_play("Wave")
+			else:
+				if phase < 0.3:
+					_play("Jump")
+				elif phase < 0.69:
+					_play("Jump_Idle")
+				elif phase < 1.0:
+					_play("Jump_Land")
+				else:
+					_play("No")
+				var u := smoothstep(0.0,1.0,phase)
+				var sign_x := 1.0 if fmod(t,8.0)<4 else -1.0
+				offset = Vector3(sign_x*(2*u-1)*0.72,sin(u*PI)*(0.22 if calm else 0.75),0)
+				if bubble_cage:
+					bubble_cage.scale = Vector3.ONE*(1.0+sin(t*3.5)*0.04)
+				for i in 4:
+					var bubble := trick.get_child(i) as Node3D
+					var f := fmod(t*0.45+i*0.25,1.0)
+					bubble.global_position = (home_pos+offset+Vector3.UP).lerp(den+Vector3.UP,f)+Vector3.UP*sin(f*PI)*0.63
+					bubble.scale = Vector3.ONE*maxf(0.001,sin(f*PI)*0.17)
+		"grumpy_cloud":
+			_play("Flying")
+			var radius := 0.35 if is_friendly else 1.3
+			offset = Vector3(sin(t*1.8)*radius,0.45+0.28*sin(t*3.6),sin(t*3.6)*radius*0.54)
+			if not is_friendly:
+				trick.global_position = home_pos+offset+Vector3(0,-0.24,0.28)
+				trick.rotation.z = 0.28*sin(t*3)
+	global_position = global_position.lerp(home_pos+offset,1-exp(-delta*20))
+	if facing.length_squared()>0.01:
+		rotation.y = lerp_angle(rotation.y,atan2(facing.x,facing.z),1-exp(-delta*9))
 
 func on_lightning_hit(mira: Node3D) -> void:
-	_squash_timer = 0.45
 	if not is_friendly:
 		var newly_cleared := GameState.mark_creature_cleared(creature_id)
 		apply_friendly_visuals(false)
@@ -97,7 +180,7 @@ func on_lightning_hit(mira: Node3D) -> void:
 				mira.get_node("MiraAnimator").trigger_celebrate(1.1)
 			transformed.emit(creature_id)
 	else:
-		# Already friendly -> playful happy bounce & sparkles (no duplicate transformation!)
+		# Repeat magic stays playful without touching progression.
 		AudioManager.play_sfx("flower_bloom", 0.75, randf_range(1.05, 1.2))
 		if _vfx:
 			_vfx.spawn_burst(global_position + Vector3(0, 1.0, 0), [Color(1.0, 0.92, 0.40), Color(0.98, 0.65, 0.88)], 12, 2.8, 0.65, 0.09, 2.8)
@@ -110,33 +193,19 @@ func apply_friendly_visuals(instant: bool) -> void:
 		bubble_cage.queue_free()
 		bubble_cage = null
 
-	# Warm friendly recolor + hide grumpy eyebrows!
-	if model_node:
-		_recolor_friendly(model_node)
-
-func _recolor_friendly(node: Node) -> void:
-	if node is MeshInstance3D:
-		var nm := node.name.to_lower()
-		if nm.contains("brow"):
-			node.visible = false
-		elif creature_id == "grumpy_cloud" and nm.contains("cloud"):
-			var mat := StandardMaterial3D.new()
-			mat.albedo_color = Color(1.0, 0.95, 0.76)
-			mat.emission_enabled = true
-			mat.emission = Color(1.0, 0.88, 0.42)
-			mat.emission_energy_multiplier = 0.45
-			node.material_override = mat
-		elif creature_id == "forest_puff" and nm.contains("puff"):
-			var mat := StandardMaterial3D.new()
-			mat.albedo_color = Color(0.58, 0.88, 0.48)
-			node.material_override = mat
-		elif creature_id == "bubble_mischief" and nm.contains("bubble"):
-			var mat := StandardMaterial3D.new()
-			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			mat.albedo_color = Color(0.95, 0.74, 1.0, 0.82)
-			mat.emission_enabled = true
-			mat.emission = Color(0.92, 0.65, 1.0)
-			mat.emission_energy_multiplier = 0.55
-			node.material_override = mat
-	for c in node.get_children():
-		_recolor_friendly(c)
+	# A new color makes the change readable even when Mira returns later.
+	var palette := {"Material":Color("8e67c1"), "Material.001":Color("80e8ff"),
+		"Frog_Main":Color("75c858"), "Wings":Color("8aeeec")}
+	for part in model_node.find_children("*","MeshInstance3D",true,false):
+		for i in part.mesh.get_surface_count():
+			var original: Material = part.mesh.surface_get_material(i)
+			if original is StandardMaterial3D and palette.has(original.resource_name):
+				var friendly := original.duplicate() as StandardMaterial3D
+				friendly.albedo_color = palette[original.resource_name]
+				part.set_surface_override_material(i,friendly)
+	# Release the web and bubbles. The bee returns its stolen flower.
+	if creature_id == "grumpy_cloud":
+		trick.global_position = den+Vector3(1.6,0,0)
+		trick.rotation = Vector3.ZERO
+	else:
+		trick.hide()

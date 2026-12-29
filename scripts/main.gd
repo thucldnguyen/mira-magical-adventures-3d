@@ -6,6 +6,7 @@ var occlusion_fader: OcclusionFader
 var mira: MiraController
 var valley: RainbowValley
 var hud: HUDController
+var defer_intro_dialogue: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -48,11 +49,25 @@ func _ready() -> void:
 	hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(hud)
 	hud.setup(mira)
+	if defer_intro_dialogue:
+		hud.visible = false
 
 	GameState.game_reset_requested.connect(_on_reset_or_replay.bind(false))
 	GameState.replay_requested.connect(_on_reset_or_replay.bind(true))
 
-	# Warm Vietnamese greeting right at the start (non-blocking, Mira can move immediately!)
+	# Warm Vietnamese greeting starts ONLY after Start button is clicked (or immediately if launched directly in tests)
+	if not defer_intro_dialogue:
+		begin_adventure()
+
+func prewarm_effects() -> void:
+	if is_instance_valid(vfx) and vfx.has_method("prewarm"):
+		vfx.prewarm()
+
+func begin_adventure() -> void:
+	if is_instance_valid(camera):
+		camera.current = true
+	if is_instance_valid(hud):
+		hud.visible = true
 	if not GameState.reunion_completed and GameState.get_home_count() == 0 and GameState.get_following_rabbits().is_empty():
 		AudioManager.queue_dialogue("intro_mother", 3)
 		AudioManager.queue_dialogue("intro_mira", 2)

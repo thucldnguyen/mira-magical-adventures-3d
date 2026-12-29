@@ -20,6 +20,7 @@ var _rng := RandomNumberGenerator.new()
 
 const Layout := preload("res://scripts/world/valley_layout.gd")
 var trail_mask: Image
+var woodland := preload("res://scripts/world/woodland.gd").new()
 const HOME_SLOTS := {
 	"white": Vector3(-2.95,0,-4.55),
 	"golden": Vector3(0.98,0,-4.55),
@@ -34,8 +35,8 @@ var rabbit_spawns := {
 
 const CREATURE_SPAWNS := {
 	"forest_puff": Vector3(-47,0,-32),
-	"bubble_mischief": Vector3(48,0,-8),
-	"grumpy_cloud": Vector3(-31,0,43),
+	"bubble_mischief": Vector3(49.05,0,-8.5),
+	"grumpy_cloud": Vector3(-31.65,0,43.8),
 }
 
 func build_world(p_mira: MiraController, p_vfx: VFXManager, p_fader: OcclusionFader) -> void:
@@ -44,6 +45,7 @@ func build_world(p_mira: MiraController, p_vfx: VFXManager, p_fader: OcclusionFa
 	vfx = p_vfx
 	occlusion_fader = p_fader
 
+	add_child(woodland)
 	_build_lighting_and_sky()
 	_build_ground_and_valley_perimeter()
 	_build_crystal_river_and_bridge()
@@ -307,9 +309,9 @@ func _build_landmarks_and_props() -> void:
 		add_child(mf)
 
 	# Central Meadow toys & classic Tree Problem test tree (KayKit sculpted tree!)
-	_spawn_tree(Vector3(0.0, 0.0, 6.2), "kaykit_A", true, "CentralTestTree")
-	_spawn_tree(Vector3(-4.8, 0.0, 8.2), "kaykit_B", true)
-	_spawn_tree(Vector3(5.0, 0.0, 7.6), "tree_blossom", true)
+	_spawn_tree(Vector3(0.0, 0.0, 6.2), "CommonTree_3", true, "CentralTestTree")
+	_spawn_tree(Vector3(-4.8, 0.0, 8.2), "CommonTree_5", true)
+	_spawn_tree(Vector3(5.0, 0.0, 7.6), "CherryBlossom_5", true)
 
 	var ball := InteractiveProps.RollableToy.new()
 	ball.name = "KickBall"
@@ -335,14 +337,14 @@ func _build_landmarks_and_props() -> void:
 	ms1.setup(vfx)
 	add_child(ms1)
 	for tp in [Vector3(-14.5, 0, -14.0), Vector3(-28.5, 0, -4.0), Vector3(-31.5, 0, -15.0), Vector3(-19.0, 0, -2.5)]:
-		_spawn_tree(tp, "kaykit_A" if int(absf(tp.x)) % 2 == 0 else "kaykit_B", true)
+		_spawn_tree(tp, "CommonTree_3" if int(absf(tp.x)) % 2 == 0 else "CommonTree_5", true)
 	var ff := InteractiveProps.CritterReactor.new()
 	ff.setup("firefly", Vector3(-23.0, 0, -7.0))
 	add_child(ff)
 
 	# --- REGION 2: CRYSTAL RIVERBANK (East) ---
 	for tp in [Vector3(19.5, 0, -5.5), Vector3(28.5, 0, -4.5), Vector3(29.5, 0, 8.5), Vector3(19.0, 0, 9.5)]:
-		_spawn_tree(tp, "tree_blossom" if tp.z < 0 else "kaykit_B", true)
+		_spawn_tree(tp, "CherryBlossom_5" if tp.z < 0 else "CommonTree_5", true)
 	for fp in [Vector3(20.0, 0, -1.8), Vector3(27.5, 0, 5.8)]:
 		var mf2 := InteractiveProps.MagicFlower.new()
 		mf2.position = fp
@@ -442,24 +444,13 @@ func _spawn_tree(pos: Vector3, variant: String, register_occluder: bool, custom_
 	tree_body.position = pos
 	tree_body.collision_layer = 1
 	tree_body.vfx = vfx
-	var path := "res://assets/models/%s.glb" % variant
-	var scl := _rng.randf_range(0.95, 1.15)
-	if variant == "kaykit_A":
-		path = "res://assets/kaykit/decoration/nature/tree_single_A.gltf"
-		scl = _rng.randf_range(3.3, 3.9)
-	elif variant == "kaykit_B":
-		path = "res://assets/kaykit/decoration/nature/tree_single_B.gltf"
-		scl = _rng.randf_range(3.3, 3.9)
-	var s := load(path) as PackedScene
-	if s:
-		var vis := s.instantiate() as Node3D
-		vis.scale = Vector3.ONE * scl
-		vis.rotation.y = _rng.randf_range(0.0, TAU)
-		tree_body.add_child(vis)
-		tree_body.visual = vis
-		tree_body.add_to_group("apple_trees")
-		if register_occluder and occlusion_fader:
-			occlusion_fader.register_occluder(tree_body, 2.3, 3.6)
+	var vis := woodland.tree(variant,_rng.randf_range(0.92,1.08),_rng.randf_range(0,TAU))
+	tree_body.add_child(vis)
+	tree_body.visual = vis
+	tree_body.add_to_group("apple_trees")
+	# Only hide the trunk for a direct obstruction. The canopy shader handles leaves.
+	if register_occluder and occlusion_fader:
+		occlusion_fader.register_occluder(tree_body,0.56,2.25)
 	# Narrow trunk collider matching visible bark!
 	var col := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()
@@ -519,8 +510,8 @@ func _spawn_encounters_and_rabbits() -> void:
 		var tm := Troublemaker.new()
 		tm.name = "Creature_" + cid
 		add_child(tm)
-		var bubble_target: Vector3 = rabbit_spawns["golden"] if cid == "bubble_mischief" else Vector3.ZERO
-		tm.setup(cid, CREATURE_SPAWNS[cid], vfx, bubble_target)
+		var rabbit_id: String = GameState.RABBIT_CREATURE_MAP.find_key(cid)
+		tm.setup(cid, CREATURE_SPAWNS[cid], vfx, rabbit_spawns[rabbit_id])
 		creatures[cid] = tm
 
 func _process(delta: float) -> void:

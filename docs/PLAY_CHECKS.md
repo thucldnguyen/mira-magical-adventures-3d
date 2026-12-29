@@ -14,9 +14,9 @@ mkdir -p build
 "$engine" --resolution 1280x720 res://tests/RescueBench.tscn
 ```
 
-Expect 34 acceptance passes and 12 play passes per mode, plus six cartoon pose checks. Inspect the output for script errors. The Mac sandbox reported a system certificate lookup error at startup during headless tests.
+Expect 45 acceptance passes and 15 play passes per mode, plus six cartoon pose checks. Inspect the output for script errors. The Mac sandbox reported a system certificate lookup error at startup during headless tests.
 
-The Jolt toys collide with scenery and cannot block the player. Navigation uses the flat play floor and static box and cylinder footprints. The valley baked 475 polygons on the tested snapshot. Change the source geometry and remove the flat waypoint correction before introducing sloped walkable ground. The tests follow three rabbits across the bridge and check a trunk detour, the gate, a forced missing path and bubble recovery.
+The Jolt toys collide with scenery and cannot block the player. Navigation uses the flat play floor and static box and cylinder footprints. The valley baked 2,150 polygons on the tested snapshot. Change the source geometry and remove the flat waypoint correction before introducing sloped walkable ground. The tests follow three rabbits across the bridge and check a trunk detour, the gate, a forced missing path and bubble recovery.
 
 ## Rescue effect comparison
 

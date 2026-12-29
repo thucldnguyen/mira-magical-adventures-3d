@@ -161,6 +161,25 @@ func _test_live_world_scenarios() -> void:
 	var valley: RainbowValley = main.valley
 	mira.use_test_input = true
 
+	# Check the bound skeleton changes pose, even when the animal root moves.
+	var poses := {}
+	for id in GameState.CREATURE_IDS:
+		var creature: Troublemaker = valley.creatures[id]
+		var sk: Skeleton3D = creature.model_node.find_children("*","Skeleton3D",true,false)[0]
+		poses[id] = []
+		for joint in sk.get_bone_count():
+			poses[id].append(sk.get_bone_pose_rotation(joint))
+	await _wait_frames(9)
+	for id in GameState.CREATURE_IDS:
+		var creature: Troublemaker = valley.creatures[id]
+		var sk: Skeleton3D = creature.model_node.find_children("*","Skeleton3D",true,false)[0]
+		var moved := false
+		for joint in sk.get_bone_count():
+			if sk.get_bone_pose_rotation(joint).angle_to(poses[id][joint])>0.015:
+				moved = true
+		var mesh: MeshInstance3D = creature.model_node.find_children("*","MeshInstance3D",true,false)[0]
+		record("Animals",creature.MODELS[id]+" moves its rig",moved and mesh.skin!=null and mesh.get_node(mesh.skeleton)==sk)
+	record("Trees","Four textured canopy variants loaded",valley.woodland.foliage.size()==4)
 	# --- TEST A: THE TREE PROBLEM (Hold Up squarely against CentralTestTree at (0,0,6.2)) ---
 	mira.global_position = Vector3(0.0, 0.0, 8.2)
 	mira.test_input_override = Vector2(0.0, -1.0) # Straight Up into tree center!
@@ -212,9 +231,9 @@ func _test_live_world_scenarios() -> void:
 	await _wait_seconds(0.2)
 	mira.fire_lightning_manual()
 	await _wait_seconds(0.55)
-	var puff_cleared := GameState.is_creature_cleared("forest_puff")
+	var spider_cleared := GameState.is_creature_cleared("forest_puff")
 	var white_avail := GameState.get_rabbit_state("white") == GameState.RabbitState.AVAILABLE
-	record("Lightning", "Transform Forest Puff & unlock White Rabbit", puff_cleared and white_avail)
+	record("Lightning", "Befriend the spider & unlock White Rabbit", spider_cleared and white_avail)
 
 	# Second strike on cleared creature must not error or double-count
 	await _wait_seconds(0.35)
@@ -352,6 +371,13 @@ func _test_arrow_route() -> void:
 		for i in range(1,route.size()):
 			await _walk_leg(main.mira,route[i]-route[i-1])
 		await _wait_frames(115)
+		var animal: Troublemaker = main.valley.creatures[GameState.RABBIT_CREATURE_MAP[rid]]
+		var released := not animal.trick.visible if rid!="gray" else animal.trick.position.distance_to(den+Vector3(1.6,0,0))<0.01
+		var tinted := false
+		for part in animal.model_node.find_children("*","MeshInstance3D",true,false):
+			for surface in part.mesh.get_surface_count():
+				tinted = tinted or part.get_surface_override_material(surface)!=null
+		record("Animals",animal.MODELS[animal.creature_id]+" releases the rabbit and changes color",animal.is_friendly and released and tinted and animal.bubble_cage==null)
 		record("Keyboard",rid+" follows and guide leads home",GameState.get_following_rabbits().has(rid) and guide.returning,str(main.mira.position))
 		for i in range(route.size()-1,0,-1):
 			await _walk_leg(main.mira,route[i-1]-route[i])
