@@ -193,7 +193,7 @@ func _process_returning_home(delta: float) -> bool:
 	return _navigate_toward(home_slot_pos, delta, catchup_speed * 0.95, true)
 
 func _process_home(delta: float) -> void:
-	var orbit := home_slot_pos + Vector3(cos(_time * 1.1 + float(rabbit_id.length())) * 0.32, 0.0, sin(_time * 1.1) * 0.32)
+	var orbit := home_slot_pos + Vector3(cos(_time * 1.1 + float(rabbit_id.length())) * 0.08, 0.0, sin(_time * 1.1) * 0.06)
 	global_position = global_position.lerp(orbit, clampf(delta * 3.0, 0.0, 1.0))
 
 func _navigate_toward(dest: Vector3, delta: float, spd: float, is_returning: bool) -> bool:

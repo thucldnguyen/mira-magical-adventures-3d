@@ -1,6 +1,6 @@
 extends Node
 
-# Real 65-75 second gameplay playthrough for Godot --write-movie (30 FPS + real game audio).
+# Real expanded valley gameplay playthrough for Godot --write-movie (30 FPS + real game audio).
 # Shows BOTH powers in the opening 20s, tree contact & detour recovery, takeoff, steering,
 # water ripples, airborne lightning, all 3 transformations, repeatable magic, rescues, return & rainbow celebration!
 
@@ -59,49 +59,29 @@ func _run_playthrough() -> void:
 	await _wait(1.0)
 	await _steer_to(Vector3(12.0, 0.0, 4.8), 0.8, 2.5)
 	await _steer_to(Vector3(12.0, 0.0, 1.5), 0.8, 2.0) # Extra ripples along Crystal River!
-	await _steer_to(Vector3(17.5, 0.0, 1.5), 1.0, 2.5)
-	mira.fire_lightning_manual()
-	await _wait(1.8)
-
-	# 26-36s: Land safely, recruit Golden Rabbit, zap Magic Stone (repeatable magic!)
-	mira.toggle_flight_manual()
-	await _wait(1.1)
-	await _steer_to(Vector3(24.2, 0.0, 1.5), 1.6, 3.0)
-	await _wait(1.5)
-	await _steer_to(Vector3(22.5, 0.0, -4.5), 1.2, 3.0)
-	mira.fire_lightning_manual()
-	await _wait(1.4)
-
-	# 36-49s: Walk across Wide Wooden Bridge -> fly to Whispering Mushroom Grove -> wobble mushroom -> zap Forest Puff -> recruit White Rabbit!
-	await _steer_to(Vector3(16.0, 0.0, 1.5), 1.0, 3.5)
-	await _steer_to(Vector3(6.5, 0.0, 1.5), 1.0, 3.5)
-	mira.toggle_flight_manual()
-	await _wait(0.8)
-	await _steer_to(Vector3(-18.5, 0.0, -9.8), 1.2, 5.0)
-	mira.fire_lightning_manual()
-	await _wait(1.6)
-	mira.toggle_flight_manual()
-	await _wait(1.0)
-	await _steer_to(Vector3(-19.5, 0.0, -6.8), 1.2, 2.5) # Brush wobbling mushroom!
-	await _steer_to(Vector3(-24.8, 0.0, -10.5), 1.6, 3.0)
-	await _wait(1.5)
-
-	# 49-60s: Fly south to Sunflower Hill (past Windmill) -> zap Grumpy Cloud -> recruit Gray Rabbit!
-	mira.toggle_flight_manual()
-	await _wait(0.8)
-	await _steer_to(Vector3(-12.0, 0.0, 13.5), 1.2, 5.0)
-	mira.fire_lightning_manual()
-	await _wait(1.6)
-	mira.toggle_flight_manual()
-	await _wait(1.0)
-	await _steer_to(Vector3(-10.5, 0.0, 20.0), 1.6, 3.0)
-	await _wait(1.5)
-
-	# 60-72s: Lead all 3 rescued rabbits home -> Garden gate opens -> Rainbow Reunion & post-ending celebration magic!
-	await _steer_to(Vector3(0.0, 0.0, 3.0), 1.2, 6.0)
-	await _steer_to(Vector3(0.0, 0.0, -1.6), 0.9, 3.0)
+	# Visit each clearing in flight. Return with each rabbit so it has time
+	# to follow the walkable path and pass through the garden gate.
+	for id in ["golden","white","gray"]:
+		var trail: Array = RainbowValley.Layout.TRAILS[id]
+		if id != "golden":
+			mira.toggle_flight_manual()
+			await _wait(1.0)
+		for i in range(1,trail.size()-1):
+			await _steer_to(RainbowValley.Layout.ground(trail[i]))
+		var den: Vector3 = valley.rabbit_spawns[id]
+		await _steer_to(den,5.0)
+		mira.fire_lightning_manual()
+		await _wait(0.85)
+		mira.toggle_flight_manual()
+		await _wait(1.1)
+		await _steer_to(den,1.4)
+		await _wait(1.6)
+		for i in range(trail.size()-2,-1,-1):
+			await _steer_to(RainbowValley.Layout.ground(trail[i]),0.55)
+		await _steer_to(Vector3(0,0,-1.2),0.45)
+		await _wait(2.5)
 	await _wait(4.2)
 	mira.fire_lightning_manual()
 	await _wait(3.0)
-
-	get_tree().quit(0)
+	print("Demo reunion ",GameState.reunion_completed)
+	get_tree().quit(0 if GameState.reunion_completed else 1)

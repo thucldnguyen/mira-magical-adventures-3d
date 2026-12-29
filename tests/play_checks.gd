@@ -24,7 +24,7 @@ func _ready() -> void:
 	var ball: RigidBody3D = valley.get_node("KickBall")
 	var apple: RigidBody3D = valley.get_node("FallenApple")
 	ball.position = Vector3(0,0.45,4.0)
-	apple.position = Vector3(3,0.33,-1.0)
+	apple.position = Vector3(5.2,0.33,-1.0)
 	ball.linear_velocity = Vector3(0,0,7.5)
 	apple.linear_velocity = Vector3(0,0,-6)
 	var hit_tree := false
@@ -36,7 +36,7 @@ func _ready() -> void:
 	check(hit_tree and ball.position.z < 5.5,"Ball rebounds from tree")
 	check(hit_fence and apple.position.z > -2.45,"Apple hits fence")
 	check((hero.collision_mask & ball.collision_layer) == 0 and (hero.collision_mask & apple.collision_layer) == 0,"Toys cannot block Mira")
-	ball.position = Vector3(44,0.5,0)
+	ball.position = Vector3(69,0.5,0)
 	ball.linear_velocity = Vector3(33,0,0)
 	await wait_frames(5)
 	check(ball.position.distance_to(Vector3(3.4,0.425,2.4)) < 0.2 and ball.linear_velocity.length() < 9,"Out-of-bounds recovery")
@@ -79,7 +79,7 @@ func _ready() -> void:
 	var grounded := true
 	for tick in 145:
 		await wait_frames(1)
-		if absf(gray.position.z + 3.6) < 0.15 and absf(gray.position.x) < 1.9:
+		if absf(gray.position.z + 3.6) < 0.15 and absf(gray.position.x) < 3.8:
 			gate = true
 		grounded = grounded and not gray.rescue_bubble.visible
 	check(gate and grounded and GameState.get_rabbit_state("gray") == GameState.RabbitState.HOME,"Gray walks through the gate to her mat")

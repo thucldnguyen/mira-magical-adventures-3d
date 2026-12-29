@@ -208,7 +208,7 @@ func _test_live_world_scenarios() -> void:
 	record("Flight", "Safe landing search over water glides to dry bank", landed_safely, "landed_x=%.2f" % mira.global_position.x)
 
 	# --- TEST C: LIGHTNING ON CREATURE, FLOWER, STONE & NO-DUPLICATE ---
-	mira.global_position = Vector3(-20.0, 0.0, -9.8)
+	mira.global_position = RainbowValley.CREATURE_SPAWNS.forest_puff + Vector3.RIGHT*2
 	await _wait_seconds(0.2)
 	mira.fire_lightning_manual()
 	await _wait_seconds(0.55)
@@ -264,14 +264,14 @@ func _test_live_world_scenarios() -> void:
 	for item in [
 		[Vector3(0,0,4.2), "apple_rain"],
 		[Vector3(-16,0,19), "windmill_petals"],
-		[Vector3(28,0,24), "flower_garden"]
+		[Vector3(28,0,24), "flower_garden"],
+		[RainbowValley.CREATURE_SPAWNS.grumpy_cloud,"rainbow_rain"]
 	]:
 		mira.position = item[0]
 		await _wait_frames(46)
 		mira.fire_lightning_manual()
 		await _wait_frames(24)
 		record("Magic", item[1], GameState.reactions_triggered.has(item[1]))
-	record("Magic", "Cloud releases rainbow rain",GameState.reactions_triggered.has("rainbow_rain"))
 
 	# Reduced motion toggle works cleanly
 	GameState.apply_settings({"reduced_motion": true})
@@ -335,21 +335,37 @@ func _test_arrow_route() -> void:
 				framing.misses += 1
 		framing.samples += 1
 	get_tree().physics_frame.connect(sample)
-	for leg in [
-		["golden", KEY_RIGHT,245,0,0, KEY_LEFT,244],
-		["white", KEY_LEFT,250,KEY_UP,119, KEY_RIGHT,250],
-		["gray", KEY_LEFT,97,KEY_DOWN,190, KEY_RIGHT,97]
-	]:
-		await _press(leg[1],leg[2])
-		if leg[4]:
-			await _press(leg[3],leg[4])
-		await _wait_frames(120)
-		record("Keyboard",leg[0]+" follows and guide leads home",GameState.get_following_rabbits().has(leg[0]) and guide.returning)
-		if leg[4]:
-			await _press(KEY_DOWN if leg[3] == KEY_UP else KEY_UP,119 if leg[3] == KEY_UP else 198)
-		await _press(leg[5],leg[6])
-		await _wait_frames(180)
-		record("Keyboard",leg[0]+" reaches home", GameState.get_rabbit_state(leg[0]) == GameState.RabbitState.HOME)
+	var layout := preload("res://scripts/world/valley_layout.gd")
+	var nav: RID = main.valley.nav_region.get_navigation_map()
+	for rid in ["golden","white","gray"]:
+		var route: Array = layout.TRAILS[rid]
+		var den := layout.den(rid)
+		var path := NavigationServer3D.map_get_path(nav,layout.ground(layout.START),den,true)
+		var ray := PhysicsRayQueryParameters3D.create(den+Vector3.UP,main.valley.home_center+Vector3.UP,1)
+		# The ring of trees may intercept the ray before the ridge.
+		var ignored: Array[RID] = []
+		for tree in get_tree().get_nodes_in_group("apple_trees"):
+			ignored.append(tree.get_rid())
+		ray.exclude = ignored
+		var hit: Dictionary = main.valley.get_world_3d().direct_space_state.intersect_ray(ray)
+		record("Valley",rid+" has a sheltered, reachable den",path.size()>2 and path[-1].distance_to(den)<0.5 and not hit.is_empty() and hit.collider.is_in_group("valley_ridges"))
+		for i in range(1,route.size()):
+			await _walk_leg(main.mira,route[i]-route[i-1])
+		await _wait_frames(115)
+		record("Keyboard",rid+" follows and guide leads home",GameState.get_following_rabbits().has(rid) and guide.returning,str(main.mira.position))
+		for i in range(route.size()-1,0,-1):
+			await _walk_leg(main.mira,route[i-1]-route[i])
+		await _wait_frames(185)
+		record("Keyboard",rid+" reaches home", GameState.get_rabbit_state(rid) == GameState.RabbitState.HOME,str(main.mira.position))
+	var family: Array[Node3D] = [mother]
+	var clear := true
+	for rabbit in main.valley.rabbits.values():
+		for other in family:
+			clear = clear and rabbit.position.distance_to(other.position)>1.6
+		family.append(rabbit)
+	for member in family:
+		clear = clear and absf(member.position.x)<3.2 and member.position.z < -4.35
+	record("Family","Four separate places inside the open fence",clear and main.valley.get_node("CottageGardenGate")._is_open)
 	record("Keyboard","Arrow keys alone complete reunion",GameState.reunion_completed and not guide.visible)
 	get_tree().physics_frame.disconnect(sample)
 	record("Camera","Mira stays in frame through the rescue route",framing.samples > 2000 and framing.misses == 0,str(framing))
@@ -358,3 +374,9 @@ func _test_arrow_route() -> void:
 	record("Voice","Final count interrupts old speech", AudioManager.current_line == "home_3" and AudioManager._dialogue_queue.size() == 1 and AudioManager._dialogue_queue[0].id == "mother_all")
 	main.queue_free()
 	await _wait_frames(3)
+
+func _walk_leg(hero: MiraController, travel: Vector2) -> void:
+	var key := KEY_UP if travel.y<0 else KEY_DOWN
+	if travel.x!=0:
+		key = KEY_RIGHT if travel.x>0 else KEY_LEFT
+	await _press(key,roundi(60.0*travel.length()/hero.walk_speed))

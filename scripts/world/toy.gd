@@ -53,7 +53,8 @@ func _physics_process(delta: float) -> void:
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var pos := state.transform.origin
-	if pos.y < -1 or absf(pos.x) > 40 or absf(pos.z) > 34:
+	var half := preload("res://scripts/world/valley_layout.gd").HALF
+	if pos.y < -1 or absf(pos.x) > half.x or absf(pos.z) > half.y:
 		state.transform = _spawn
 		state.linear_velocity = Vector3.ZERO
 		state.angular_velocity = Vector3.ZERO

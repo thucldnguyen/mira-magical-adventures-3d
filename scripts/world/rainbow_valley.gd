@@ -18,22 +18,24 @@ var _wander_timer: float = 0.0
 var _reunion_done_visual: bool = false
 var _rng := RandomNumberGenerator.new()
 
+const Layout := preload("res://scripts/world/valley_layout.gd")
+var trail_mask: Image
 const HOME_SLOTS := {
-	"white": Vector3(-1.65, 0.0, -4.55),
-	"golden": Vector3(0.0, 0.0, -2.9),
-	"gray": Vector3(1.65, 0.0, -4.55),
+	"white": Vector3(-2.95,0,-4.55),
+	"golden": Vector3(0.98,0,-4.55),
+	"gray": Vector3(2.95,0,-4.55),
 }
 
-const RABBIT_SPAWNS := {
-	"white": Vector3(-26.0, 0.0, -10.5),
-	"golden": Vector3(25.5, 0.0, 1.5),
-	"gray": Vector3(-10.5, 0.0, 21.5),
+var rabbit_spawns := {
+	"white": Layout.den("white"),
+	"golden": Layout.den("golden"),
+	"gray": Layout.den("gray"),
 }
 
 const CREATURE_SPAWNS := {
-	"forest_puff": Vector3(-22.2, 0.0, -9.8),
-	"bubble_mischief": Vector3(22.0, 0.0, 1.5),
-	"grumpy_cloud": Vector3(-11.8, 0.0, 18.0),
+	"forest_puff": Vector3(-47,0,-32),
+	"bubble_mischief": Vector3(48,0,-8),
+	"grumpy_cloud": Vector3(-31,0,43),
 }
 
 func build_world(p_mira: MiraController, p_vfx: VFXManager, p_fader: OcclusionFader) -> void:
@@ -99,18 +101,20 @@ func _build_ground_and_valley_perimeter() -> void:
 	ground.collision_layer = 1
 	var mi := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(124.0, 108.0)
+	plane.size = Vector2(160.0, 144.0)
 	plane.subdivide_width = 32
 	plane.subdivide_depth = 32
 	mi.mesh = plane
 	var tmat := ShaderMaterial.new()
 	tmat.shader = load("res://shaders/terrain.gdshader")
+	trail_mask = Layout.paths()
+	tmat.set_shader_parameter("trails",ImageTexture.create_from_image(trail_mask))
 	mi.material_override = tmat
 	ground.add_child(mi)
 
 	var col := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(124.0, 1.0, 108.0)
+	box.size = Vector3(160.0, 1.0, 144.0)
 	col.shape = box
 	col.position = Vector3(0, -0.5, 0)
 	ground.add_child(col)
@@ -124,12 +128,12 @@ func _build_ground_and_valley_perimeter() -> void:
 		"res://assets/kaykit/decoration/nature/mountain_A_grass_trees.gltf",
 		"res://assets/kaykit/decoration/nature/mountain_B_grass_trees.gltf",
 	]
-	for x in range(-44, 46, 8):
-		_spawn_kaykit(hill_models[absi(x) % hill_models.size()], Vector3(x, 0, -38.5), 4.2, _rng.randf_range(0, TAU))
-		_spawn_kaykit(hill_models[absi(x + 3) % hill_models.size()], Vector3(x, 0, 36.5), 3.6, _rng.randf_range(0, TAU))
-	for z in range(-32, 34, 8):
-		_spawn_kaykit(hill_models[absi(z) % hill_models.size()], Vector3(-44.0, 0, z), 4.0, _rng.randf_range(0, TAU))
-		_spawn_kaykit(hill_models[absi(z + 2) % hill_models.size()], Vector3(44.0, 0, z), 4.0, _rng.randf_range(0, TAU))
+	for x in range(-68, 70, 8):
+		_spawn_kaykit(hill_models[absi(x) % hill_models.size()], Vector3(x, 0, -60.5), 4.2, _rng.randf_range(0, TAU))
+		_spawn_kaykit(hill_models[absi(x + 3) % hill_models.size()], Vector3(x, 0, 60.5), 3.6, _rng.randf_range(0, TAU))
+	for z in range(-56, 58, 8):
+		_spawn_kaykit(hill_models[absi(z) % hill_models.size()], Vector3(-68.0, 0, z), 4.0, _rng.randf_range(0, TAU))
+		_spawn_kaykit(hill_models[absi(z + 2) % hill_models.size()], Vector3(68.0, 0, z), 4.0, _rng.randf_range(0, TAU))
 
 	# Gentle drifting KayKit 3D clouds high overhead (outside gameplay occlusion)
 	for cp in [Vector3(-28, 12.5, -24), Vector3(18, 13.0, -22), Vector3(-14, 12.0, 28), Vector3(26, 13.5, 16)]:
@@ -140,7 +144,7 @@ func _build_ground_and_valley_perimeter() -> void:
 func _build_crystal_river_and_bridge() -> void:
 	var river_x := 12.0
 	var river_w := 5.8
-	var river_len := 76.0
+	var river_len := 124.0
 
 	var water_mi := MeshInstance3D.new()
 	water_mi.name = "CrystalRiverWater"
@@ -163,8 +167,8 @@ func _build_crystal_river_and_bridge() -> void:
 	add_child(wz)
 
 	# Grounded river barriers (split north & south of the Wide Bridge at z = 1.5!)
-	_add_river_barrier(Vector3(river_x, 0.7, -19.0), Vector3(river_w - 0.6, 1.4, 36.0))
-	_add_river_barrier(Vector3(river_x, 0.7, 21.0), Vector3(river_w - 0.6, 1.4, 34.0))
+	_add_river_barrier(Vector3(river_x, 0.7, -31.5), Vector3(river_w - 0.6, 1.4, 61.0))
+	_add_river_barrier(Vector3(river_x, 0.7, 33.0), Vector3(river_w - 0.6, 1.4, 58.0))
 
 	# Wide Wooden Bridge at (12.0, 0, 1.5)
 	var bscene := load("res://assets/models/bridge.glb") as PackedScene
@@ -187,16 +191,16 @@ func _build_crystal_river_and_bridge() -> void:
 	wfb.size = Vector3(river_w + 1.2, 5.4, 2.2)
 	wf.mesh = wfb
 	wf.material_override = wmat
-	wf.position = Vector3(river_x, 2.5, -33.0)
+	wf.position = Vector3(river_x, 2.5, -56.0)
 	add_child(wf)
-	_spawn_kaykit("res://assets/kaykit/decoration/nature/rock_single_A.gltf", Vector3(river_x - 4.0, 0, -32.2), 3.6, 0.4)
-	_spawn_kaykit("res://assets/kaykit/decoration/nature/rock_single_B.gltf", Vector3(river_x + 4.0, 0, -32.2), 3.8, 1.2)
+	_spawn_kaykit("res://assets/kaykit/decoration/nature/rock_single_A.gltf", Vector3(river_x - 4.0, 0, -55.2), 3.6, 0.4)
+	_spawn_kaykit("res://assets/kaykit/decoration/nature/rock_single_B.gltf", Vector3(river_x + 4.0, 0, -55.2), 3.8, 1.2)
 
 	# Sculpted KayKit Lily Pads & River Reeds along Crystal River!
-	for lz in [-15.0, -9.5, -4.5, 7.5, 13.5, 19.5]:
+	for lz in [-47,-36,-26,29,39,50,-15.0, -9.5, -4.5, 7.5, 13.5, 19.5]:
 		var lily := "res://assets/kaykit/decoration/nature/waterlily_A.gltf" if int(absf(lz)) % 2 == 0 else "res://assets/kaykit/decoration/nature/waterlily_B.gltf"
 		_spawn_kaykit(lily, Vector3(river_x + _rng.randf_range(-1.6, 1.6), 0.08, lz), 2.4, _rng.randf_range(0, TAU))
-	for rz in [-18.0, -11.0, -5.0, 6.0, 11.5, 17.0, 22.5]:
+	for rz in [-50,-41,-30,31,42,52,-18.0, -11.0, -5.0, 6.0, 11.5, 17.0, 22.5]:
 		var reed := "res://assets/kaykit/decoration/nature/waterplant_A.gltf" if int(absf(rz)) % 2 == 0 else "res://assets/kaykit/decoration/nature/waterplant_B.gltf"
 		_spawn_kaykit(reed, Vector3(river_x - 2.9, 0.0, rz), 2.4, _rng.randf_range(0, TAU))
 		_spawn_kaykit("res://assets/kaykit/decoration/nature/waterplant_C.gltf", Vector3(river_x + 2.9, 0.0, rz + 1.8), 2.2, _rng.randf_range(0, TAU))
@@ -245,7 +249,7 @@ func _build_cottage_and_mother_rabbit() -> void:
 	_spawn_prop_static("carrot_bed", Vector3(4.2, 0, -7.4), 1.05, false)
 
 	# Cozy garden fence + auto-opening Garden Gate!
-	for fx in [-5.4, -3.0, 3.0, 5.4]:
+	for fx in [-7.6,-5.2,5.2,7.6]:
 		_spawn_prop_static("fence", Vector3(fx, 0, -3.6), 1.0, true)
 	var gate := InteractiveProps.GardenGate.new()
 	gate.name = "CottageGardenGate"
@@ -277,7 +281,7 @@ func _build_cottage_and_mother_rabbit() -> void:
 	if mr_scene:
 		mother_rabbit = mr_scene.instantiate() as Node3D
 		mother_rabbit.name = "MotherRabbit"
-		mother_rabbit.position = Vector3(0.0, 0.0, -4.55)
+		mother_rabbit.position = Vector3(-0.98, 0.0, -4.55)
 		mother_rabbit.scale = Vector3.ONE * 0.76
 		add_child(mother_rabbit)
 		var ap := _find_anim_player(mother_rabbit)
@@ -488,50 +492,9 @@ func _spawn_prop_static(model_name: String, pos: Vector3, scl: float = 1.0, soli
 		add_child(sb)
 
 func _build_multimesh_foliage() -> void:
-	var grass_mm := MultiMesh.new()
-	grass_mm.transform_format = MultiMesh.TRANSFORM_3D
-	var blade := PrismMesh.new()
-	blade.size = Vector3(0.24, 0.40, 0.18)
-	grass_mm.mesh = blade
-	grass_mm.instance_count = 760
-	var gmat := StandardMaterial3D.new()
-	gmat.albedo_color = Color(0.18, 0.46, 0.18)
-	gmat.roughness = 0.88
-	var gmi := MultiMeshInstance3D.new()
-	gmi.multimesh = grass_mm
-	gmi.material_override = gmat
-	for i in range(760):
-		var px := _rng.randf_range(-37.0, 37.0)
-		var pz := _rng.randf_range(-31.0, 31.0)
-		if absf(px - 12.0) < 3.8:
-			px -= 6.5
-		var tf := Transform3D(Basis.from_euler(Vector3(0, _rng.randf_range(0, TAU), 0)).scaled(Vector3.ONE * _rng.randf_range(0.7, 1.25)), Vector3(px, 0.17, pz))
-		grass_mm.set_instance_transform(i, tf)
-	add_child(gmi)
-
-	var fl_mm := MultiMesh.new()
-	fl_mm.transform_format = MultiMesh.TRANSFORM_3D
-	fl_mm.use_colors = true
-	var sph := SphereMesh.new()
-	sph.radius = 0.13
-	sph.height = 0.16
-	fl_mm.mesh = sph
-	fl_mm.instance_count = 240
-	var fmat := StandardMaterial3D.new()
-	fmat.vertex_color_use_as_albedo = true
-	fmat.roughness = 0.6
-	var fmi := MultiMeshInstance3D.new()
-	fmi.multimesh = fl_mm
-	fmi.material_override = fmat
-	var palette := [Color(0.95, 0.76, 0.16), Color(0.92, 0.42, 0.64), Color(0.96, 0.96, 0.92), Color(0.48, 0.68, 0.95)]
-	for i in range(240):
-		var px := _rng.randf_range(-36.0, 36.0)
-		var pz := _rng.randf_range(-30.0, 30.0)
-		if absf(px - 12.0) < 4.0:
-			px += 6.5
-		fl_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(px, 0.12, pz)))
-		fl_mm.set_instance_color(i, palette[i % palette.size()])
-	add_child(fmi)
+	var meadow := preload("res://scripts/world/meadow.gd").new()
+	add_child(meadow)
+	meadow.plant(self,trail_mask)
 
 func _build_navigation_mesh() -> void:
 	nav_region = NavigationRegion3D.new()
@@ -549,14 +512,14 @@ func _spawn_encounters_and_rabbits() -> void:
 		var rc := RabbitCompanion.new()
 		rc.name = "Rabbit_" + rid
 		add_child(rc)
-		rc.setup(rid, RABBIT_SPAWNS[rid], HOME_SLOTS[rid], mira, vfx, follow_offsets[rid])
+		rc.setup(rid, rabbit_spawns[rid], HOME_SLOTS[rid], mira, vfx, follow_offsets[rid])
 		rabbits[rid] = rc
 
 	for cid in GameState.CREATURE_IDS:
 		var tm := Troublemaker.new()
 		tm.name = "Creature_" + cid
 		add_child(tm)
-		var bubble_target := RABBIT_SPAWNS["golden"] if cid == "bubble_mischief" else Vector3.ZERO
+		var bubble_target: Vector3 = rabbit_spawns["golden"] if cid == "bubble_mischief" else Vector3.ZERO
 		tm.setup(cid, CREATURE_SPAWNS[cid], vfx, bubble_target)
 		creatures[cid] = tm
 
@@ -567,8 +530,8 @@ func _process(delta: float) -> void:
 	for cl in _clouds:
 		if is_instance_valid(cl):
 			cl.position.x += delta * 0.45
-			if cl.position.x > 46.0:
-				cl.position.x = -46.0
+			if cl.position.x > 66.0:
+				cl.position.x = -66.0
 
 	_smoke_timer -= delta
 	if _smoke_timer <= 0.0:
@@ -588,7 +551,7 @@ func _process(delta: float) -> void:
 			if _wander_timer > 18.0:
 				_wander_timer = 0.0
 				if vfx:
-					var dir_h := (home_center - mira.global_position).normalized()
+					var dir_h: Vector3 = ($ButterflyGuide.position - mira.position).slide(Vector3.UP).normalized()
 					vfx.spawn_footprints(mira.global_position, mira.global_position + dir_h * 5.5, 5)
 
 func _on_home_count_changed(count: int, _rabbit_id: String) -> void:

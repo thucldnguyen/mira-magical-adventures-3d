@@ -169,31 +169,42 @@ class WobbleMushroom extends Node3D:
 const RollableToy = preload("res://scripts/world/toy.gd")
 
 class GardenGate extends Node3D:
-	var door_pivot: Node3D
-	var _is_open: bool = false
+	var doors: Array[Node3D] = []
+	var _is_open := false
 	func setup() -> void:
-		door_pivot = Node3D.new()
-		door_pivot.position = Vector3(-1.35, 0, 0)
-		add_child(door_pivot)
-		var s := load("res://assets/models/fence.glb") as PackedScene
-		if s:
-			var m := s.instantiate() as Node3D
-			m.position = Vector3(1.15, 0, 0)
-			door_pivot.add_child(m)
+		var scene := preload("res://assets/models/fence.glb")
+		for side in [-1,1]:
+			var leaf := scene.instantiate() as Node3D
+			leaf.scale.x = 1.66
+			leaf.position = Vector3(side*1.97,0,0.24)
+			add_child(leaf)
+			doors.append(leaf)
+		if GameState.get_home_count()>0:
+			_is_open = true
+			_slide(1.0)
+
+	func _slide(weight: float) -> void:
+		for i in doors.size():
+			var x := 6.0 if _is_open else 1.97
+			doors[i].position.x = lerpf(doors[i].position.x,x if i else -x,weight)
+			doors[i].visible = absf(doors[i].position.x)<5.95
+
 	func _process(delta: float) -> void:
 		var players := get_tree().get_nodes_in_group("player")
 		var near := false
 		if not players.is_empty():
 			var p: Node3D = players[0]
 			near = Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z).length() < 4.2
+		near = near or GameState.get_home_count() > 0
+		for id in GameState.RABBIT_IDS:
+			near = near or GameState.get_rabbit_state(id) == GameState.RabbitState.RETURNING_HOME
 		if near and not _is_open:
 			_is_open = true
 			AudioManager.play_sfx("impact_wood_light_000", 0.55, 1.2)
 			GameState.register_reaction("cottage_gate_opens")
 		elif not near:
 			_is_open = false
-		var target_rot := 1.35 if _is_open else 0.0
-		door_pivot.rotation.y = lerpf(door_pivot.rotation.y, target_rot, clampf(delta * 6.0, 0.0, 1.0))
+		_slide(clampf(delta*9,0,1))
 
 class CritterReactor extends Node3D:
 	# Handles Butterflies, Birds, Fish, and Fireflies!

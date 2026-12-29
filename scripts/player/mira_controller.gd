@@ -15,8 +15,9 @@ signal first_move_started()
 @export var walk_speed: float = 6.2
 @export var fly_speed: float = 8.4
 @export var flight_altitude: float = 3.1
-@export var world_min := Vector2(-42.0, -36.0)
-@export var world_max := Vector2(42.0, 36.0)
+const Layout := preload("res://scripts/world/valley_layout.gd")
+@export var world_min := -Layout.HALF
+@export var world_max := Layout.HALF
 
 var flight_state: int = FlightState.GROUNDED
 var is_assisted_flight: bool = false

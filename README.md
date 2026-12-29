@@ -46,12 +46,12 @@ Or open the project directly in Godot 4.8-stable:
 
 Follow the orange and purple butterfly to a missing rabbit. Stop nearby to let the hammer help, then follow the butterfly back. The butterfly never takes control. Flying through a golden star plays a chime. Try casting near trees, water, the windmill and empty grass.
 
-One continuous, loading-free open valley.
+Rainbow Valley spans 128 × 112 playable metres. Three trails curl around pine ridges that hide the cottage from the lost rabbits. The butterfly follows the trail on foot and points directly to the goal in flight.
 
-- **Mother Rabbit’s Cottage (Center)**: Cozy cottage with smoking chimney, round door, carrot beds, auto-opening garden gate, Mother Rabbit, three visible resting mats, and nearby Magic Flowers + kickable ball + fallen apple.
-- **Whispering Mushroom Grove (West)**: Wobbling giant mushrooms, hollow log, fireflies, magic standing stone, **White Rabbit**, and **Forest Puff**.
-- **Crystal River & Wide Wooden Bridge (East)**: Animated water, lily pads, darting fish, waterfall, wide wooden bridge, **Golden Rabbit** in a bubble, and **Bubble Mischief**.
-- **Sunflower Hill (South)**: Sunflowers, spinning windmill, butterflies, magic stone, **Gray Rabbit**, and **Grumpy Cloud**.
+- **Mother Rabbit’s Cottage** has a sliding gate, three mats and a place beside the babies for Mother.
+- **White Rabbit** is in the northwest clearing. Head west from the cottage, turn north at the mushrooms, then follow the red caps west and north around the rock walls.
+- **Golden Rabbit** is beyond Crystal River. Cross the bridge, turn south at the yellow flowers, then east and north to the pink blossom trees.
+- **Gray Rabbit** is in the southwest. Take the first southbound path west of the cottage, follow the sunflowers past the windmill and head west, then south into the sheltered meadow.
 
 Rescue the three rabbits in **any order** and bring them home in **any grouping** (`1+1+1`, `1+2`, `2+1`, or all `3` together). After the rainbow reunion celebration, the entire valley stays playable with both powers unlocked and repeatable environmental magic!
 
@@ -72,6 +72,12 @@ Rescue the three rabbits in **any order** and bring them home in **any grouping*
 ```sh
 # Mandatory automated acceptance suite (24 rescue combos, persistence, tree problem, flight, lightning, reactions)
 bash tools/check.sh -- --report
+
+# Follow the butterfly alone, with no advance knowledge of the routes
+/Applications/Godot.app/Contents/MacOS/Godot --headless --fixed-fps 60 res://tests/FollowGuide.tscn
+
+# Local valley and family previews in build/valley, with saves disabled
+/Applications/Godot.app/Contents/MacOS/Godot --fixed-fps 60 --resolution 1280x720 res://tests/ValleyTour.tscn
 
 # Rendered 1280x720 screenshot suite + real FPS/memory profiler
 /Applications/Godot.app/Contents/MacOS/Godot --path . --resolution 1280x720 res://scenes/CaptureSuite.tscn

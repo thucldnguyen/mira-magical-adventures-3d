@@ -38,7 +38,8 @@ func _process(delta: float) -> void:
 	if not calm and pos.y < 0.2:
 		if reunion > 0 and pos.distance_to(Vector3(0,0,-3)) < 5:
 			desired = Vector3(0, 1.15, -2.4)
-			zoom = 10.8
+			# The last rabbit can arrive while Mira is still on the front path.
+			zoom = 10.8 + maxf(0.0,pos.z+0.5)*1.15
 			angle = 24
 		elif greeting > 0:
 			zoom = 11.7

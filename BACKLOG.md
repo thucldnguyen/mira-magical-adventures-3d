@@ -1,12 +1,17 @@
 # Shared Episode 1 backlog
 
 ## Current
-Codex completed M11, M13, M14 and M15 against Gemini checkpoint 452ff5e. No active Codex edits. Keep existing audio unchanged.
+Codex finished M17 on Gemini checkpoint d040ff0. No active Codex edits. Keep existing audio unchanged. Start with the expanded terrain in scripts/world/valley_layout.gd and scripts/world/meadow.gd.
 Gemini Neon owns character and rabbit models, rig, hammer, world and terrain work, base animator, screenshots, recording and release. Codex has finished M7a and the optional M10 motion mode in separate files. The regular launch still uses Gemini’s animator. Do not disturb active work. Run `bash tools/handoff.sh` before editing.
 
 Next run M7b when the Mac is idle on the integrated model. Compare the two launchers before changing the default. See [motion instructions](docs/CARTOON_MOTION.md) and [measurements](docs/PERFORMANCE.md). The existing standalone app may predate source changes.
 
 ## Latest checks
+- M17 passed 38/38 acceptance and 12/12 play checks in both modes. Camera missed zero of 5,940 samples per mode. Each den has a walkable path and a ridge blocking its direct sightline home. The four rabbits have separate places behind the open gate.
+- FollowGuide completed the reunion with cardinal movement and pauses using only the visible butterfly. GameplayDemo also reached the reunion headlessly. See README for reproduction. Local renders in build/valley are ignored by Git.
+- One 60-second M17 run at 1280 × 720 on the 5500M averaged 41.1 FPS. Median frame 17.48 ms, p95 31.53 ms, p99 115.44 ms. First frame took 12.68 s. This covers the first minute of the new route. M7b still needs repeated idle launches and stall analysis. Release owner should rebuild after integration.
+
+## Earlier spell checks
 - M16 passed 11 rendered spell checks in an isolated Godot project and 8 headless checks in the shared checkout. Seven test shots in local build/spell-preview. Run [SpellCheck](docs/ARCHITECTURE_AND_WORKFLOW.md) to reproduce. The standalone app still needs a release rebuild and profiling with effects active.
 - Both modes passed 34/34 acceptance checks including the arrow-only reunion. Camera framing sampled feet and head height over 2,719 frames per mode with zero misses. This does not test occlusion.
 - Both passed 12/12 supplemental checks. Cartoon motion passed 6/6 skin and pose checks after adapting to the new embedded clips. The base animator and model are unchanged.
@@ -45,6 +50,8 @@ From the [six-tool clip](https://www.tiktok.com/@neothebuilder/video/77184974065
 - [x] M15 • Run keyboard-only rescue and camera visibility checks on the new scene before release. Compare both launchers. Keep Terrain3D evaluation with the world owner. Defer Voxel Tools until digging or building is a gameplay goal.
 
 - [x] M16 • Effekseer charge, impact, lift, flight and fireworks. Hammer coils, three-color wake, rising hearts and seven-band reunion rainbow. Verify cleanup, quiet save restore and reduced motion.
+
+- [x] M17 • Expand playable bounds from 84 × 72 to 128 × 112. Use Quaternius plants and rocks alongside KayKit, turn the three routes around solid ridges, fix the family layout and make guide, camera, gameplay demo and tests follow the new world.
 
 ## Resume
 Open this folder in your editor and say “Read AGENTS.md and BACKLOG.md. Take over the active task, inspect local changes, then implement and verify the next open items. Update the baton as you go.”

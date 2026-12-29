@@ -11,10 +11,11 @@ static func bake(world: Node3D) -> NavigationMesh:
 	mesh.agent_max_climb = 0.25
 	mesh.edge_max_error = 0.5
 	var source := NavigationMeshSourceGeometryData3D.new()
-	var a := Vector3(-40,0,-34)
-	var b := Vector3(40,0,-34)
-	var c := Vector3(40,0,34)
-	var d := Vector3(-40,0,34)
+	var half := preload("res://scripts/world/valley_layout.gd").HALF
+	var a := Vector3(-half.x,0,-half.y)
+	var b := Vector3(half.x,0,-half.y)
+	var c := Vector3(half.x,0,half.y)
+	var d := Vector3(-half.x,0,half.y)
 	source.add_faces(PackedVector3Array([a,b,c,a,c,d]),Transform3D.IDENTITY)
 	for col in world.find_children("*","CollisionShape3D",true,false):
 		if col.disabled or not col.get_parent() is StaticBody3D or col.get_parent().name == "Ground":
