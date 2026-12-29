@@ -78,13 +78,17 @@ func _preload_common_sfx() -> void:
 		"mushroom_chime", "stone_chime", "water_splash", "bird_chirp",
 		"reunion_fanfare", "cheer", "footstep_snow_000",
 		"impact_wood_light_000", "impact_wood_light_001", "impact_wood_medium_000",
-		"impact_soft_medium_000"
+		"impact_soft_medium_000", "impact_soft_heavy_000", "impact_soft_heavy_001"
 	]:
 		for ext in ["wav", "ogg", "mp3"]:
 			var p := "res://assets/audio/sfx/%s.%s" % [nm, ext]
 			if ResourceLoader.exists(p):
 				_load_stream(p)
 				break
+	for entry in VOICE_MANIFEST.values():
+		var f: String = entry.get("file", "")
+		if not f.is_empty() and ResourceLoader.exists(f):
+			_load_stream(f)
 
 func _setup_buses() -> void:
 	for bus_name in ["Music", "Voice", "SFX", "Ambience"]:

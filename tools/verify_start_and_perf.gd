@@ -6,6 +6,7 @@ extends Node
 var start_screen: Control
 var max_flight_spike_ms: float = 0.0
 var max_lightning_spike_ms: float = 0.0
+var max_ouch_spike_ms: float = 0.0
 var frame_times: Array[float] = []
 var measuring: bool = false
 var measure_phase: String = ""
@@ -26,6 +27,8 @@ func _process(delta: float) -> void:
 		max_flight_spike_ms = maxf(max_flight_spike_ms, ms)
 	elif measure_phase == "lightning":
 		max_lightning_spike_ms = maxf(max_lightning_spike_ms, ms)
+	elif measure_phase == "ouch":
+		max_ouch_spike_ms = maxf(max_ouch_spike_ms, ms)
 
 func _run() -> void:
 	# Wait for loading & shader prewarm to complete on StartScreen
@@ -68,15 +71,20 @@ func _run() -> void:
 	ev_z.pressed = true
 	Input.parse_input_event(ev_z)
 	await get_tree().create_timer(1.2).timeout
+	measure_phase = "ouch"
+	var mira := get_tree().get_first_node_in_group("player")
+	if mira and mira.has_method("on_creature_ouch"):
+		mira.call("on_creature_ouch", mira.global_position + Vector3(0.0, 0.0, -1.0))
+	await get_tree().create_timer(0.8).timeout
 	measuring = false
 
 	var sum := 0.0
 	for ft in frame_times:
 		sum += ft
 	var avg_ms := sum / maxf(1.0, float(frame_times.size()))
-	print("PERF_AFTER_OPT | frames=%d | avg=%.2fms (%.1f FPS) | max_flight_frame=%.2fms | max_lightning_frame=%.2fms | lightning_casts=%d | takeoffs=%d" % [
+	print("PERF_AFTER_OPT | frames=%d | avg=%.2fms (%.1f FPS) | max_flight_frame=%.2fms | max_lightning_frame=%.2fms | max_ouch_frame=%.2fms | lightning_casts=%d | takeoffs=%d" % [
 		frame_times.size(), avg_ms, 1000.0 / maxf(avg_ms, 0.001),
-		max_flight_spike_ms, max_lightning_spike_ms,
+		max_flight_spike_ms, max_lightning_spike_ms, max_ouch_spike_ms,
 		GameState.total_lightning_casts, GameState.total_takeoffs
 	])
 	get_tree().quit(0)

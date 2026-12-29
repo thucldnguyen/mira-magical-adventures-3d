@@ -93,7 +93,17 @@ func _tune_mira_materials(node: Node) -> void:
 			if mat is StandardMaterial3D:
 				mat.roughness = clampf(mat.roughness, 0.50, 0.80)
 				mat.metallic = minf(mat.metallic, 0.12)
-				_mira_mats.append({"mat": mat, "orig_col": mat.albedo_color, "orig_em": mat.emission_enabled})
+				# Pre-enable emission at energy 0.0 so trigger_ouch() only tweaks uniforms (zero shader recompile!)
+				if not mat.emission_enabled:
+					mat.emission_enabled = true
+					mat.emission = Color(1.0, 0.15, 0.12)
+					mat.emission_energy_multiplier = 0.0
+				_mira_mats.append({
+					"mat": mat,
+					"orig_col": mat.albedo_color,
+					"orig_em_col": mat.emission,
+					"orig_em_energy": mat.emission_energy_multiplier,
+				})
 	for c in node.get_children():
 		_tune_mira_materials(c)
 
@@ -212,7 +222,6 @@ func trigger_ouch(duration: float = 0.50) -> void:
 	for entry in _mira_mats:
 		var m: StandardMaterial3D = entry["mat"]
 		m.albedo_color = Color(1.0, 0.25, 0.22)
-		m.emission_enabled = true
 		m.emission = Color(1.0, 0.15, 0.12)
 		m.emission_energy_multiplier = 0.85
 
@@ -228,8 +237,8 @@ func _process(delta: float) -> void:
 			for entry in _mira_mats:
 				var m: StandardMaterial3D = entry["mat"]
 				m.albedo_color = entry["orig_col"]
-				m.emission_enabled = entry["orig_em"]
-				m.emission_energy_multiplier = 0.0
+				m.emission = entry["orig_em_col"]
+				m.emission_energy_multiplier = entry["orig_em_energy"]
 
 	# Select real baked KayKit / Quaternius animation clip!
 	if _hammer_state == "charge":
