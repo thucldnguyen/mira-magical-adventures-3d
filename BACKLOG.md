@@ -1,11 +1,44 @@
 # Shared Mira playground backlog
 
 ## Current
-M20 • Astra completed [Thuc’s playground plan for Gemini Neon](docs/MIRA_PLAYGROUND.md) and standing AGENTS.md rules. **Planning only. Await Thuc’s go-ahead before implementation.** No game changes or paid calls. The M19 quiz below is superseded. Do not release or expand it.
+M21 • **Playable vertical slice ready for Thuc’s review — Gemini Neon** (2026-12-30). Implemented the shared illustrated Activity Menu, universal always-reachable Home navigation (`Esc` + top-left Home button), Labrador 2D police chief guide (`assets/ui/chief.png`), independent activity persistence, and the immersive 3D Animal Picnic elephant vertical slice (apple delivery + rainbow trunk water spray, nonverbal banana sniff/head-shake refusal, return basket, mid-action Home switching) inside Rainbow Valley. **Awaiting Thuc’s review before expanding to the remaining picnic friends/counting and activities 3–6. No API credits spent; nothing published.**
 
-- Gemini Neon after authorization • Reserve files, check current diffs, then prototype Home, Labrador and the elephant delivery/refusal in the existing world. Show the switch back to Home before expanding. Track the five new activities in the plan. All available activities must be selectable immediately.
-- Astra needed • Gemini to inventory voice IDs and supply the missing-line manifest per the plan. Astra handles ElevenLabs after script and budget approval. No generation yet. The 2D chief portrait and counting candidates exist. Audition the actual Labrador clips first.
-- Documentation check • The rescue suite still reports 31 passes and the same 14 failures as M19. Preserve the 4926df1 changes. Verify manual controls independently before updating obsolete automatic-casting expectations.
+- **Verified evidence (Mac AMD Radeon Pro 5500M · Godot 4.8 Forward Mobile & headless)**:
+  - `res://tests/PlaygroundSlice.tscn` rendered Mac run (`1280×720`): **42 PASSED, 0 FAILED (`PLAYGROUND_SLICE_PASS`)**, zero script errors. Visually inspected all 5 captures in git-ignored `build/slice_01_activity_menu.png` through `build/slice_05_elephant_rainbow_spray.png`:
+    - Fresh save opens the illustrated Activity Menu directly (2 available cards: Rabbit Rescue & Animal Picnic; zero dead/locked buttons; zero visible words or numerals in child UI).
+    - Arrow keys + Enter and tap work; exit-tap debounce (`0.28s`) prevents a Home exit tap from activating a card underneath.
+    - 3D Animal Picnic clearing beside Mother Rabbit’s cottage uses a fixed elevated 3D camera with verified 4-direction screen-aligned movement (`dot = 1.00` on Up/Down/Left/Right).
+    - Banana pickup → Elephant gentle nonverbal sniff & head shake (`refusal_count = 1`, zero count increment, banana retained, zero unsolicited audio); Return Basket cleanly puts carried food back in reach with hysteresis & post-drop grace.
+    - Apple pickup → Elephant accepts once (`count = 1`), apple arcs onto the golden plate, trunk lifts high and sprays a 180° upper rainbow mist arch + sparkling rainbow water droplets (reduced-motion safe), non-blocking; pictorial Replay button appears and resets **only** Picnic without touching Rabbit Rescue saves.
+    - Mid-speech, mid-carry, and mid-spray `Esc`/Home switches cancel stale speech immediately, release held inputs, return undelivered items to blanket reach, and preserve completed deliveries across Home ↔ Rescue ↔ Picnic switches.
+    - Zero unsolicited/idle voice reminders; deliberate Labrador tap (`chief.png` or `H`) speaks one context cue (`picnic.pick` / `picnic.carry` / `picnic.return` / `home.exit`), ignores accidental double-taps while speaking, and stops immediately on movement/pickup/exit.
+  - `bash tools/check.sh` (existing rescue suite): **31 PASSED, 14 FAILED** — identical to M19/M20 baseline; commit `4926df1` fixes (manual lightning, permanent flower bloom, quiet hammer prompts) and Rescue performance optimizations preserved intact.
+- **Changed / added files**:
+  - `scripts/autoload/game_state.gd`, `scripts/autoload/audio_manager.gd`, `scripts/main.gd`, `scripts/player/mira_controller.gd`, `scripts/player/mira_animator.gd`, `scripts/ui/start_screen.gd`, `scripts/ui/hud_controller.gd`, `scripts/ui/labrador_guide.gd`
+  - `scenes/PicnicActivity.tscn`, `scripts/activities/picnic_activity.gd`, `scripts/activities/picnic_elephant.gd`, `scripts/activities/picnic_food.gd`
+  - `tools/build_picnic_assets.py`, `tools/voice_manifest.json`, `THIRD_PARTY_ASSETS.md`
+  - `assets/models/picnic_{elephant,banana,basket,blanket,plate}.glb`, `assets/ui/{chief.png,card_rescue.svg,card_picnic.svg,replay_icon.svg}`, `assets/audio/vi/{carrot1,carrot2}.mp3`
+  - `tests/PlaygroundSlice.tscn`, `tests/test_playground_slice.gd`
+- **Remaining risks & open items**:
+  - **Awaiting voice review**: The 7 vertical-slice Labrador lines (`home.hello`, `home.help`, `home.exit`, `picnic.open`, `picnic.pick`, `picnic.carry`, `picnic.return`) do not have ElevenLabs MP3s yet; they currently play a brief non-blocking chime without substituting another voice.
+  - Real phone/touch aspect ratio & Web export check should be run after Thuc approves the slice and voiceovers land.
+  - Legacy `tests/picnic.tscn` (superseded M19 card quiz) is retained untouched for history; `tests/PlaygroundSlice.tscn` is the new acceptance check.
+- **Astra needed (Vietnamese voiceovers — awaiting Thuc script & budget approval; NO synthesis/spend performed)**:
+  - Full structured manifest prepared at `tools/voice_manifest.json`.
+  - **Auditioned & reused locally**: `assets/audio/vi/carrot1.mp3` (`count.carrot.1`: "Một củ cà rốt!"), `assets/audio/vi/carrot2.mp3` (`count.carrot.2`: "Hai củ cà rốt!"), `assets/audio/vi/great.mp3` ("Con đếm giỏi quá!"), `assets/audio/vi/kind.mp3` ("Con thật tốt bụng!") — all verified via direct audio audition as identical warm male Labrador voice. Old `Up.mp3`/`Down.mp3` and rabbit-count `one/two/three` excluded per standing rules.
+  - **Missing IDs needed first for Vertical Slice + Menu/Navigation (7 lines)**: `home.hello`, `home.help`, `home.exit`, `picnic.open`, `picnic.pick`, `picnic.carry`, `picnic.return`.
+  - **Missing IDs for Picnic Counting + Direction Help (13 lines)**: `picnic.rabbit`, `picnic.monkey`, `count.banana.1`, `count.banana.2`, `count.banana.3`, `dir.mac.up`, `dir.mac.down`, `dir.mac.left`, `dir.mac.right`, `dir.touch.up`, `dir.touch.down`, `dir.touch.left`, `dir.touch.right`.
+  - **Missing IDs for Future Activities 3–6 (9 lines)**: `garden.seed`, `garden.water`, `garden.harvest`, `toys.watch`, `toys.find`, `train.color`, `train.shape`, `train.size`, `treehouse.fit`.
+  - All 29 missing IDs are pre-wired in `AudioManager` to `res://assets/audio/vi/<id>.mp3` so dropping approved ElevenLabs clips into `assets/audio/vi/` activates them automatically with zero code changes.
+- **Next action**: Thuc to playtest the Activity Menu, Labrador, Home switching, and Elephant vertical slice on Mac and approve the voice script/budget for Astra. Next implementation milestone (after review): expand Animal Picnic with Rabbit/Carrot, Monkey/Banana, Panda/Bamboo + blanket/counting-basket station switch, then Activities 3–6.
+
+## Planned activities tracker (all available activities selectable immediately; zero dead buttons)
+- [x] **1 · Rabbit rescue** — Existing Rainbow Valley exploration & 3-rabbit rescue (preserved; reachable via shared Activity Menu with Home + Labrador).
+- [/] **2 · Animal picnic** — Elephant vertical slice complete & verified (awaiting Thuc review + Astra voice clips). Next: Rabbit/Monkey/Panda + counting mode.
+- [ ] **3 · Little garden** — Planned (hidden from menu until playable).
+- [ ] **4 · Missing toys** — Planned (hidden from menu until playable).
+- [ ] **5 · Rainbow train** — Planned (hidden from menu until playable).
+- [ ] **6 · Treehouse** — Planned (hidden from menu until playable).
 
 ## Historical handoff
 Codex M19 finished locally on top of 4926df1. No active edits. Existing exports unchanged. Preserve Gemini's manual lightning, permanent flower bloom and quiet prompts.

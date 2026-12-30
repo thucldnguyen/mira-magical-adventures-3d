@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+  <defs>
+    <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7cd4ff"/>
+      <stop offset="100%" stop-color="#e3f8ff"/>
+    </linearGradient>
+    <linearGradient id="meadow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8be068"/>
+      <stop offset="100%" stop-color="#48a33a"/>
+    </linearGradient>
+  </defs>
+  <!-- Sunny Sky -->
+  <rect width="640" height="400" rx="28" fill="url(#sky2)"/>
+  <circle cx="566" cy="64" r="36" fill="#ffe055"/>
+  <g fill="#ffffff" opacity="0.9">
+    <circle cx="96" cy="74" r="24"/><circle cx="126" cy="68" r="30"/><circle cx="156" cy="76" r="22"/>
+  </g>
+  <!-- Meadow clearing -->
+  <rect x="0" y="216" width="640" height="184" fill="url(#meadow)"/>
+  <ellipse cx="320" cy="222" rx="350" ry="44" fill="#95e673"/>
+  <!-- Red & cream checkered picnic blanket in foreground -->
+  <g transform="translate(80, 266)">
+    <polygon points="34,0 446,0 486,108 -6,108" fill="#fff5de" stroke="#c93b3b" stroke-width="6" stroke-linejoin="round"/>
+    <!-- Gingham stripes -->
+    <polygon points="84,4 148,4 134,104 60,104" fill="#f05454" opacity="0.45"/>
+    <polygon points="212,4 276,4 276,104 212,104" fill="#f05454" opacity="0.45"/>
+    <polygon points="340,4 404,4 422,104 352,104" fill="#f05454" opacity="0.45"/>
+    <polygon points="16,36 464,36 474,68 4,68" fill="#f05454" opacity="0.42"/>
+  </g>
+  <!-- Sparkling Rainbow Water Spray Arc from Elephant's raised trunk! -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M 358 112 Q 442 26 520 154" stroke="#ff6b6b" stroke-width="11" opacity="0.88"/>
+    <path d="M 362 118 Q 444 42 510 166" stroke="#ffd93d" stroke-width="11" opacity="0.90"/>
+    <path d="M 366 124 Q 444 58 498 178" stroke="#6ee7b7" stroke-width="11" opacity="0.90"/>
+    <path d="M 370 130 Q 444 74 486 190" stroke="#38bdf8" stroke-width="11" opacity="0.92"/>
+  </g>
+  <!-- Water droplets & sparkles -->
+  <g fill="#ffffff">
+    <circle cx="496" cy="112" r="7"/><circle cx="528" cy="144" r="8"/><circle cx="514" cy="186" r="6"/>
+    <circle cx="468" cy="84" r="6"/><circle cx="546" cy="176" r="5"/>
+  </g>
+  <g fill="#60d5ff">
+    <circle cx="534" cy="166" r="8"/><circle cx="502" cy="202" r="7"/><circle cx="554" cy="196" r="6"/>
+  </g>
+  <!-- Adorable Blue Baby Elephant -->
+  <g transform="translate(274, 214)">
+    <!-- Back & front legs -->
+    <rect x="-78" y="28" width="38" height="62" rx="18" fill="#6ea0d4" stroke="#3b638f" stroke-width="4"/>
+    <rect x="28" y="28" width="38" height="62" rx="18" fill="#6ea0d4" stroke="#3b638f" stroke-width="4"/>
+    <!-- Plump body -->
+    <ellipse cx="-18" cy="16" rx="82" ry="62" fill="#82b8ee" stroke="#3b638f" stroke-width="4"/>
+    <!-- Big floppy ear with pink inner -->
+    <ellipse cx="-12" cy="-26" rx="48" ry="56" transform="rotate(-14 -12 -26)" fill="#82b8ee" stroke="#3b638f" stroke-width="4"/>
+    <ellipse cx="-8" cy="-24" rx="31" ry="38" transform="rotate(-14 -8 -24)" fill="#ffb5c5"/>
+    <!-- Head -->
+    <circle cx="38" cy="-42" r="50" fill="#82b8ee" stroke="#3b638f" stroke-width="4"/>
+    <!-- Raised joyful trunk curving upward! -->
+    <path d="M 74 -44 C 108 -44, 118 -76, 86 -104" fill="none" stroke="#3b638f" stroke-width="30" stroke-linecap="round"/>
+    <path d="M 74 -44 C 108 -44, 118 -76, 86 -104" fill="none" stroke="#82b8ee" stroke-width="22" stroke-linecap="round"/>
+    <circle cx="84" cy="-104" r="9" fill="#f7a1b5"/>
+    <!-- Happy smiling eye & rosy cheek -->
+    <circle cx="52" cy="-54" r="7.5" fill="#1f1a24"/>
+    <circle cx="50" cy="-57" r="2.6" fill="#ffffff"/>
+    <ellipse cx="38" cy="-34" rx="10" ry="6.5" fill="#ff8fa3" opacity="0.8"/>
+    <path d="M 52 -24 Q 62 -16 70 -24" fill="none" stroke="#3b638f" stroke-width="3.5" stroke-linecap="round"/>
+    <!-- Cute toenails -->
+    <ellipse cx="-58" cy="86" rx="9" ry="5" fill="#fff4df"/>
+    <ellipse cx="48" cy="86" rx="9" ry="5" fill="#fff4df"/>
+  </g>
+  <!-- Bright Red Apple on picnic blanket -->
+  <g transform="translate(206, 326)">
+    <path d="M 0 -24 Q 4 -42 12 -46" fill="none" stroke="#6b3f21" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="-14" cy="-36" rx="14" ry="8" transform="rotate(-24 -14 -36)" fill="#45a83e"/>
+    <circle cx="-13" cy="2" r="26" fill="#e6303c" stroke="#8f1822" stroke-width="3.5"/>
+    <circle cx="13" cy="2" r="26" fill="#ef3c47" stroke="#8f1822" stroke-width="3.5"/>
+    <circle cx="-16" cy="-8" r="7" fill="#ff9ca3" opacity="0.75"/>
+  </g>
+  <!-- Bright Yellow Banana on picnic blanket -->
+  <g transform="translate(420, 328) rotate(-14)">
+    <path d="M -42 8 Q 0 38 44 -4 Q 6 6 -42 8 Z" fill="#ffd93d" stroke="#b57d12" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M -44 6 Q 2 44 46 -6 Q 10 24 -44 6 Z" fill="#f7c11e"/>
+    <circle cx="46" cy="-6" r="5" fill="#6b4220"/>
+    <circle cx="-43" cy="7" r="4" fill="#6b4220"/>
+  </g>
+</svg>

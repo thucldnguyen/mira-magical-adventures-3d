@@ -1,6 +1,7 @@
 extends Node
 
 signal caption_changed(text: String, speaker: String)
+signal speaking_changed(is_speaking: bool, line_id: String)
 
 var _music_player: AudioStreamPlayer
 var _ambience_player: AudioStreamPlayer
@@ -10,6 +11,8 @@ var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_index: int = 0
 
 var current_line := ""
+var last_requested_line := ""
+var total_dialogue_requests: int = 0
 var _dialogue_queue: Array[Dictionary] = []
 var _is_speaking: bool = false
 var _caption_timer: float = 0.0
@@ -18,28 +21,62 @@ var _music_duck_target: float = 1.0
 var _music_duck_current: float = 1.0
 
 const VOICE_MANIFEST := {
-	"picnic_count": {"file":"res://assets/audio/vi/great.mp3", "speaker":"Cún", "text":"Con đếm giỏi quá!"},
-	"picnic_thanks": {"file":"res://assets/audio/vi/rabbit.thanks.mp3", "speaker":"Thỏ Con", "text":"Cảm ơn Mira!"},
-	"guide_white": {"file":"", "speaker":"Mira", "text":"Mình theo bạn bướm đến rừng nấm nhé!"},
-	"guide_gray": {"file":"", "speaker":"Mira", "text":"Mình theo bạn bướm đến đồi hoa hướng dương nhé!"},
-	"guide_golden": {"file":"", "speaker":"Mira", "text":"Mình theo bạn bướm qua cầu tìm Thỏ Vàng nhé!"},
-	"intro_mother": {"file": "res://assets/audio/vi/mission.mp3", "speaker": "Mẹ Thỏ", "text": "Mira ơi, ba bạn thỏ con đi lạc mất rồi! Con giúp cô tìm các bạn nhé!"},
+	# --- Auditioned, verified Labrador & character clips ---
+	"picnic_count": {"file": "res://assets/audio/vi/great.mp3", "speaker": "Chú Labrador", "text": "Con đếm giỏi quá!"},
+	"picnic_thanks": {"file": "res://assets/audio/vi/rabbit.thanks.mp3", "speaker": "Thỏ Con", "text": "Cảm ơn Mira!"},
+	"count.carrot.1": {"file": "res://assets/audio/vi/carrot1.mp3", "speaker": "Chú Labrador", "text": "Một củ cà rốt!"},
+	"count.carrot.2": {"file": "res://assets/audio/vi/carrot2.mp3", "speaker": "Chú Labrador", "text": "Hai củ cà rốt!"},
+	"guide_white": {"file": "", "speaker": "Mira", "text": "Mình theo bạn bướm đến rừng nấm nhé!"},
+	"guide_gray": {"file": "", "speaker": "Mira", "text": "Mình theo bạn bướm đến đồi hoa hướng dương nhé!"},
+	"guide_golden": {"file": "", "speaker": "Mira", "text": "Mình theo bạn bướm qua cầu tìm Thỏ Vàng nhé!"},
+	"intro_mother": {"file": "res://assets/audio/vi/mission.mp3", "speaker": "Chú Labrador", "text": "Mira ơi! Mẹ Thỏ đang tìm ba bạn thỏ con bị lạc trong rừng. Mira giúp chú tìm các bạn thỏ nhé!"},
 	"intro_mira": {"file": "res://assets/audio/vi/mira.yes.mp3", "speaker": "Mira", "text": "Dạ! Để con đi tìm các bạn!"},
 	"discovery_white": {"file": "res://assets/audio/vi/rabbit.call0.mp3", "speaker": "Thỏ Trắng", "text": "Chào Mira! Mình là Thỏ Trắng! Bạn tới giúp mình với!"},
 	"discovery_golden": {"file": "res://assets/audio/vi/rabbit.call1.mp3", "speaker": "Thỏ Vàng", "text": "Chào Mira! Mình là Thỏ Vàng! Bạn tới giúp mình với!"},
 	"discovery_gray": {"file": "res://assets/audio/vi/rabbit.call2.mp3", "speaker": "Thỏ Xám", "text": "Chào Mira! Mình là Thỏ Xám! Bạn tới giúp mình với!"},
 	"takeoff": {"file": "", "speaker": "Mira", "text": "Bay lên nào!"},
-	"hammer": {"file": "res://assets/audio/vi/hammer.mp3", "speaker": "Mira", "text": "Búa sấm sét!"},
-	"tree_detour": {"file": "", "speaker": "Bố", "text": "Mira ơi, mình đi vòng qua cái cây nhé!"},
+	"hammer": {"file": "res://assets/audio/vi/hammer.mp3", "speaker": "Chú Labrador", "text": "Mira ơi, con dùng chiếc búa phép thuật giúp chú nhé!"},
+	"tree_detour": {"file": "", "speaker": "Chú Labrador", "text": "Mira ơi, mình đi vòng qua cái cây nhé!"},
 	"rabbit_thanks": {"file": "res://assets/audio/vi/rabbit.lead.mp3", "speaker": "Thỏ Con", "text": "Cảm ơn Mira nhé! Mình cùng về nhà thôi!"},
 	"mira_home": {"file": "res://assets/audio/vi/mira.home.mp3", "speaker": "Mira", "text": "Mình đưa bạn về với mẹ nhé!"},
-	"home_1": {"file": "res://assets/audio/vi/home1.mp3", "speaker": "Bố", "text": "Một bạn thỏ đã về nhà rồi!"},
-	"home_2": {"file": "res://assets/audio/vi/home2.mp3", "speaker": "Bố", "text": "Hai bạn thỏ đã về nhà rồi!"},
-	"home_3": {"file": "res://assets/audio/vi/home3.mp3", "speaker": "Bố", "text": "Đủ ba bạn thỏ rồi! Hoan hô Mira!"},
+	"home_1": {"file": "res://assets/audio/vi/home1.mp3", "speaker": "Chú Labrador", "text": "Mira đã tìm được một bạn thỏ rồi!"},
+	"home_2": {"file": "res://assets/audio/vi/home2.mp3", "speaker": "Chú Labrador", "text": "Mira đã tìm được hai bạn thỏ rồi!"},
+	"home_3": {"file": "res://assets/audio/vi/home3.mp3", "speaker": "Chú Labrador", "text": "Mira đã tìm được cả ba bạn thỏ rồi! Giỏi quá!"},
 	"mother_one": {"file": "res://assets/audio/vi/mother_rabbit.one.mp3", "speaker": "Mẹ Thỏ", "text": "Con yêu! Con về rồi! Cảm ơn Mira nhé!"},
 	"mother_two": {"file": "res://assets/audio/vi/mother_rabbit.two.mp3", "speaker": "Mẹ Thỏ", "text": "Hai con yêu của mẹ! Cảm ơn Mira đã đưa các con về nhà!"},
-	"mother_all": {"file": "res://assets/audio/vi/mother_rabbit.all.mp3", "speaker": "Mẹ Thỏ", "text": "Đủ cả ba con rồi! Mira thật dũng cảm và tốt bụng!"},
-	"kind": {"file": "res://assets/audio/vi/kind.mp3", "speaker": "Bố", "text": "Mira thật dũng cảm và tốt bụng!"},
+	"mother_all": {"file": "res://assets/audio/vi/mother_rabbit.all.mp3", "speaker": "Mẹ Thỏ", "text": "Đủ cả ba con rồi! Cảm ơn Mira! Con giỏi quá!"},
+	"kind": {"file": "res://assets/audio/vi/kind.mp3", "speaker": "Chú Labrador", "text": "Con thật tốt bụng!"},
+
+	# --- Planned Playground Labrador cues (auto-load MP3 once Astra generates after Thuc approval) ---
+	"home.hello": {"file": "res://assets/audio/vi/home.hello.mp3", "speaker": "Chú Labrador", "text": "Mira ơi, con thích chơi trò nào?"},
+	"home.help": {"file": "res://assets/audio/vi/home.help.mp3", "speaker": "Chú Labrador", "text": "Khi nào cần giúp, con chạm vào hình chú nhé!"},
+	"home.exit": {"file": "res://assets/audio/vi/home.exit.mp3", "speaker": "Chú Labrador", "text": "Con chạm vào hình ngôi nhà để chọn trò khác nhé!"},
+	"picnic.open": {"file": "res://assets/audio/vi/picnic.open.mp3", "speaker": "Chú Labrador", "text": "Ồ, đồ ăn nằm rải rác trên thảm rồi! Mình làm gì bây giờ nhỉ?"},
+	"picnic.pick": {"file": "res://assets/audio/vi/picnic.pick.mp3", "speaker": "Chú Labrador", "text": "Con đi đến gần một món ăn để nhặt lên nhé!"},
+	"picnic.carry": {"file": "res://assets/audio/vi/picnic.carry.mp3", "speaker": "Chú Labrador", "text": "Bạn nào thích món này nhỉ? Con mang đến cho bạn ấy nhé!"},
+	"picnic.return": {"file": "res://assets/audio/vi/picnic.return.mp3", "speaker": "Chú Labrador", "text": "Con đến gần giỏ để đặt món ăn xuống nhé!"},
+	"picnic.rabbit": {"file": "res://assets/audio/vi/picnic.rabbit.mp3", "speaker": "Chú Labrador", "text": "Mình mang cho bạn Thỏ hai củ cà rốt nhé!"},
+	"picnic.monkey": {"file": "res://assets/audio/vi/picnic.monkey.mp3", "speaker": "Chú Labrador", "text": "Mình mang cho bạn Khỉ ba quả chuối nhé!"},
+	"count.banana.1": {"file": "res://assets/audio/vi/count.banana.1.mp3", "speaker": "Chú Labrador", "text": "Một quả chuối!"},
+	"count.banana.2": {"file": "res://assets/audio/vi/count.banana.2.mp3", "speaker": "Chú Labrador", "text": "Hai quả chuối!"},
+	"count.banana.3": {"file": "res://assets/audio/vi/count.banana.3.mp3", "speaker": "Chú Labrador", "text": "Ba quả chuối!"},
+	"garden.seed": {"file": "res://assets/audio/vi/garden.seed.mp3", "speaker": "Chú Labrador", "text": "Con mang hạt giống đến chỗ đất mềm nhé!"},
+	"garden.water": {"file": "res://assets/audio/vi/garden.water.mp3", "speaker": "Chú Labrador", "text": "Con mang bình tưới đến gần cây nhé!"},
+	"garden.harvest": {"file": "res://assets/audio/vi/garden.harvest.mp3", "speaker": "Chú Labrador", "text": "Con đến gần củ cà rốt để nhổ lên nhé!"},
+	"toys.watch": {"file": "res://assets/audio/vi/toys.watch.mp3", "speaker": "Chú Labrador", "text": "Con nhìn xem bạn Gấu Bông trốn ở đâu nhé!"},
+	"toys.find": {"file": "res://assets/audio/vi/toys.find.mp3", "speaker": "Chú Labrador", "text": "Con đến gần một chiếc giỏ để mở nắp nhé!"},
+	"train.color": {"file": "res://assets/audio/vi/train.color.mp3", "speaker": "Chú Labrador", "text": "Con đưa bạn đến toa tàu cùng màu với chiếc mũ nhé!"},
+	"train.shape": {"file": "res://assets/audio/vi/train.shape.mp3", "speaker": "Chú Labrador", "text": "Con tìm cửa toa tàu có hình giống chiếc va li nhé!"},
+	"train.size": {"file": "res://assets/audio/vi/train.size.mp3", "speaker": "Chú Labrador", "text": "Bạn nhỏ vào cửa nhỏ. Bạn lớn vào cửa lớn."},
+	"treehouse.fit": {"file": "res://assets/audio/vi/treehouse.fit.mp3", "speaker": "Chú Labrador", "text": "Con mang miếng gỗ đến chỗ có hình giống nó nhé!"},
+	"dir.mac.up": {"file": "res://assets/audio/vi/dir.mac.up.mp3", "speaker": "Chú Labrador", "text": "Con nhấn phím mũi tên lên nhé!"},
+	"dir.mac.down": {"file": "res://assets/audio/vi/dir.mac.down.mp3", "speaker": "Chú Labrador", "text": "Con nhấn phím mũi tên xuống nhé!"},
+	"dir.mac.left": {"file": "res://assets/audio/vi/dir.mac.left.mp3", "speaker": "Chú Labrador", "text": "Con nhấn phím mũi tên sang trái nhé!"},
+	"dir.mac.right": {"file": "res://assets/audio/vi/dir.mac.right.mp3", "speaker": "Chú Labrador", "text": "Con nhấn phím mũi tên sang phải nhé!"},
+	"dir.touch.up": {"file": "res://assets/audio/vi/dir.touch.up.mp3", "speaker": "Chú Labrador", "text": "Con chạm vào mũi tên lên nhé!"},
+	"dir.touch.down": {"file": "res://assets/audio/vi/dir.touch.down.mp3", "speaker": "Chú Labrador", "text": "Con chạm vào mũi tên xuống nhé!"},
+	"dir.touch.left": {"file": "res://assets/audio/vi/dir.touch.left.mp3", "speaker": "Chú Labrador", "text": "Con chạm vào mũi tên sang trái nhé!"},
+	"dir.touch.right": {"file": "res://assets/audio/vi/dir.touch.right.mp3", "speaker": "Chú Labrador", "text": "Con chạm vào mũi tên sang phải nhé!"},
 }
 
 var _stream_cache: Dictionary = {}
@@ -165,6 +202,27 @@ func _process(delta: float) -> void:
 	for k in to_erase:
 		_hint_cooldowns.erase(k)
 
+func is_speaking() -> bool:
+	return _is_speaking
+
+func has_voice_clip(line_id: String) -> bool:
+	if not VOICE_MANIFEST.has(line_id):
+		return false
+	var f := str(VOICE_MANIFEST[line_id].get("file", ""))
+	return not f.is_empty() and ResourceLoader.exists(f)
+
+func play_labrador_cue(line_id: String, interrupt_current: bool = false) -> bool:
+	if not VOICE_MANIFEST.has(line_id):
+		return false
+	if _is_speaking and not interrupt_current:
+		return false # Ignore accidental double-taps while Labrador is speaking!
+	if interrupt_current:
+		clear_dialogue_queue()
+	last_requested_line = line_id
+	total_dialogue_requests += 1
+	queue_dialogue(line_id, 5, 0.0)
+	return true
+
 func queue_dialogue(line_id: String, priority: int = 1, cooldown_sec: float = 0.0) -> void:
 	if current_line == line_id or not VOICE_MANIFEST.has(line_id):
 		return
@@ -176,6 +234,8 @@ func queue_dialogue(line_id: String, priority: int = 1, cooldown_sec: float = 0.
 	for item in _dialogue_queue:
 		if item["id"] == line_id:
 			return
+	last_requested_line = line_id
+	total_dialogue_requests += 1
 	var entry: Dictionary = VOICE_MANIFEST[line_id].duplicate()
 	entry["id"] = line_id
 	entry["priority"] = priority
@@ -189,19 +249,22 @@ func _play_next_dialogue() -> void:
 	if _dialogue_queue.is_empty():
 		_is_speaking = false
 		caption_changed.emit("", "")
+		speaking_changed.emit(false, "")
 		return
 	var next_item: Dictionary = _dialogue_queue.pop_front()
 	current_line = next_item["id"]
 	_is_speaking = true
 	caption_changed.emit(str(next_item["text"]), str(next_item["speaker"]))
+	speaking_changed.emit(true, current_line)
 	var stream := _load_stream(str(next_item["file"]))
 	if stream:
 		_voice_player.stream = stream
 		_voice_player.play()
 	else:
-		# Graceful caption-only fallback with warm chime
-		play_sfx("flower_bloom", 0.35, 1.1)
-		_caption_timer = clampf(1.4 + float(str(next_item["text"]).length()) * 0.04, 1.8, 3.6)
+		# Awaiting ElevenLabs recording from Astra: NEVER substitute a different voice.
+		# Emit a gentle non-blocking chime so tap feedback is felt without holding gameplay hostage.
+		play_sfx("flower_bloom", 0.30, 1.12)
+		_caption_timer = clampf(1.2 + float(str(next_item["text"]).length()) * 0.025, 1.4, 2.4)
 
 func _on_voice_finished() -> void:
 	_is_speaking = false
@@ -213,6 +276,7 @@ func cancel_line(id: String) -> void:
 			_dialogue_queue.erase(item)
 	if current_line == id:
 		_voice_player.stop()
+		_caption_timer = 0.0
 		_play_next_dialogue()
 
 func clear_dialogue_queue() -> void:
@@ -222,6 +286,7 @@ func clear_dialogue_queue() -> void:
 	_voice_player.stop()
 	_is_speaking = false
 	caption_changed.emit("", "")
+	speaking_changed.emit(false, "")
 
 func play_sfx(sfx_name: String, volume_scale: float = 1.0, pitch: float = 1.0) -> void:
 	var candidates := [

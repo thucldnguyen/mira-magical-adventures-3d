@@ -59,11 +59,18 @@ func _ready() -> void:
 	if not defer_intro_dialogue:
 		begin_adventure()
 
+func _exit_tree() -> void:
+	if GameState.game_reset_requested.is_connected(_on_reset_or_replay):
+		GameState.game_reset_requested.disconnect(_on_reset_or_replay)
+	if GameState.replay_requested.is_connected(_on_reset_or_replay):
+		GameState.replay_requested.disconnect(_on_reset_or_replay)
+
 func prewarm_effects() -> void:
 	if is_instance_valid(vfx) and vfx.has_method("prewarm"):
 		vfx.prewarm()
 
 func begin_adventure() -> void:
+	GameState.active_activity = "rescue"
 	if is_instance_valid(camera):
 		camera.current = true
 	if is_instance_valid(hud):

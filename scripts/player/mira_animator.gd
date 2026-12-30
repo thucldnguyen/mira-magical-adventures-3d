@@ -8,6 +8,7 @@ var hammer_attachment: BoneAttachment3D
 var hammer_node: Node3D
 var hammer_emit_point: Marker3D
 var hammer_crystal_mat: StandardMaterial3D
+var carry_anchor: Marker3D
 var cape_attachment: BoneAttachment3D
 var cape_mat: ShaderMaterial
 var _cape_flow_cur: float = 0.15
@@ -57,6 +58,18 @@ func _load_mira_model() -> void:
 		hammer_emit_point.name = "HammerEmitPoint"
 		hammer_emit_point.position = Vector3(-0.45, 1.05, 0.35)
 		add_child(hammer_emit_point)
+	carry_anchor = Marker3D.new()
+	carry_anchor.name = "CarryAnchor"
+	# Clearly visible in front of Mira's hands/chest and well below her face!
+	carry_anchor.position = Vector3(0.0, 0.62, 0.64)
+	add_child(carry_anchor)
+
+func set_hammer_visible(is_vis: bool) -> void:
+	if is_instance_valid(hammer_node):
+		hammer_node.visible = is_vis
+
+func get_carry_anchor() -> Marker3D:
+	return carry_anchor
 
 func _find_node_by_type(node: Node, t: Variant) -> Node:
 	if is_instance_of(node, t):

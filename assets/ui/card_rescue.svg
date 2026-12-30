@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#69c8ff"/>
+      <stop offset="100%" stop-color="#d5f3ff"/>
+    </linearGradient>
+    <linearGradient id="hill1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#86d964"/>
+      <stop offset="100%" stop-color="#4ea83b"/>
+    </linearGradient>
+    <linearGradient id="hill2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#69c451"/>
+      <stop offset="100%" stop-color="#3c8f32"/>
+    </linearGradient>
+  </defs>
+  <!-- Sky -->
+  <rect width="640" height="400" rx="28" fill="url(#sky)"/>
+  <!-- Rainbow arc -->
+  <path d="M 60 320 A 260 220 0 0 1 580 320" fill="none" stroke="#ff6b6b" stroke-width="18" opacity="0.85"/>
+  <path d="M 78 320 A 242 204 0 0 1 562 320" fill="none" stroke="#ffd166" stroke-width="18" opacity="0.88"/>
+  <path d="M 96 320 A 224 188 0 0 1 544 320" fill="none" stroke="#6ee7b7" stroke-width="18" opacity="0.85"/>
+  <path d="M 114 320 A 206 172 0 0 1 526 320" fill="none" stroke="#60a5fa" stroke-width="18" opacity="0.85"/>
+  <!-- Soft clouds -->
+  <g fill="#ffffff" opacity="0.92">
+    <circle cx="110" cy="84" r="28"/><circle cx="142" cy="78" r="34"/><circle cx="174" cy="88" r="24"/>
+    <circle cx="496" cy="74" r="24"/><circle cx="526" cy="68" r="30"/><circle cx="554" cy="78" r="22"/>
+  </g>
+  <!-- Hills -->
+  <ellipse cx="190" cy="365" rx="270" ry="118" fill="url(#hill1)"/>
+  <ellipse cx="475" cy="375" rx="260" ry="110" fill="url(#hill2)"/>
+  <!-- Cozy Red-Roof Cottage in background -->
+  <g transform="translate(468, 224)">
+    <rect x="0" y="34" width="84" height="62" rx="8" fill="#fff3d6" stroke="#8a5a3c" stroke-width="4"/>
+    <polygon points="-12,38 42,-12 96,38" fill="#e6483e" stroke="#99241f" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="30" y="56" width="24" height="40" rx="10" fill="#a8643a"/>
+    <circle cx="16" cy="54" r="9" fill="#9ce0ff" stroke="#8a5a3c" stroke-width="3"/>
+  </g>
+  <!-- Golden sparkles trail behind Mira -->
+  <g fill="#ffe047">
+    <polygon points="105,196 111,210 125,212 114,221 117,235 105,227 93,235 96,221 85,212 99,210"/>
+    <circle cx="145" cy="182" r="7"/>
+    <circle cx="78" cy="242" r="5"/>
+  </g>
+  <!-- Mira flying happily in red superhero cape & blue suit -->
+  <g transform="translate(220, 148) rotate(-14)">
+    <!-- Flowing red cape -->
+    <path d="M -18 22 C -86 18, -118 52, -134 94 C -84 86, -42 74, -8 56 Z" fill="#ee3838" stroke="#9e1b1b" stroke-width="4" stroke-linejoin="round"/>
+    <!-- Body -->
+    <ellipse cx="14" cy="48" rx="34" ry="26" fill="#2c7be5" stroke="#184996" stroke-width="4"/>
+    <!-- Yellow superhero star on chest -->
+    <polygon points="22,34 26,44 37,45 29,52 31,62 22,57 13,62 15,52 7,45 18,44" fill="#ffd93d"/>
+    <!-- Outstretched flying arm -->
+    <path d="M 38 38 L 84 18" stroke="#ffd4b2" stroke-width="18" stroke-linecap="round"/>
+    <circle cx="88" cy="16" r="10" fill="#ffd4b2"/>
+    <!-- Legs -->
+    <path d="M -10 62 L -46 86" stroke="#2c7be5" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="-50" cy="88" r="11" fill="#ee3838"/>
+    <!-- Head + dark pigtails/bob -->
+    <circle cx="30" cy="-6" r="40" fill="#3a2521"/>
+    <circle cx="-8" cy="-16" r="20" fill="#3a2521"/>
+    <circle cx="36" cy="-4" r="34" fill="#ffd9bc" stroke="#a66848" stroke-width="3"/>
+    <!-- Bangs -->
+    <path d="M 4 -14 Q 34 -42 66 -12 Q 50 -24 36 -18 Q 22 -24 4 -14 Z" fill="#3a2521"/>
+    <!-- Big smiling eyes & rosy cheeks -->
+    <circle cx="28" cy="-4" r="5.5" fill="#261815"/>
+    <circle cx="50" cy="-4" r="5.5" fill="#261815"/>
+    <circle cx="26" cy="-6" r="2" fill="#ffffff"/>
+    <circle cx="48" cy="-6" r="2" fill="#ffffff"/>
+    <ellipse cx="18" cy="7" rx="7" ry="4.5" fill="#ff8fa3" opacity="0.7"/>
+    <ellipse cx="58" cy="7" rx="7" ry="4.5" fill="#ff8fa3" opacity="0.7"/>
+    <path d="M 31 9 Q 39 19 48 9" fill="none" stroke="#8a302d" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+  <!-- Cute White Rabbit hopping beside Mira -->
+  <g transform="translate(382, 266)">
+    <!-- Long upright ears -->
+    <ellipse cx="-18" cy="-76" rx="14" ry="42" transform="rotate(-10 -18 -76)" fill="#ffffff" stroke="#7c8798" stroke-width="4"/>
+    <ellipse cx="-18" cy="-74" rx="7" ry="26" transform="rotate(-10 -18 -74)" fill="#ffb3c6"/>
+    <ellipse cx="18" cy="-76" rx="14" ry="42" transform="rotate(10 18 -76)" fill="#ffffff" stroke="#7c8798" stroke-width="4"/>
+    <ellipse cx="18" cy="-74" rx="7" ry="26" transform="rotate(10 18 -74)" fill="#ffb3c6"/>
+    <!-- Round body with cozy overalls -->
+    <ellipse cx="0" cy="40" rx="40" ry="44" fill="#ffffff" stroke="#7c8798" stroke-width="4"/>
+    <path d="M -34 32 Q 0 22 34 32 L 30 76 Q 0 86 -30 76 Z" fill="#ff7aa2" stroke="#b53b63" stroke-width="3.5"/>
+    <!-- Head -->
+    <circle cx="0" cy="-14" r="38" fill="#ffffff" stroke="#7c8798" stroke-width="4"/>
+    <circle cx="-13" cy="-18" r="5" fill="#231f20"/>
+    <circle cx="13" cy="-18" r="5" fill="#231f20"/>
+    <circle cx="-14.5" cy="-20" r="1.8" fill="#ffffff"/>
+    <circle cx="11.5" cy="-20" r="1.8" fill="#ffffff"/>
+    <ellipse cx="0" cy="-8" rx="6" ry="4" fill="#ff8fa3"/>
+    <path d="M -8 0 Q 0 8 8 0" fill="none" stroke="#6b4450" stroke-width="3" stroke-linecap="round"/>
+    <!-- Feet -->
+    <ellipse cx="-20" cy="84" rx="18" ry="11" fill="#ffffff" stroke="#7c8798" stroke-width="3.5"/>
+    <ellipse cx="20" cy="84" rx="18" ry="11" fill="#ffffff" stroke="#7c8798" stroke-width="3.5"/>
+  </g>
+</svg>

@@ -22,6 +22,8 @@ signal rabbit_state_changed(rabbit_id: String, new_state: int)
 signal creature_cleared_changed(creature_id: String, cleared: bool)
 signal home_count_changed(count: int, rabbit_id: String)
 signal reunion_triggered()
+signal home_requested()
+signal picnic_state_changed()
 signal settings_changed()
 signal game_reset_requested()
 signal replay_requested()
@@ -42,14 +44,25 @@ var arrived_order: Array[String] = []
 var reunion_completed: bool = false
 var has_started_move: bool = false
 
-# Parent-configurable settings
+# Independent activity progress (preserved across Home switches; separate from Rescue)
+var active_activity: String = "home"
+var has_booted_once: bool = false
+var home_welcomed: bool = false
+var picnic_state: Dictionary = {
+	"fed_friends": {},
+	"delivered_counts": {},
+	"mode": "blanket",
+	"welcomed": false,
+}
+
+# Parent-configurable settings (child playtest defaults to zero words/numerals!)
 var music_volume: float = 0.72
 var voice_volume: float = 0.95
 var sfx_volume: float = 0.88
 var ambience_volume: float = 0.50
 var reduced_motion: bool = false
 var assist_strength: float = 1.0 # 0.5 = gentle, 1.0 = standard, 1.5 = extra helpful
-var captions_enabled: bool = true
+var captions_enabled: bool = false
 
 # Runtime tracking for tests & telemetry
 var total_lightning_casts: int = 0
@@ -124,6 +137,57 @@ func get_following_rabbits() -> Array[String]:
 func register_reaction(reaction_name: String) -> void:
 	reactions_triggered[reaction_name] = int(reactions_triggered.get(reaction_name, 0)) + 1
 
+func is_picnic_friend_fed(friend_id: String) -> bool:
+	var fed: Dictionary = picnic_state.get("fed_friends", {})
+	return bool(fed.get(friend_id, false))
+
+func get_picnic_delivery_count(friend_id: String) -> int:
+	var counts: Dictionary = picnic_state.get("delivered_counts", {})
+	return int(counts.get(friend_id, 0))
+
+func record_picnic_delivery(friend_id: String, target_count: int = 1) -> int:
+	var counts: Dictionary = picnic_state.get("delivered_counts", {})
+	var fed: Dictionary = picnic_state.get("fed_friends", {})
+	var current: int = int(counts.get(friend_id, 0))
+	if current >= target_count:
+		return 0 # Already full — never count extra or duplicate offers!
+	current += 1
+	counts[friend_id] = current
+	picnic_state["delivered_counts"] = counts
+	if current >= target_count:
+		fed[friend_id] = true
+		picnic_state["fed_friends"] = fed
+	picnic_state_changed.emit()
+	SaveManager.save_game()
+	return current
+
+func reset_picnic_progress() -> void:
+	# Replay resets ONLY Animal Picnic, never Rabbit Rescue or other activities!
+	picnic_state = {
+		"fed_friends": {},
+		"delivered_counts": {},
+		"mode": str(picnic_state.get("mode", "blanket")),
+		"welcomed": bool(picnic_state.get("welcomed", false)),
+	}
+	picnic_state_changed.emit()
+	SaveManager.save_game()
+
+func release_all_gameplay_inputs() -> void:
+	for act in ["move_up", "move_down", "move_left", "move_right", "toggle_flight", "fire_lightning"]:
+		if InputMap.has_action(act) and Input.is_action_pressed(act):
+			Input.action_release(act)
+
+func return_to_home(tree: SceneTree) -> void:
+	# Universal always-reachable Home cleanup: cancel speech, hum, held inputs, pause, timers.
+	release_all_gameplay_inputs()
+	AudioManager.set_flight_hum(false)
+	AudioManager.clear_dialogue_queue()
+	active_activity = "home"
+	home_requested.emit()
+	if tree:
+		tree.paused = false
+		tree.change_scene_to_file("res://scenes/StartScreen.tscn")
+
 func apply_settings(new_settings: Dictionary) -> void:
 	music_volume = clampf(float(new_settings.get("music_volume", music_volume)), 0.0, 1.0)
 	voice_volume = clampf(float(new_settings.get("voice_volume", voice_volume)), 0.0, 1.0)
@@ -143,6 +207,12 @@ func export_state_dict() -> Dictionary:
 		"creatures_cleared": creatures_cleared.duplicate(),
 		"arrived_order": arrived_order.duplicate(),
 		"reunion_completed": reunion_completed,
+		"picnic_state": {
+			"fed_friends": (picnic_state.get("fed_friends", {}) as Dictionary).duplicate(),
+			"delivered_counts": (picnic_state.get("delivered_counts", {}) as Dictionary).duplicate(),
+			"mode": str(picnic_state.get("mode", "blanket")),
+			"welcomed": bool(picnic_state.get("welcomed", false)),
+		},
 		"settings": {
 			"music_volume": music_volume,
 			"voice_volume": voice_volume,
@@ -165,7 +235,24 @@ func import_state_dict(data: Dictionary) -> bool:
 		ambience_volume = clampf(float(s.get("ambience_volume", 0.45)), 0.0, 1.0)
 		reduced_motion = bool(s.get("reduced_motion", false))
 		assist_strength = clampf(float(s.get("assist_strength", 1.0)), 0.5, 1.5)
-		captions_enabled = bool(s.get("captions_enabled", true))
+		captions_enabled = bool(s.get("captions_enabled", false))
+
+	if data.has("picnic_state") and typeof(data["picnic_state"]) == TYPE_DICTIONARY:
+		var ps: Dictionary = data["picnic_state"]
+		var fed_in: Dictionary = ps.get("fed_friends", {}) if typeof(ps.get("fed_friends")) == TYPE_DICTIONARY else {}
+		var cnt_in: Dictionary = ps.get("delivered_counts", {}) if typeof(ps.get("delivered_counts")) == TYPE_DICTIONARY else {}
+		var clean_fed: Dictionary = {}
+		var clean_cnt: Dictionary = {}
+		for k in fed_in.keys():
+			clean_fed[str(k)] = bool(fed_in[k])
+		for k in cnt_in.keys():
+			clean_cnt[str(k)] = maxi(0, int(cnt_in[k]))
+		picnic_state = {
+			"fed_friends": clean_fed,
+			"delivered_counts": clean_cnt,
+			"mode": str(ps.get("mode", "blanket")),
+			"welcomed": bool(ps.get("welcomed", false)),
+		}
 
 	if data.has("creatures_cleared") and typeof(data["creatures_cleared"]) == TYPE_DICTIONARY:
 		for cid in CREATURE_IDS:

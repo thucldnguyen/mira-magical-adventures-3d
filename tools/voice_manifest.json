@@ -1,20 +1,384 @@
 {
   "locale": "vi-VN",
-  "notes": "32 authorized Vietnamese clips are bundled in assets/audio/vi/. These 2 optional new lines currently fall back cleanly to Vietnamese captions + chimes offline.",
-  "missing_lines": [
+  "owner_for_generation": "Astra (Codex/GPT) after Thuc approves script and ElevenLabs spend",
+  "voice_reference": {
+    "speaker": "Labrador (Police Chief)",
+    "portrait": "assets/ui/chief.png",
+    "auditioned_reference_clips": [
+      "assets/audio/vi/great.mp3",
+      "assets/audio/vi/kind.mp3",
+      "assets/audio/vi/mission.mp3",
+      "assets/audio/vi/home1.mp3",
+      "assets/audio/vi/carrot1.mp3",
+      "assets/audio/vi/carrot2.mp3"
+    ],
+    "audit_notes": "Auditioned directly against sibling 2D project ../mira-magical-adventures/public/audio/vi/. great.mp3 ('Con đếm giỏi quá!'), kind.mp3 ('Con thật tốt bụng!'), carrot1.mp3 ('Một củ cà rốt!'), and carrot2.mp3 ('Hai củ cà rốt!') all use the identical warm male Labrador voice. Excluded old Up.mp3/Down.mp3 (say 'tiến về phía trước'/'lùi lại'), excluded one/two/three (refer to rescued rabbits), and confirmed picnic.*.mp3 files are absent in sibling public/audio/vi/."
+  },
+  "reused_verified_clips": [
     {
-      "id": "takeoff",
-      "speaker": "Mira",
-      "cast_voice": "Lam",
-      "text": "Bay lên nào!",
-      "target_file": "assets/audio/vi/mira.takeoff.mp3"
+      "id": "count.carrot.1",
+      "exact_vi": "Một củ cà rốt!",
+      "speaker": "Labrador",
+      "event": "First carrot accepted in picnic counting mode",
+      "cancellation_rule": "Cancel immediately on Home exit, activity switch, or replay; queue in count order during counting",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/carrot1.mp3",
+      "reuse_status": "reused_verified",
+      "source_audit": "Copied from ../mira-magical-adventures/public/audio/vi/carrot1.mp3; auditioned and verified exact Vietnamese text and Labrador voice."
     },
     {
-      "id": "tree_detour",
-      "speaker": "Bố",
-      "cast_voice": "Tran Nguyen",
-      "text": "Mira ơi, mình đi vòng qua cái cây nhé!",
-      "target_file": "assets/audio/vi/bo.tree_detour.mp3"
+      "id": "count.carrot.2",
+      "exact_vi": "Hai củ cà rốt!",
+      "speaker": "Labrador",
+      "event": "Second carrot accepted in picnic counting mode",
+      "cancellation_rule": "Cancel immediately on Home exit, activity switch, or replay; queue in count order during counting",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/carrot2.mp3",
+      "reuse_status": "reused_verified",
+      "source_audit": "Copied from ../mira-magical-adventures/public/audio/vi/carrot2.mp3; auditioned and verified exact Vietnamese text and Labrador voice."
+    },
+    {
+      "id": "praise.great",
+      "exact_vi": "Con đếm giỏi quá!",
+      "speaker": "Labrador",
+      "event": "Counting celebration praise",
+      "cancellation_rule": "Cancel immediately on Home exit, activity switch, or replay",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/great.mp3",
+      "reuse_status": "reused_verified",
+      "source_audit": "Bundled in assets/audio/vi/great.mp3; auditioned and verified Labrador voice (previously mislabeled 'Cún')."
+    },
+    {
+      "id": "praise.kind",
+      "exact_vi": "Con thật tốt bụng!",
+      "speaker": "Labrador",
+      "event": "Warm celebration praise",
+      "cancellation_rule": "Cancel immediately on Home exit, activity switch, or replay",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/kind.mp3",
+      "reuse_status": "reused_verified",
+      "source_audit": "Bundled in assets/audio/vi/kind.mp3; auditioned and verified Labrador voice (previously mislabeled 'Bố' with mismatched caption)."
+    }
+  ],
+  "missing_lines": [
+    {
+      "id": "home.hello",
+      "exact_vi": "Mira ơi, con thích chơi trò nào?",
+      "speaker": "Labrador",
+      "event": "First visit to the shared Activity Menu (one-time welcome; also available on Labrador tap)",
+      "cancellation_rule": "Stop immediately when Mira selects an activity or starts navigating away",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/home.hello.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "No matching file in 3D or sibling 2D audio folders; awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "home.help",
+      "exact_vi": "Khi nào cần giúp, con chạm vào hình chú nhé!",
+      "speaker": "Labrador",
+      "event": "One-time introduction to Labrador's portrait button",
+      "cancellation_rule": "Stop immediately on activity launch or Home navigation",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/home.help.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "No matching recording; awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "home.exit",
+      "exact_vi": "Con chạm vào hình ngôi nhà để chọn trò khác nhé!",
+      "speaker": "Labrador",
+      "event": "Labrador tap when activity is complete or Mira asks how to change games",
+      "cancellation_rule": "Stop immediately on Home exit, replay, or new movement",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/home.exit.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "No matching recording; awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "picnic.open",
+      "exact_vi": "Ồ, đồ ăn nằm rải rác trên thảm rồi! Mình làm gì bây giờ nhỉ?",
+      "speaker": "Labrador",
+      "event": "First visit to Animal Picnic (one-time welcome; stop if Mira starts moving/picking up)",
+      "cancellation_rule": "Stop immediately on first player action, pickup, Home exit, or replay",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/picnic.open.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "Sibling picnic.*.mp3 files absent and wording differs; awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "picnic.pick",
+      "exact_vi": "Con đi đến gần một món ăn để nhặt lên nhé!",
+      "speaker": "Labrador",
+      "event": "Deliberate Labrador help tap in picnic when Mira's hands are empty",
+      "cancellation_rule": "Stop immediately on pickup, Home exit, or replay; never auto-trigger on idle",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/picnic.pick.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "No matching recording; awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "picnic.carry",
+      "exact_vi": "Bạn nào thích món này nhỉ? Con mang đến cho bạn ấy nhé!",
+      "speaker": "Labrador",
+      "event": "Deliberate Labrador help tap in picnic while Mira is carrying food",
+      "cancellation_rule": "Stop immediately on delivery, put-down, Home exit, or replay; never auto-trigger on wrong offer",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/picnic.carry.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "No matching recording; awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "picnic.return",
+      "exact_vi": "Con đến gần giỏ để đặt món ăn xuống nhé!",
+      "speaker": "Labrador",
+      "event": "Deliberate Labrador help tap while carrying food near/seeking the return basket",
+      "cancellation_rule": "Stop immediately on put-down, delivery, Home exit, or replay",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/picnic.return.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "No matching recording; awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "picnic.rabbit",
+      "exact_vi": "Mình mang cho bạn Thỏ hai củ cà rốt nhé!",
+      "speaker": "Labrador",
+      "event": "Choosing carrot counting station in picnic (future expansion after elephant slice)",
+      "cancellation_rule": "Stop immediately on activity switch, Home exit, or mode switch; never play back-to-back with picnic.monkey",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/picnic.rabbit.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "No matching recording; awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "picnic.monkey",
+      "exact_vi": "Mình mang cho bạn Khỉ ba quả chuối nhé!",
+      "speaker": "Labrador",
+      "event": "Choosing banana counting station in picnic (future expansion after elephant slice)",
+      "cancellation_rule": "Stop immediately on activity switch, Home exit, or mode switch; never play back-to-back with picnic.rabbit",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/picnic.monkey.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "No matching recording; awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "count.banana.1",
+      "exact_vi": "Một quả chuối!",
+      "speaker": "Labrador",
+      "event": "First banana accepted in picnic counting mode",
+      "cancellation_rule": "Cancel immediately on Home exit, activity switch, or replay; queue in count order",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/count.banana.1.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "No banana counting recordings exist; awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "count.banana.2",
+      "exact_vi": "Hai quả chuối!",
+      "speaker": "Labrador",
+      "event": "Second banana accepted in picnic counting mode",
+      "cancellation_rule": "Cancel immediately on Home exit, activity switch, or replay; queue in count order",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/count.banana.2.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "No banana counting recordings exist; awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "count.banana.3",
+      "exact_vi": "Ba quả chuối!",
+      "speaker": "Labrador",
+      "event": "Third banana accepted in picnic counting mode",
+      "cancellation_rule": "Cancel immediately on Home exit, activity switch, or replay; queue in count order",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/count.banana.3.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "No banana counting recordings exist; awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "garden.seed",
+      "exact_vi": "Con mang hạt giống đến chỗ đất mềm nhé!",
+      "speaker": "Labrador",
+      "event": "Deliberate Labrador help in Little Garden while holding seed",
+      "cancellation_rule": "Cancel immediately on planting, Home exit, or replay",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/garden.seed.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "Planned Activity 3 (Little Garden); awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "garden.water",
+      "exact_vi": "Con mang bình tưới đến gần cây nhé!",
+      "speaker": "Labrador",
+      "event": "Deliberate Labrador help in Little Garden while watering",
+      "cancellation_rule": "Cancel immediately on watering, Home exit, or replay",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/garden.water.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "Planned Activity 3 (Little Garden); awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "garden.harvest",
+      "exact_vi": "Con đến gần củ cà rốt để nhổ lên nhé!",
+      "speaker": "Labrador",
+      "event": "Deliberate Labrador help in Little Garden when crops are ready",
+      "cancellation_rule": "Cancel immediately on harvest, Home exit, or replay",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/garden.harvest.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "Planned Activity 3 (Little Garden); awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "toys.watch",
+      "exact_vi": "Con nhìn xem bạn Gấu Bông trốn ở đâu nhé!",
+      "speaker": "Labrador",
+      "event": "First teddy hiding demonstration in Missing Toys",
+      "cancellation_rule": "Cancel immediately on Home exit or replay",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/toys.watch.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "Planned Activity 4 (Missing Toys); awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "toys.find",
+      "exact_vi": "Con đến gần một chiếc giỏ để mở nắp nhé!",
+      "speaker": "Labrador",
+      "event": "Deliberate Labrador search help in Missing Toys",
+      "cancellation_rule": "Cancel immediately on lid lift, Home exit, or replay",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/toys.find.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "Planned Activity 4 (Missing Toys); awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "train.color",
+      "exact_vi": "Con đưa bạn đến toa tàu cùng màu với chiếc mũ nhé!",
+      "speaker": "Labrador",
+      "event": "Color matching trip intro/help in Rainbow Train",
+      "cancellation_rule": "Cancel immediately on boarding, Home exit, or replay",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/train.color.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "Planned Activity 5 (Rainbow Train); awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "train.shape",
+      "exact_vi": "Con tìm cửa toa tàu có hình giống chiếc va li nhé!",
+      "speaker": "Labrador",
+      "event": "Shape matching trip intro/help in Rainbow Train",
+      "cancellation_rule": "Cancel immediately on boarding, Home exit, or replay",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/train.shape.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "Planned Activity 5 (Rainbow Train); awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "train.size",
+      "exact_vi": "Bạn nhỏ vào cửa nhỏ. Bạn lớn vào cửa lớn.",
+      "speaker": "Labrador",
+      "event": "Size matching trip intro/help in Rainbow Train",
+      "cancellation_rule": "Cancel immediately on boarding, Home exit, or replay",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/train.size.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "Planned Activity 5 (Rainbow Train); awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "treehouse.fit",
+      "exact_vi": "Con mang miếng gỗ đến chỗ có hình giống nó nhé!",
+      "speaker": "Labrador",
+      "event": "Deliberate Labrador placement help in Treehouse",
+      "cancellation_rule": "Cancel immediately on placement, Home exit, or replay",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/treehouse.fit.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "Planned Activity 6 (Treehouse); awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "dir.mac.up",
+      "exact_vi": "Con nhấn phím mũi tên lên nhé!",
+      "speaker": "Labrador",
+      "event": "Deliberate direction help on Mac (screen up)",
+      "cancellation_rule": "Cancel immediately when Mira moves, leaves, or changes task; never narrate ordinary movement",
+      "control_type": "mac_keyboard",
+      "local_output_path": "assets/audio/vi/dir.mac.up.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "Old Up.mp3 says 'tiến về phía trước' (excluded by standing rule); awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "dir.mac.down",
+      "exact_vi": "Con nhấn phím mũi tên xuống nhé!",
+      "speaker": "Labrador",
+      "event": "Deliberate direction help on Mac (screen down)",
+      "cancellation_rule": "Cancel immediately when Mira moves, leaves, or changes task; never narrate ordinary movement",
+      "control_type": "mac_keyboard",
+      "local_output_path": "assets/audio/vi/dir.mac.down.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "Old Down.mp3 says 'lùi lại' (excluded by standing rule); awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "dir.mac.left",
+      "exact_vi": "Con nhấn phím mũi tên sang trái nhé!",
+      "speaker": "Labrador",
+      "event": "Deliberate direction help on Mac (screen left)",
+      "cancellation_rule": "Cancel immediately when Mira moves, leaves, or changes task; never narrate ordinary movement",
+      "control_type": "mac_keyboard",
+      "local_output_path": "assets/audio/vi/dir.mac.left.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "New exact keyboard arrow wording; awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "dir.mac.right",
+      "exact_vi": "Con nhấn phím mũi tên sang phải nhé!",
+      "speaker": "Labrador",
+      "event": "Deliberate direction help on Mac (screen right)",
+      "cancellation_rule": "Cancel immediately when Mira moves, leaves, or changes task; never narrate ordinary movement",
+      "control_type": "mac_keyboard",
+      "local_output_path": "assets/audio/vi/dir.mac.right.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "New exact keyboard arrow wording; awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "dir.touch.up",
+      "exact_vi": "Con chạm vào mũi tên lên nhé!",
+      "speaker": "Labrador",
+      "event": "Deliberate direction help on Touch (screen up)",
+      "cancellation_rule": "Cancel immediately when Mira moves, leaves, or changes task; never narrate ordinary movement",
+      "control_type": "touch",
+      "local_output_path": "assets/audio/vi/dir.touch.up.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "New exact touch arrow wording; awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "dir.touch.down",
+      "exact_vi": "Con chạm vào mũi tên xuống nhé!",
+      "speaker": "Labrador",
+      "event": "Deliberate direction help on Touch (screen down)",
+      "cancellation_rule": "Cancel immediately when Mira moves, leaves, or changes task; never narrate ordinary movement",
+      "control_type": "touch",
+      "local_output_path": "assets/audio/vi/dir.touch.down.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "New exact touch arrow wording; awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "dir.touch.left",
+      "exact_vi": "Con chạm vào mũi tên sang trái nhé!",
+      "speaker": "Labrador",
+      "event": "Deliberate direction help on Touch (screen left)",
+      "cancellation_rule": "Cancel immediately when Mira moves, leaves, or changes task; never narrate ordinary movement",
+      "control_type": "touch",
+      "local_output_path": "assets/audio/vi/dir.touch.left.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "New exact touch arrow wording; awaits Thuc approval and Astra ElevenLabs generation"
+    },
+    {
+      "id": "dir.touch.right",
+      "exact_vi": "Con chạm vào mũi tên sang phải nhé!",
+      "speaker": "Labrador",
+      "event": "Deliberate direction help on Touch (screen right)",
+      "cancellation_rule": "Cancel immediately when Mira moves, leaves, or changes task; never narrate ordinary movement",
+      "control_type": "touch",
+      "local_output_path": "assets/audio/vi/dir.touch.right.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "New exact touch arrow wording; awaits Thuc approval and Astra ElevenLabs generation"
     }
   ]
 }

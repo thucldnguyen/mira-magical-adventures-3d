@@ -2,10 +2,12 @@ class_name HUDController
 extends CanvasLayer
 
 var _rabbit_cards: Dictionary = {}
+var _home_btn: Button
+var _labrador: LabradorGuide
 var _caption_panel: PanelContainer
 var _caption_label: Label
 var _home_arrow: PanelContainer
-var _home_arrow_label: Label
+var _home_arrow_dir: TextureRect
 var _parent_overlay: Control
 var _celebration_banner: PanelContainer
 var _mira: Node3D
@@ -14,6 +16,7 @@ var _banner_timer: float = 0.0
 var _ui_font: Font
 var _tex_heart: Texture2D
 var _tex_home: Texture2D
+var _tex_arrows: Dictionary = {}
 var _key_visuals: Dictionary = {} # action -> {btn, normal, active}
 var _touch_holds: Dictionary = {} # action -> Dictionary of active touch_index / -1 for mouse
 var _bolt_flash_timer: float = 0.0
@@ -28,6 +31,13 @@ func _ready() -> void:
 		_ui_font = load("res://assets/fonts/BeVietnamPro-ExtraBold.ttf") as Font
 	_tex_heart = load("res://assets/ui/heart_icon.svg") as Texture2D
 	_tex_home = load("res://assets/ui/home_icon.svg") as Texture2D
+	_tex_arrows = {
+		"up": load("res://assets/ui/arrow_up.svg") as Texture2D,
+		"down": load("res://assets/ui/arrow_down.svg") as Texture2D,
+		"left": load("res://assets/ui/arrow_left.svg") as Texture2D,
+		"right": load("res://assets/ui/arrow_right.svg") as Texture2D,
+	}
+	_build_home_and_labrador()
 	_build_rabbit_portraits()
 	_build_offscreen_home_badge()
 	_build_caption_bar()
@@ -40,6 +50,74 @@ func _ready() -> void:
 	AudioManager.caption_changed.connect(_on_caption_changed)
 	_refresh_all_portraits()
 
+func _exit_tree() -> void:
+	if GameState.rabbit_state_changed.is_connected(_on_rabbit_state_changed):
+		GameState.rabbit_state_changed.disconnect(_on_rabbit_state_changed)
+	if GameState.reunion_triggered.is_connected(_on_reunion_triggered):
+		GameState.reunion_triggered.disconnect(_on_reunion_triggered)
+	if AudioManager.caption_changed.is_connected(_on_caption_changed):
+		AudioManager.caption_changed.disconnect(_on_caption_changed)
+
+func _build_home_and_labrador() -> void:
+	# Always-reachable Home button in the top-left safe corner (identical spot across all activities!)
+	_home_btn = Button.new()
+	_home_btn.name = "HomeButton"
+	_home_btn.icon = _tex_home
+	_home_btn.expand_icon = true
+	_home_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_home_btn.focus_mode = Control.FOCUS_NONE
+	_home_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_home_btn.position = Vector2(18, 18)
+	_home_btn.size = Vector2(78, 78)
+	var hsb := StyleBoxFlat.new()
+	hsb.bg_color = Color(0.11, 0.45, 0.42, 0.94)
+	hsb.border_color = Color(1.0, 0.92, 0.54, 0.96)
+	hsb.set_border_width_all(4)
+	hsb.set_corner_radius_all(24)
+	hsb.shadow_color = Color(0.06, 0.08, 0.16, 0.45)
+	hsb.shadow_size = 7
+	hsb.shadow_offset = Vector2(0, 4)
+	hsb.set_content_margin_all(14)
+	var hsb_h := hsb.duplicate() as StyleBoxFlat
+	hsb_h.bg_color = Color(0.14, 0.58, 0.54, 0.98)
+	_home_btn.add_theme_stylebox_override("normal", hsb)
+	_home_btn.add_theme_stylebox_override("hover", hsb_h)
+	_home_btn.add_theme_stylebox_override("pressed", hsb_h)
+	_home_btn.pressed.connect(_go_home)
+	add_child(_home_btn)
+
+	# Labrador 2D portrait help button in the top-right safe corner (zero text, never chases Mira!)
+	_labrador = LabradorGuide.new()
+	_labrador.anchor_left = 1.0
+	_labrador.anchor_right = 1.0
+	_labrador.anchor_top = 0.0
+	_labrador.anchor_bottom = 0.0
+	_labrador.offset_left = -196
+	_labrador.offset_right = -100
+	_labrador.offset_top = 18
+	_labrador.offset_bottom = 114
+	_labrador.help_provider = _get_rescue_help_cue
+	add_child(_labrador)
+
+func _get_rescue_help_cue() -> String:
+	if GameState.reunion_completed:
+		return "home.exit"
+	if not GameState.get_following_rabbits().is_empty():
+		return "mira_home"
+	return "intro_mother"
+
+func _go_home() -> void:
+	_clear_touch_holds()
+	if is_instance_valid(_labrador):
+		_labrador.stop_speech()
+	GameState.return_to_home(get_tree())
+
+func _clear_touch_holds() -> void:
+	for action in _touch_holds.keys():
+		_touch_holds[action].clear()
+		if InputMap.has_action(action) and Input.is_action_pressed(action):
+			Input.action_release(action)
+
 func _apply_font(ctrl: Control, sz: int) -> void:
 	if _ui_font:
 		ctrl.add_theme_font_override("font", _ui_font)
@@ -47,8 +125,8 @@ func _apply_font(ctrl: Control, sz: int) -> void:
 
 func _build_rabbit_portraits() -> void:
 	var hbox := HBoxContainer.new()
-	hbox.position = Vector2(20, 18)
-	hbox.add_theme_constant_override("separation", 12)
+	hbox.position = Vector2(110, 18)
+	hbox.add_theme_constant_override("separation", 10)
 	add_child(hbox)
 
 	var defs := [
@@ -58,7 +136,7 @@ func _build_rabbit_portraits() -> void:
 	]
 	for d in defs:
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(82, 86)
+		card.custom_minimum_size = Vector2(76, 80)
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.16, 0.22, 0.32, 0.78)
 		sb.border_color = Color(1.0, 1.0, 1.0, 0.85)
@@ -74,7 +152,7 @@ func _build_rabbit_portraits() -> void:
 
 		var icon := TextureRect.new()
 		icon.texture = load(d["icon"]) as Texture2D
-		icon.custom_minimum_size = Vector2(52, 52)
+		icon.custom_minimum_size = Vector2(46, 46)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -91,43 +169,39 @@ func _build_rabbit_portraits() -> void:
 		badge_icon.visible = false
 		status_row.add_child(badge_icon)
 
-		var badge_lbl := Label.new()
-		badge_lbl.text = "?"
-		badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_apply_font(badge_lbl, 16)
-		status_row.add_child(badge_lbl)
-
 		hbox.add_child(card)
-		_rabbit_cards[d["id"]] = {"card": card, "style": sb, "icon": icon, "badge_icon": badge_icon, "badge_lbl": badge_lbl}
+		_rabbit_cards[d["id"]] = {"card": card, "style": sb, "icon": icon, "badge_icon": badge_icon}
 
-	# Playful Parent Controls button in top-right (zero emoji — uses SVG gear icon!)
+	# Compact icon-only Parent Controls gear tucked in top-right (zero child-facing text!)
 	var pbtn := Button.new()
-	pbtn.text = "Bố Mẹ"
+	pbtn.name = "ParentGearButton"
 	pbtn.icon = load("res://assets/ui/gear_icon.svg") as Texture2D
 	pbtn.expand_icon = true
+	pbtn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pbtn.focus_mode = Control.FOCUS_NONE
+	pbtn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	pbtn.anchor_left = 1.0
 	pbtn.anchor_right = 1.0
-	pbtn.offset_left = -132
-	pbtn.offset_right = -18
-	pbtn.offset_top = 18
-	pbtn.offset_bottom = 58
-	_apply_font(pbtn, 17)
+	pbtn.offset_left = -78
+	pbtn.offset_right = -20
+	pbtn.offset_top = 34
+	pbtn.offset_bottom = 92
 	var psb := StyleBoxFlat.new()
 	psb.bg_color = Color(0.28, 0.14, 0.48, 0.88)
 	psb.border_color = Color(1.0, 0.86, 0.30, 0.95)
 	psb.set_border_width_all(3)
-	psb.set_corner_radius_all(18)
-	psb.content_margin_left = 10
-	psb.content_margin_right = 12
+	psb.set_corner_radius_all(29)
+	psb.set_content_margin_all(12)
 	pbtn.add_theme_stylebox_override("normal", psb)
 	var psb_h := psb.duplicate() as StyleBoxFlat
 	psb_h.bg_color = Color(0.42, 0.22, 0.66, 0.96)
 	pbtn.add_theme_stylebox_override("hover", psb_h)
+	pbtn.add_theme_stylebox_override("pressed", psb_h)
 	pbtn.pressed.connect(_toggle_parent_menu)
 	add_child(pbtn)
 
 func _build_offscreen_home_badge() -> void:
+	# Pictorial-only cottage direction badge (house icon + arrow icon, zero text!)
 	_home_arrow = PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.94, 0.42, 0.26, 0.90)
@@ -136,7 +210,7 @@ func _build_offscreen_home_badge() -> void:
 	sb.set_corner_radius_all(18)
 	sb.set_content_margin_all(8)
 	_home_arrow.add_theme_stylebox_override("panel", sb)
-	_home_arrow.position = Vector2(20, 114)
+	_home_arrow.position = Vector2(18, 110)
 	_home_arrow.visible = false
 
 	var hbox := HBoxContainer.new()
@@ -150,10 +224,12 @@ func _build_offscreen_home_badge() -> void:
 	hi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	hbox.add_child(hi)
 
-	_home_arrow_label = Label.new()
-	_home_arrow_label.text = "Nhà"
-	_apply_font(_home_arrow_label, 18)
-	hbox.add_child(_home_arrow_label)
+	_home_arrow_dir = TextureRect.new()
+	_home_arrow_dir.texture = _tex_arrows.get("up")
+	_home_arrow_dir.custom_minimum_size = Vector2(24, 24)
+	_home_arrow_dir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_home_arrow_dir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hbox.add_child(_home_arrow_dir)
 	add_child(_home_arrow)
 
 func _build_caption_bar() -> void:
@@ -211,7 +287,7 @@ func _build_onscreen_controls() -> void:
 	add_child(left_box)
 
 	_add_action_key(
-		left_box, "toggle_flight", "BAY\nSpace", "res://assets/ui/fly_icon.svg",
+		left_box, "toggle_flight", "", "res://assets/ui/fly_icon.svg",
 		Color(0.16, 0.56, 0.90, 0.86), Color(0.75, 0.94, 1.0, 0.95),
 		Color(1.0, 0.84, 0.22, 0.98), Color(1.0, 1.0, 1.0, 1.0),
 		func():
@@ -220,7 +296,7 @@ func _build_onscreen_controls() -> void:
 				_mira.call("toggle_flight_manual")
 	)
 	_add_action_key(
-		left_box, "fire_lightning", "SẤM SÉT\nZ", "res://assets/ui/bolt_icon.svg",
+		left_box, "fire_lightning", "", "res://assets/ui/bolt_icon.svg",
 		Color(0.88, 0.42, 0.12, 0.88), Color(1.0, 0.86, 0.30, 0.96),
 		Color(1.0, 0.92, 0.34, 1.0), Color(1.0, 1.0, 1.0, 1.0),
 		func():
@@ -262,20 +338,18 @@ func _build_onscreen_controls() -> void:
 func _add_action_key(parent: Control, action: String, label_text: String, icon_path: String,
 		bg: Color, border: Color, active_bg: Color, active_border: Color, on_tap: Callable) -> void:
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(114, 82)
+	btn.custom_minimum_size = Vector2(88, 82)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.text = label_text
 	if ResourceLoader.exists(icon_path):
 		btn.icon = load(icon_path) as Texture2D
 		btn.expand_icon = true
-		btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_apply_font(btn, 14)
-	btn.add_theme_color_override("font_color", Color(1.0, 0.99, 0.94))
-	btn.add_theme_color_override("font_outline_color", Color(0.14, 0.08, 0.24, 0.95))
-	btn.add_theme_constant_override("outline_size", 4)
-	var n_sb := _make_key_style(bg, border, 20, 3)
-	var a_sb := _make_key_style(active_bg, active_border, 20, 4)
+		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var n_sb := _make_key_style(bg, border, 22, 3)
+	n_sb.set_content_margin_all(12)
+	var a_sb := _make_key_style(active_bg, active_border, 22, 4)
+	a_sb.set_content_margin_all(12)
 	btn.add_theme_stylebox_override("normal", n_sb)
 	btn.add_theme_stylebox_override("hover", n_sb)
 	btn.add_theme_stylebox_override("pressed", a_sb)
@@ -349,11 +423,6 @@ func _update_key_highlights(delta: float) -> void:
 	var is_airborne := is_instance_valid(_mira) and _mira.get("flight_state") != null and int(_mira.get("flight_state")) != 0
 	var fly_active := Input.is_action_pressed("toggle_flight") or _fly_flash_timer > 0.0 or is_airborne
 	_set_key_visual("toggle_flight", fly_active)
-	if _key_visuals.has("toggle_flight"):
-		var fbtn: Button = _key_visuals["toggle_flight"]["btn"]
-		var want_txt := "HẠ CÁNH\nSpace" if is_airborne else "BAY\nSpace"
-		if fbtn.text != want_txt:
-			fbtn.text = want_txt
 	var bolt_active := Input.is_action_pressed("fire_lightning") or _bolt_flash_timer > 0.0
 	_set_key_visual("fire_lightning", bolt_active)
 
@@ -497,11 +566,18 @@ func _add_slider_row(parent: VBoxContainer, label_text: String, init_val: float,
 	parent.add_child(h)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.echo:
-		return
-	if event.is_action_pressed("parent_menu"):
-		_toggle_parent_menu()
-		get_viewport().set_input_as_handled()
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			if _parent_overlay and _parent_overlay.visible:
+				_toggle_parent_menu()
+			else:
+				_go_home()
+			return
+		elif event.keycode == KEY_P:
+			get_viewport().set_input_as_handled()
+			_toggle_parent_menu()
+			return
 
 func _toggle_parent_menu() -> void:
 	_parent_overlay.visible = not _parent_overlay.visible
@@ -518,28 +594,23 @@ func _refresh_all_portraits() -> void:
 		var st := GameState.get_rabbit_state(rid)
 		var sb: StyleBoxFlat = c["style"]
 		var badge_icon: TextureRect = c["badge_icon"]
-		var badge_lbl: Label = c["badge_lbl"]
 		var icon: TextureRect = c["icon"]
 		if st == GameState.RabbitState.HOME:
 			sb.bg_color = Color(0.22, 0.72, 0.36, 0.92)
 			sb.border_color = Color(1.0, 0.92, 0.34)
 			badge_icon.texture = _tex_home
 			badge_icon.visible = true
-			badge_lbl.visible = false
 			icon.modulate = Color(1, 1, 1, 1)
 		elif st == GameState.RabbitState.FOLLOWING or st == GameState.RabbitState.RETURNING_HOME:
 			sb.bg_color = Color(0.92, 0.40, 0.62, 0.92)
 			sb.border_color = Color(1.0, 0.90, 0.94)
 			badge_icon.texture = _tex_heart
 			badge_icon.visible = true
-			badge_lbl.visible = false
 			icon.modulate = Color(1, 1, 1, 1)
 		else:
 			sb.bg_color = Color(0.16, 0.22, 0.32, 0.72)
 			sb.border_color = Color(0.85, 0.88, 0.94, 0.6)
 			badge_icon.visible = false
-			badge_lbl.visible = true
-			badge_lbl.text = "?"
 			icon.modulate = Color(0.72, 0.75, 0.80, 0.85)
 
 func _on_caption_changed(text: String, speaker: String) -> void:
@@ -550,8 +621,9 @@ func _on_caption_changed(text: String, speaker: String) -> void:
 		_caption_label.text = "%s: %s" % [speaker, text] if not speaker.is_empty() else text
 
 func _on_reunion_triggered() -> void:
-	_celebration_banner.visible = true
-	_banner_timer = 7.0
+	if GameState.captions_enabled:
+		_celebration_banner.visible = true
+		_banner_timer = 7.0
 
 func _process(delta: float) -> void:
 	_update_key_highlights(delta)
@@ -565,13 +637,13 @@ func _process(delta: float) -> void:
 		if diff.length() > 13.0:
 			_home_arrow.visible = true
 			var ang := atan2(diff.y, diff.x)
-			var dir_txt := "Nhà >"
+			var dir_key := "right"
 			if ang > -PI * 0.75 and ang <= -PI * 0.25:
-				dir_txt = "Nhà ^"
+				dir_key = "up"
 			elif ang > PI * 0.25 and ang <= PI * 0.75:
-				dir_txt = "Nhà v"
+				dir_key = "down"
 			elif absf(ang) > PI * 0.75:
-				dir_txt = "< Nhà"
-			_home_arrow_label.text = dir_txt
+				dir_key = "left"
+			_home_arrow_dir.texture = _tex_arrows.get(dir_key)
 		else:
 			_home_arrow.visible = false

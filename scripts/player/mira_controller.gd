@@ -15,6 +15,7 @@ signal first_move_started()
 @export var walk_speed: float = 6.2
 @export var fly_speed: float = 8.4
 @export var flight_altitude: float = 3.1
+@export var allow_powers: bool = true
 const Layout := preload("res://scripts/world/valley_layout.gd")
 @export var world_min := -Layout.HALF
 @export var world_max := Layout.HALF
@@ -98,6 +99,8 @@ func setup_world_refs(p_vfx: VFXManager) -> void:
 	hammer.setup(self, animator, vfx)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not allow_powers:
+		return
 	if event is InputEventKey and event.echo:
 		return # Ignore key-repeat for power toggles!
 	if event.is_action_pressed("toggle_flight"):
@@ -108,6 +111,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func toggle_flight_manual() -> void:
+	if not allow_powers:
+		return
 	if _flight_toggle_cooldown > 0.0:
 		return
 	_flight_toggle_cooldown = 0.28
@@ -121,6 +126,8 @@ func toggle_flight_manual() -> void:
 		_set_flight_state(FlightState.FLYING)
 
 func fire_lightning_manual() -> bool:
+	if not allow_powers:
+		return false
 	return hammer.trigger_manual_fire()
 
 func on_creature_ouch(attacker_pos: Vector3) -> void:
@@ -237,17 +244,17 @@ func _physics_process(delta: float) -> void:
 
 func _process_grounded(raw_dir: Vector3, disp: Vector3, delta: float) -> void:
 	global_position.y = 0.0
-	var move_dir := tree_assist.compute_assisted_direction(self, raw_dir, disp, walk_speed, delta, vfx, animator)
-
-	# Check shallow crossing assisted flight (Section 8)
-	_check_shallow_crossing_assist(raw_dir, delta)
-
-	# Offer assisted flight over stubborn obstacle after long blocked intent (Section 9.6)
-	if tree_assist.wants_assisted_flight and raw_dir.length_squared() > 0.01:
-		var land_probe := global_position + raw_dir * 4.8
-		if _is_ground_safe_to_land(land_probe):
-			_start_takeoff(true, land_probe)
-			return
+	var move_dir := raw_dir
+	if allow_powers:
+		move_dir = tree_assist.compute_assisted_direction(self, raw_dir, disp, walk_speed, delta, vfx, animator)
+		# Check shallow crossing assisted flight (Section 8)
+		_check_shallow_crossing_assist(raw_dir, delta)
+		# Offer assisted flight over stubborn obstacle after long blocked intent (Section 9.6)
+		if tree_assist.wants_assisted_flight and raw_dir.length_squared() > 0.01:
+			var land_probe := global_position + raw_dir * 4.8
+			if _is_ground_safe_to_land(land_probe):
+				_start_takeoff(true, land_probe)
+				return
 
 	if move_dir.length_squared() > 0.01:
 		velocity.x = move_dir.x * walk_speed
