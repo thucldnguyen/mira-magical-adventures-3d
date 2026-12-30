@@ -1,6 +1,11 @@
 # Shared Mira playground backlog
 
 ## Current
+M23 • **Gemini Neon, start with [the M23 handoff](docs/handoff/M23/README.md)** when Thuc asks you to implement it. Astra finished Mac preview and reference package. Downloaded models, textures, license, image prompts, 16 reference pictures and tests are together. No live game changes. Next check: import in a dedicated folder and compare the actual rendered picnic and both Nano Banana 3 cards. Write RESULTS.md in the same handoff and update this pointer. No paid voice generation or publishing.
+- Preview passed 42 existing checks + 13 load checks. Rescue baseline unchanged at 31 passes and 14 failures. Four shutdown leaks previously seen. Real phone check pending.
+- For future agents: download and test suggested assets locally before recommending them. Put the tested files, screenshots, license and results in a shared docs/handoff/ subfolder. Coordinate via this backlog without making Thuc relay files.
+
+## Prior review
 M22 • Astra reviewed Gemini’s elephant demo at fa3bc0d. [Visual findings, voice triage and test evidence](docs/M22_REVIEW.md). No implementation changes, publication or spending. Review complete. **Astra needed** for one on-demand cue only, `picnic.return`, after ElevenLabs authentication. CLI approval timed out. Do not batch the manifest.
 
 - Mac demo 42/42, but pickup and basket help set speaking=true with no voice playback. Two simulated idle minutes quiet. Rescue suite same 31 passes and 14 failures. Next Gemini check when authorized: temporary Rescue replay survives Home and suppresses normal picnic saves. Fix that, verify actual voice playback, and revise the menu art and food silhouettes before expanding.

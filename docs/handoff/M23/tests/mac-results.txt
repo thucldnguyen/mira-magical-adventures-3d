@@ -1,0 +1,76 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward Mobile - Using Device #0: AMD - AMD Radeon Pro 5500M
+
+=== M21 PLAYGROUND VERTICAL SLICE CHECK ===
+  [PASS] Activity Menu ready on fresh save
+  [PASS] Only finished/available activities shown (2 cards, zero dead buttons)
+  [PASS] Zero visible text/numerals on Activity Menu (found: [])
+  [SHOT] build/m23/01_activity_menu.png
+  [PASS] Arrow Right moves Activity Menu highlight to Animal Picnic
+  [PASS] Enter opens 3D Animal Picnic directly from fresh save
+  [PASS] Elephant GLB rig verified (Head, TrunkBase/Mid/Tip, WaterSprayOrigin)
+  [PASS] Zero visible text/numerals in Animal Picnic child HUD (found: [])
+  [SHOT] build/m23/02_original.png
+  [PASS] Load prop basket
+  [PASS] Load prop apple
+  [PASS] Load prop banana
+  [PASS] Load prop plate
+  [SHOT] build/m23/02_picnic_start.png
+  [PASS] Load prop carrot
+  [SHOT] build/m23/02_carrot_preview.png
+  [PASS] Screen-aligned direction Up moves visibly in expected screen axis (dot=1.00)
+  [PASS] Screen-aligned direction Down moves visibly in expected screen axis (dot=1.00)
+  [PASS] Screen-aligned direction Left moves visibly in expected screen axis (dot=1.00)
+  [PASS] Screen-aligned direction Right moves visibly in expected screen axis (dot=1.00)
+  [PASS] Welcome cue stopped automatically once Mira started moving
+  [PASS] Auto-picked up Banana on approach
+  [SHOT] build/m23/03_banana_carry.png
+  [PASS] Elephant triggers warm nonverbal sniff/head-shake refusal on Banana
+  [PASS] Mira keeps carrying Banana after refusal
+  [PASS] Wrong offer does NOT increment delivery count
+  [PASS] Banana refusal stays completely quiet/nonverbal
+  [SHOT] build/m23/03_banana_refusal.png
+  [PASS] Return basket puts carried Banana down cleanly
+  [PASS] Zero recurring/idle voice coaching while idle
+  [PASS] Deliberate Labrador tap triggers context cue 'picnic.pick'
+  [PASS] Accidental double-tap on Labrador while speaking is ignored
+  [PASS] Auto-picked up Red Apple on approach
+  [PASS] Deliberate Labrador tap while carrying triggers 'picnic.carry'
+  [PASS] Home/Esc immediately cancels stale speech
+  [PASS] Esc returns directly from Picnic to Activity Menu
+  [PASS] Exit-tap guard active on Home return to prevent accidental launch underneath
+  [PASS] Direct switch Home -> Rabbit Rescue works cleanly
+  [PASS] Rescue HUD has always-reachable Home button
+  [PASS] Rescue HUD has Labrador 2D portrait guide
+  [PASS] Zero visible text/numerals in Rescue child HUD (found: [])
+  [SHOT] build/m23/04_rescue_home_labrador.png
+  [PASS] Esc returns directly from Rabbit Rescue to Activity Menu
+  [PASS] Load prop basket
+  [PASS] Load prop apple
+  [PASS] Load prop banana
+  [PASS] Load prop plate
+  [PASS] Returned to 3D Animal Picnic smoothly
+  [PASS] Undelivered Apple placed back in reach on blanket after mid-carry exit
+  [SHOT] build/m23/04_apple_carry.png
+  [PASS] Picked up Apple for Elephant
+  [PASS] Elephant apple delivery counted exactly once
+  [PASS] Elephant lifts trunk and enters rainbow water spray celebration
+  [PASS] Sparkling rainbow water arc droplets emitted from trunk tip
+  [PASS] Pictorial Replay button shown after delivery
+  [SHOT] build/m23/05_elephant_rainbow_spray.png
+  [SHOT] build/m23/06_reward.png
+  [PASS] Home/Esc works immediately even mid-spray animation
+  [PASS] Load prop basket
+  [PASS] Load prop apple
+  [PASS] Load prop banana
+  [PASS] Load prop plate
+  [SHOT] build/m23/07_restored.png
+  [PASS] Completed Elephant delivery persists across Home switches with Replay ready
+  [PASS] Picnic Replay resets Elephant cleanly for another go
+  [SHOT] build/m23/08_elephant.png
+  [SHOT] build/m23/09_mira.png
+  [PASS] Picnic Replay NEVER resets Rabbit Rescue progress
+PLAYGROUND_SLICE SUMMARY: 55 PASSED, 0 FAILED
+PLAYGROUND_SLICE_PASS
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
