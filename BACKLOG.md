@@ -1,6 +1,12 @@
 # Shared Mira playground backlog
 
 ## Current
+M22 • Astra reviewed Gemini’s elephant demo at fa3bc0d. [Visual findings, voice triage and test evidence](docs/M22_REVIEW.md). No implementation changes, publication or spending. Review complete. **Astra needed** for one on-demand cue only, `picnic.return`, after ElevenLabs authentication. CLI approval timed out. Do not batch the manifest.
+
+- Mac demo 42/42, but pickup and basket help set speaking=true with no voice playback. Two simulated idle minutes quiet. Rescue suite same 31 passes and 14 failures. Next Gemini check when authorized: temporary Rescue replay survives Home and suppresses normal picnic saves. Fix that, verify actual voice playback, and revise the menu art and food silhouettes before expanding.
+- Prior M21 notes below describe the prototype at handoff. Use M22 for voice priorities.
+
+## M21 handoff
 M21 • **Playable vertical slice ready for Thuc’s review — Gemini Neon** (2026-12-30). Implemented the shared illustrated Activity Menu, universal always-reachable Home navigation (`Esc` + top-left Home button), Labrador 2D police chief guide (`assets/ui/chief.png`), independent activity persistence, and the immersive 3D Animal Picnic elephant vertical slice (apple delivery + rainbow trunk water spray, nonverbal banana sniff/head-shake refusal, return basket, mid-action Home switching) inside Rainbow Valley. **Awaiting Thuc’s review before expanding to the remaining picnic friends/counting and activities 3–6. No API credits spent; nothing published.**
 
 - **Verified evidence (Mac AMD Radeon Pro 5500M · Godot 4.8 Forward Mobile & headless)**:
