@@ -132,7 +132,7 @@ func _ready() -> void:
 
 	train = await _spawn_train()
 	var fixed_cam: Transform3D = train.camera.global_transform
-	check(not AudioManager.is_voice_actually_playing(), "Labrador starts silent without auto-coaching")
+	check(not AudioManager.is_voice_actually_playing() or AudioManager.current_line == "train.color", "Only the color introduction may play on fresh Train entry")
 
 	# 1. Screen-aligned movement sanity check
 	var p0 := hero.position
@@ -170,6 +170,8 @@ func _ready() -> void:
 
 	# 5. Labrador deliberate tap requests matching rule cue (no auto-coaching!)
 	AudioManager.last_requested_line = ""
+	# Finish any automatic clip before testing a deliberate tap.
+	AudioManager.clear_dialogue_queue()
 	train.labrador.request_help()
 	check(AudioManager.last_requested_line == "train.shape", "Labrador help requests train.shape in shape mode")
 
@@ -206,6 +208,8 @@ func _ready() -> void:
 	check(train._get_train_help_cue() == "train.bell", "Completion help provider returns train.bell")
 	train.last_help_cue_id = ""
 	var prev_pulses: int = train.bell_pulse_count
+	# Finish any automatic clip before testing a deliberate tap.
+	AudioManager.clear_dialogue_queue()
 	train.labrador.request_help()
 	check(train.last_help_cue_id == "train.bell", "Labrador completion tap emits train.bell (not home.exit)")
 	check(train.bell_pulse_count == prev_pulses + 1, "Labrador completion tap triggers bell pulse")

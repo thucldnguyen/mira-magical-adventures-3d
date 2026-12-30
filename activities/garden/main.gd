@@ -95,6 +95,7 @@ func _ready() -> void:
 	_build_garden_stations_and_beds()
 	_build_hud()
 	_restore_from_state()
+	labrador.offer_once(_get_garden_help_cue())
 
 func _exit_tree() -> void:
 	_clear_touch_holds()
@@ -502,6 +503,7 @@ func _check_soil_beds() -> void:
 			var crop := "carrot" if carried_item == "seed_carrot" else "corn"
 			nearest_bed.mira_in_zone = true
 			nearest_bed.start_plant_dry(crop)
+			AudioManager.cancel_line("garden.seed")
 			_set_carried_item("")
 			_persist_current_state()
 			AudioManager.play_sfx("footstep_snow_000", 0.55, 0.92)
@@ -516,6 +518,7 @@ func _check_soil_beds() -> void:
 		if carried_item == "watering_can":
 			nearest_bed.mira_in_zone = true
 			nearest_bed.start_watering_to_ripe()
+			AudioManager.cancel_line("garden.water")
 			# Persist durable state IMMEDIATELY before visual finishes so reload resumes ripe!
 			_persist_current_state()
 			watering_can.start_pour(nearest_bed.global_position)
@@ -533,12 +536,14 @@ func _check_soil_beds() -> void:
 			_set_carried_item("")
 		# Persist durable outcome BEFORE pop/tumble effect so Home mid-pop keeps crop in basket & bed empty!
 		nearest_bed.clear_after_harvest()
+		AudioManager.cancel_line("garden.harvest")
 		var basket_list: Array = _state.get("basket_crops", [])
 		basket_list.append(harvested_crop)
 		if basket_list.size() > GardenSave.MAX_BASKET_VISIBLE:
 			basket_list = basket_list.slice(basket_list.size() - GardenSave.MAX_BASKET_VISIBLE)
 		_state["basket_crops"] = basket_list
 		_persist_current_state()
+		labrador.offer_once("garden.picked")
 
 		# Playful tug/celebration using approved Mira clip (shorter calm response in reduced motion)
 		if mira.animator:

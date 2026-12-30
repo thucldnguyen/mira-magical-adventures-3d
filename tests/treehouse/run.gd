@@ -169,7 +169,7 @@ func _test_physical_walk_and_interactions() -> void:
 	await get_tree().physics_frame
 
 	# Verify quiet Labrador (zero unsolicited dialogue on entry)
-	_expect(not AudioManager.is_voice_actually_playing(), "No unsolicited voice on Treehouse entry")
+	_expect(not AudioManager.is_voice_actually_playing() or AudioManager.current_line == "treehouse.fit", "Only the fitting introduction may play on new Treehouse entry")
 	_expect(act.mira.allow_powers == false, "Mira allow_powers must be false")
 
 	# Nonstandard order: roof -> window -> platform -> ladder
@@ -300,6 +300,8 @@ func _test_return_after_completion_and_decor_swaps() -> void:
 	_expect(act.builder._resident_root.visible and act.builder._window_light.visible, "Lived-in finish restored on revisit")
 
 	# Verify post-completion Labrador help uses treehouse.decorate (NOT home.exit) and matches visual hint!
+	# Finish any automatic clip before testing a deliberate tap.
+	AudioManager.clear_dialogue_queue()
 	act.labrador.request_help()
 	_expect(act.last_help_cue == "treehouse.decorate", "Completed treehouse help must request treehouse.decorate, got: %s" % act.last_help_cue)
 	_expect(act.last_help_cue != "home.exit", "Completed treehouse help must not request home.exit")
@@ -314,6 +316,8 @@ func _test_return_after_completion_and_decor_swaps() -> void:
 	# Wait past Labrador tap guard (0.65s = 39 frames at 60fps) and test help while carrying a decoration
 	for _w in range(44):
 		await get_tree().physics_frame
+	# Finish any automatic clip before testing a deliberate tap.
+	AudioManager.clear_dialogue_queue()
 	act.labrador.request_help()
 	_expect(act.last_help_cue == "treehouse.decorate", "Carrying decor help must request treehouse.decorate")
 	_expect(act.last_help_visual_mode == "porch_decor", "Carrying decor help must highlight porch pad")
@@ -383,6 +387,8 @@ func _test_touch_dpad_and_hud_hygiene() -> void:
 	_expect(mesh_signatures["platform"] != mesh_signatures["ladder"] and mesh_signatures["window"] != mesh_signatures["roof"], "Pad silhouettes must be visually distinct across parts")
 
 	# 3. Verify Labrador help request uses treehouse.fit when incomplete
+	# Finish any automatic clip before testing a deliberate tap.
+	AudioManager.clear_dialogue_queue()
 	act.labrador.request_help()
 	_expect(act.last_help_cue == "treehouse.fit", "Labrador help must request treehouse.fit")
 	_expect(AudioManager.last_requested_line == "treehouse.fit", "AudioManager must receive treehouse.fit")

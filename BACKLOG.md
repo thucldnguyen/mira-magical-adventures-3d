@@ -1,13 +1,13 @@
 # Shared Mira playground backlog
 
 ## Current
-- Astra refining Home and generating four cards. Resume only the four recorded Neon conversations. Retest before any voice spend. No production release this round.
-- **Release held** after [Astra’s combined review](docs/parallel/review/REPORT.md). Four missing card images, child-accessible garden reset, predictable toy hiding, incomplete spoken help and a six-card layout issue. The two-game release remains live.
+- [Round two verified locally](docs/parallel/refinement/REPORT.md). Reused all four recorded Gemini threads. All six paintings and activities integrated. Physical phone, signed Mac package and release checks pending.
+- Astra owns [14 pending Labrador lines](docs/parallel/refinement/VOICE.md). 523 Vietnamese characters. Confirm exact words and 550-credit ceiling before any paid generation. Use 2D Labrador settings. Audition before completing the batch. No idle, error or repeat coaching. Individual agent VOICE files are historical.
 - Future blog post • [Astra’s firsthand account of the four-agent handoff and Home screen](docs/BLOG_NOTES_FOUR_AGENTS.md). Add final review evidence and Mira’s playtest observations when available.
 Astra coordinates four isolated local worktrees for games 3–6. Thuc authorized implementation. Read [assignments](docs/parallel/README.md). Only Astra changes shared code, integrates and releases. Each agent owns its activity and its own STATUS.md. This overrides older same-checkout and shared-file instructions for this batch.
 - Production remains the two games from 868decd. Website commit 7e976e4. Local rollback tag rollback/mira-before-868decd in website repo. Restore just the game files from that tag if needed. Mac backup build/rollback-28da560. No new activities approved for release.
 - Dispatched all four Antigravity conversations on Neon Medium. See [live worktree links and review queue](docs/parallel/REVIEW.md). Production Web checksum matches the signed Mac package. Verified the live menu and Picnic in a simulated touch browser. Physical phone remains untested.
-- Next address the review findings and retest with real cards, audio and a phone. No ElevenLabs spend.
+- Review the unchanged 14 Rescue failures separately. Keep manual lightning.
 
 ## M25 history
 M25 • Astra finished on Mac. [Mira behind the guests](docs/handoff/M25/behind.jpg) and [outer ridge](docs/handoff/M25/north.jpg). Supersedes M24 fences. Keep the clearing open with no perimeter fences and no camera fading. The original cottage garden remains. Edge cues appear only on contact.

@@ -93,6 +93,16 @@ func _exit_tree() -> void:
 	if AudioManager.speaking_changed.is_connected(_on_speaking_changed):
 		AudioManager.speaking_changed.disconnect(_on_speaking_changed)
 
+# Session lifetime, including replays and revisits. Explicit help stays repeatable.
+static var _heard_events: Dictionary = {}
+
+func offer_once(cue_id: String) -> void:
+	if not _heard_events.has(cue_id) and not AudioManager.is_speaking():
+		if speak_welcome_once(cue_id):
+			_heard_events[cue_id] = true
+			# Movement alone should not cut off a useful sentence.
+			_active_welcome_cue = ""
+
 func speak_welcome_once(cue_id: String) -> bool:
 	if cue_id.is_empty():
 		return false

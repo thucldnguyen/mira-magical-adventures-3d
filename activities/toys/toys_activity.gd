@@ -508,17 +508,15 @@ func _build_hud() -> void:
 
 func _get_toys_help_cue() -> String:
 	# Standing rule:
-	# - Use toys.watch ONLY with a teddy (never for ball or toy_car).
+	# - The watch cue is neutral across all three toys.
 	# - Use toys.find ONLY during search.
 	# - Keep help completely distinct from starting a different round!
 	if phase == Phase.SEARCH:
 		return "toys.find"
 	if phase == Phase.SHOW_TOY or phase == Phase.HIDE_FLIGHT:
-		if get_active_toy_id() == "teddy":
-			return "toys.watch"
-		return ""
+		return "toys.observe"
 	if phase == Phase.FOUND:
-		return "home.exit"
+		return "toys.found"
 	return ""
 
 func _on_labrador_help_requested(cue_id: String, _has_audio: bool) -> void:
@@ -713,9 +711,8 @@ func _start_demonstration(save_now: bool) -> void:
 	_play_rabbit_clip("Waving")
 	AudioManager.play_sfx("rabbit_hop", 0.50, 1.2)
 
-	# Optional gentle welcome/watch cue ONLY if toy is a teddy (per brief!)
-	if get_active_toy_id() == "teddy" and is_instance_valid(hud):
-		hud.labrador.speak_welcome_once("toys.watch")
+	if is_instance_valid(hud):
+		hud.labrador.offer_once("toys.observe")
 
 	var show_dur := 1.45 if GameState.reduced_motion else 1.15
 	var show_tw := _track_tween()
@@ -822,6 +819,7 @@ func _start_demonstration(save_now: bool) -> void:
 	_enter_search_phase()
 
 func _enter_search_phase() -> void:
+	AudioManager.cancel_line("toys.observe")
 	phase = Phase.SEARCH
 	var tb := _get_basket_by_id(target_basket_id)
 	if is_instance_valid(tb) and is_instance_valid(_toy_root):
@@ -915,6 +913,7 @@ func _trigger_reunion(basket: Node3D) -> void:
 	_reward_claimed = true
 	_reunion_count += 1
 	phase = Phase.REUNION
+	hud.labrador.offer_once("toys.found")
 	var serial := _phase_serial
 
 	# Lift toy visibly out of the basket, then return it beside the rabbit!

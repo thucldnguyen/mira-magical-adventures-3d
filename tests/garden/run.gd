@@ -295,9 +295,11 @@ func _run() -> void:
 	# Harvest bed_left (Carrot) so ONLY Corn is ripe -> verify crop-neutral harvest help!
 	await _walk_to(mira_re, beds_re["bed_left"].global_position + Vector3(0, 0, 0.85), 0.45)
 	_check(beds_re["bed_left"].growth_state == "empty", "Harvested bed_left (Carrot) cleanly")
+	# Finish any automatic clip before testing a deliberate tap.
+	AudioManager.clear_dialogue_queue()
 	g_re.get("labrador").request_help()
 	await _wait_frames(2)
-	_check(AudioManager.last_requested_line == "garden.harvest" and not AudioManager.is_speaking(), "Labrador requests crop-neutral 'garden.harvest' when only Corn is ripe")
+	_check(AudioManager.last_requested_line == "garden.harvest" and AudioManager.last_cue_had_audio == AudioManager.has_voice_clip("garden.harvest"), "Labrador requests crop-neutral 'garden.harvest' when only Corn is ripe")
 
 	# Harvest bed_right (Corn), then immediately trigger Home (Esc) MID-POP with held touch!
 	await _walk_to(mira_re, Vector3(3.2, 0.0, 2.2), 0.45)

@@ -102,7 +102,20 @@ func _run() -> void:
 
 	_check(is_instance_valid(menu) and bool(menu.get("_scene_ready")), "Activity Menu ready on fresh save")
 	var menu_cards: Array = menu.get("_activity_cards")
-	_check(menu_cards.size() == 2, "Only finished/available activities shown (2 cards, zero dead buttons)")
+	var ids := []
+	var occupied := [menu.get("_labrador").get_global_rect(), menu.get("_parent_btn").get_global_rect()]
+	for card in menu_cards:
+		ids.append(card.id)
+		var button: Button = card.btn
+		var bounds := button.get_global_rect()
+		var clear: bool = get_viewport().get_visible_rect().encloses(bounds)
+		for reserved in occupied:
+			clear = clear and not bounds.intersects(reserved)
+		occupied.append(bounds)
+		var painting := button.get_child(0).get_child(0) as TextureRect
+		_check(clear and not button.disabled and painting != null and painting.texture != null,
+			"%s has a picture and a separate reachable button" % card.id)
+	_check(ids == ["rescue", "picnic", "garden", "toys", "train", "treehouse"], "All six games in reading order")
 	var menu_texts: Array[String] = []
 	_collect_visible_child_text(menu, menu_texts)
 	_check(menu_texts.is_empty(), "Zero visible text/numerals on Activity Menu (found: %s)" % str(menu_texts))

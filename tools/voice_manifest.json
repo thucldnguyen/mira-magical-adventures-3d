@@ -195,102 +195,157 @@
     },
     {
       "id": "garden.seed",
-      "exact_vi": "Con mang hạt giống đến chỗ đất mềm nhé!",
+      "exact_vi": "Con mang hạt giống đến luống đất nhé!",
       "speaker": "Labrador",
-      "event": "Deliberate Labrador help in Little Garden while holding seed",
-      "cancellation_rule": "Cancel immediately on planting, Home exit, or replay",
+      "event": "Seed help or first entry with empty beds",
+      "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
       "control_type": "all",
       "local_output_path": "assets/audio/vi/garden.seed.mp3",
       "reuse_status": "missing",
-      "missing_reason": "Planned Activity 3 (Little Garden); awaits Thuc approval and Astra ElevenLabs generation"
+      "missing_reason": "Awaiting script and budget confirmation. See docs/parallel/refinement/VOICE.md"
     },
     {
       "id": "garden.water",
       "exact_vi": "Con mang bình tưới đến gần cây nhé!",
       "speaker": "Labrador",
-      "event": "Deliberate Labrador help in Little Garden while watering",
-      "cancellation_rule": "Cancel immediately on watering, Home exit, or replay",
+      "event": "Water help or entry with dry beds",
+      "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
       "control_type": "all",
       "local_output_path": "assets/audio/vi/garden.water.mp3",
       "reuse_status": "missing",
-      "missing_reason": "Planned Activity 3 (Little Garden); awaits Thuc approval and Astra ElevenLabs generation"
+      "missing_reason": "Awaiting script and budget confirmation. See docs/parallel/refinement/VOICE.md"
     },
     {
       "id": "garden.harvest",
-      "exact_vi": "Con đến gần củ cà rốt để nhổ lên nhé!",
+      "exact_vi": "Cây lớn rồi! Con đến gần để thu hoạch nhé!",
       "speaker": "Labrador",
-      "event": "Deliberate Labrador help in Little Garden when crops are ready",
-      "cancellation_rule": "Cancel immediately on harvest, Home exit, or replay",
+      "event": "Harvest help or entry with ripe crops",
+      "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
       "control_type": "all",
       "local_output_path": "assets/audio/vi/garden.harvest.mp3",
       "reuse_status": "missing",
-      "missing_reason": "Planned Activity 3 (Little Garden); awaits Thuc approval and Astra ElevenLabs generation"
+      "missing_reason": "Awaiting script and budget confirmation. See docs/parallel/refinement/VOICE.md"
     },
     {
-      "id": "toys.watch",
-      "exact_vi": "Con nhìn xem bạn Gấu Bông trốn ở đâu nhé!",
+      "id": "garden.picked",
+      "exact_vi": "Ô, mình thu hoạch được rồi!",
       "speaker": "Labrador",
-      "event": "First teddy hiding demonstration in Missing Toys",
-      "cancellation_rule": "Cancel immediately on Home exit or replay",
+      "event": "First harvest",
+      "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
       "control_type": "all",
-      "local_output_path": "assets/audio/vi/toys.watch.mp3",
+      "local_output_path": "assets/audio/vi/garden.picked.mp3",
       "reuse_status": "missing",
-      "missing_reason": "Planned Activity 4 (Missing Toys); awaits Thuc approval and Astra ElevenLabs generation"
+      "missing_reason": "Awaiting script and budget confirmation. See docs/parallel/refinement/VOICE.md"
     },
     {
       "id": "toys.find",
       "exact_vi": "Con đến gần một chiếc giỏ để mở nắp nhé!",
       "speaker": "Labrador",
-      "event": "Deliberate Labrador search help in Missing Toys",
-      "cancellation_rule": "Cancel immediately on lid lift, Home exit, or replay",
+      "event": "Search help",
+      "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
       "control_type": "all",
       "local_output_path": "assets/audio/vi/toys.find.mp3",
       "reuse_status": "missing",
-      "missing_reason": "Planned Activity 4 (Missing Toys); awaits Thuc approval and Astra ElevenLabs generation"
+      "missing_reason": "Awaiting script and budget confirmation. See docs/parallel/refinement/VOICE.md"
+    },
+    {
+      "id": "toys.found",
+      "exact_vi": "Con tìm thấy rồi!",
+      "speaker": "Labrador",
+      "event": "First reunion",
+      "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/toys.found.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "Awaiting script and budget confirmation. See docs/parallel/refinement/VOICE.md"
     },
     {
       "id": "train.color",
-      "exact_vi": "Con đưa bạn đến toa tàu cùng màu với chiếc mũ nhé!",
+      "exact_vi": "Con đưa bạn đến toa tàu cùng màu với mũ của bạn nhé!",
       "speaker": "Labrador",
-      "event": "Color matching trip intro/help in Rainbow Train",
-      "cancellation_rule": "Cancel immediately on boarding, Home exit, or replay",
+      "event": "Color rule entry or help",
+      "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
       "control_type": "all",
       "local_output_path": "assets/audio/vi/train.color.mp3",
       "reuse_status": "missing",
-      "missing_reason": "Planned Activity 5 (Rainbow Train); awaits Thuc approval and Astra ElevenLabs generation"
+      "missing_reason": "Awaiting script and budget confirmation. See docs/parallel/refinement/VOICE.md"
     },
     {
       "id": "train.shape",
-      "exact_vi": "Con tìm cửa toa tàu có hình giống chiếc va li nhé!",
+      "exact_vi": "Con tìm cửa có hình giống chiếc va li nhé!",
       "speaker": "Labrador",
-      "event": "Shape matching trip intro/help in Rainbow Train",
-      "cancellation_rule": "Cancel immediately on boarding, Home exit, or replay",
+      "event": "Shape rule entry or help",
+      "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
       "control_type": "all",
       "local_output_path": "assets/audio/vi/train.shape.mp3",
       "reuse_status": "missing",
-      "missing_reason": "Planned Activity 5 (Rainbow Train); awaits Thuc approval and Astra ElevenLabs generation"
+      "missing_reason": "Awaiting script and budget confirmation. See docs/parallel/refinement/VOICE.md"
     },
     {
       "id": "train.size",
       "exact_vi": "Bạn nhỏ vào cửa nhỏ. Bạn lớn vào cửa lớn.",
       "speaker": "Labrador",
-      "event": "Size matching trip intro/help in Rainbow Train",
-      "cancellation_rule": "Cancel immediately on boarding, Home exit, or replay",
+      "event": "Size rule entry or help",
+      "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
       "control_type": "all",
       "local_output_path": "assets/audio/vi/train.size.mp3",
       "reuse_status": "missing",
-      "missing_reason": "Planned Activity 5 (Rainbow Train); awaits Thuc approval and Astra ElevenLabs generation"
+      "missing_reason": "Awaiting script and budget confirmation. See docs/parallel/refinement/VOICE.md"
+    },
+    {
+      "id": "train.bell",
+      "exact_vi": "Đủ bạn rồi! Con đến gần chiếc chuông nhé!",
+      "speaker": "Labrador",
+      "event": "Last boarding or bell help",
+      "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/train.bell.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "Awaiting script and budget confirmation. See docs/parallel/refinement/VOICE.md"
     },
     {
       "id": "treehouse.fit",
       "exact_vi": "Con mang miếng gỗ đến chỗ có hình giống nó nhé!",
       "speaker": "Labrador",
-      "event": "Deliberate Labrador placement help in Treehouse",
-      "cancellation_rule": "Cancel immediately on placement, Home exit, or replay",
+      "event": "Build entry or help",
+      "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
       "control_type": "all",
       "local_output_path": "assets/audio/vi/treehouse.fit.mp3",
       "reuse_status": "missing",
-      "missing_reason": "Planned Activity 6 (Treehouse); awaits Thuc approval and Astra ElevenLabs generation"
+      "missing_reason": "Awaiting script and budget confirmation. See docs/parallel/refinement/VOICE.md"
+    },
+    {
+      "id": "treehouse.placed",
+      "exact_vi": "Vừa khít rồi!",
+      "speaker": "Labrador",
+      "event": "First nonfinal fit",
+      "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/treehouse.placed.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "Awaiting script and budget confirmation. See docs/parallel/refinement/VOICE.md"
+    },
+    {
+      "id": "treehouse.decorate",
+      "exact_vi": "Nhà xong rồi! Con mang đồ trang trí đến hiên nhà nhé!",
+      "speaker": "Labrador",
+      "event": "House complete or decoration help",
+      "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/treehouse.decorate.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "Awaiting script and budget confirmation. See docs/parallel/refinement/VOICE.md"
+    },
+    {
+      "id": "toys.observe",
+      "exact_vi": "Con nhìn xem đồ chơi trốn ở đâu nhé!",
+      "speaker": "Labrador",
+      "event": "First reveal or watch help",
+      "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
+      "control_type": "all",
+      "local_output_path": "assets/audio/vi/toys.observe.mp3",
+      "reuse_status": "missing",
+      "missing_reason": "Awaiting script and budget confirmation. See docs/parallel/refinement/VOICE.md"
     },
     {
       "id": "dir.mac.up",

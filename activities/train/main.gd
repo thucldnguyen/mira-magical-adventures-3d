@@ -136,10 +136,10 @@ func _ready() -> void:
 	_setup_trip_entities(true)
 
 	# One-time gentle welcome if an approved clip exists; never loops or repeats!
-	if not welcomed and boarded_ids.is_empty():
+	if not welcomed and boarded_ids.is_empty() and AudioManager.has_voice_clip(_get_rule_cue(current_rule)):
 		welcomed = true
 		_persist_state()
-		labrador.speak_welcome_once(_get_rule_cue(current_rule))
+		labrador.offer_once(_get_rule_cue(current_rule))
 
 func _exit_tree() -> void:
 	_cancel_ride_effects()
@@ -469,6 +469,7 @@ func select_rule(new_rule: String, force_reversed: int = -1) -> void:
 		labrador.notify_player_action()
 	AudioManager.clear_dialogue_queue()
 	current_rule = new_rule
+	labrador.offer_once(_get_rule_cue(current_rule))
 	trip_index += 1
 	if force_reversed == 0:
 		reversed_targets = false
@@ -503,6 +504,7 @@ func replay_trip() -> void:
 func trigger_rainbow_ride() -> bool:
 	if not is_all_boarded() or is_riding:
 		return false
+	AudioManager.cancel_line("train.bell")
 	is_riding = true
 	_bell_swing_timer = 1.2
 	AudioManager.play_sfx("reunion_fanfare", 0.68, 1.08)
@@ -701,6 +703,8 @@ func _check_door_boarding() -> void:
 		var board_cols: Array[Color] = [Color.GOLD, Color.WHITE, Color.CYAN]
 		vfx.spawn_burst(target_car.get_door_world_pos() + Vector3(0, 1.1, -0.4), board_cols, 16, 3.4, 0.68, 0.08, 2.5)
 	if is_all_boarded():
+		AudioManager.cancel_line(_get_rule_cue(current_rule))
+		labrador.offer_once("train.bell")
 		AudioManager.play_sfx("cheer", 0.54, 1.04)
 	_refresh_bell_and_replay()
 

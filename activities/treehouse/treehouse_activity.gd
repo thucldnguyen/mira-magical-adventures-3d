@@ -86,6 +86,7 @@ func _ready() -> void:
 	_build_camera()
 	_build_hud()
 	_sync_visuals()
+	labrador.offer_once(_get_treehouse_help_cue())
 
 func _exit_tree() -> void:
 	_clear_touch_holds()
@@ -379,6 +380,11 @@ func _commit_part_fit(part_id: String) -> void:
 	carried_id = ""
 	fit_count += 1
 	AudioManager.cancel_line("treehouse.fit")
+	if state.is_complete():
+		AudioManager.cancel_line("treehouse.placed")
+		labrador.offer_once("treehouse.decorate")
+	else:
+		labrador.offer_once("treehouse.placed")
 
 	# 2. Gentle golden hammer flourish (no lightning, no camera shake!)
 	if mira.animator:
