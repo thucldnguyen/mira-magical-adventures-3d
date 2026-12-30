@@ -1,6 +1,7 @@
 # Shared Mira playground backlog
 
 ## Current
+- Future blog post • [Astra’s firsthand account of the four-agent handoff and Home screen](docs/BLOG_NOTES_FOUR_AGENTS.md). Add final review evidence and Mira’s playtest observations when available.
 Astra coordinates four isolated local worktrees for games 3–6. Thuc authorized implementation. Read [assignments](docs/parallel/README.md). Only Astra changes shared code, integrates and releases. Each agent owns its activity and its own STATUS.md. This overrides older same-checkout and shared-file instructions for this batch.
 - Production remains the two games from 868decd. Website commit 7e976e4. Local rollback tag rollback/mira-before-868decd in website repo. Restore just the game files from that tag if needed. Mac backup build/rollback-28da560. No new activities approved for release.
 - Dispatched all four Antigravity conversations on Neon Medium. See [live worktree links and review queue](docs/parallel/REVIEW.md). Production Web checksum matches the signed Mac package. Verified the live menu and Picnic in a simulated touch browser. Physical phone remains untested.
