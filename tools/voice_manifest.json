@@ -195,7 +195,7 @@
     },
     {
       "id": "garden.seed",
-      "exact_vi": "Con mang hạt giống đến luống đất nhé!",
+      "exact_vi": "Mira mang hạt giống đến luống đất nhé!",
       "speaker": "Labrador",
       "event": "Seed help or first entry with empty beds",
       "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
@@ -206,7 +206,7 @@
     },
     {
       "id": "garden.water",
-      "exact_vi": "Con mang bình tưới đến gần cây nhé!",
+      "exact_vi": "Mira mang bình tưới đến gần cây nhé!",
       "speaker": "Labrador",
       "event": "Water help or entry with dry beds",
       "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
@@ -217,7 +217,7 @@
     },
     {
       "id": "garden.harvest",
-      "exact_vi": "Cây lớn rồi! Con đến gần để thu hoạch nhé!",
+      "exact_vi": "Cây lớn rồi! Mira đến gần để thu hoạch nhé!",
       "speaker": "Labrador",
       "event": "Harvest help or entry with ripe crops",
       "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
@@ -239,7 +239,7 @@
     },
     {
       "id": "toys.find",
-      "exact_vi": "Con đến gần một chiếc giỏ để mở nắp nhé!",
+      "exact_vi": "Mira đến gần một chiếc giỏ để mở nắp nhé!",
       "speaker": "Labrador",
       "event": "Search help",
       "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
@@ -250,7 +250,7 @@
     },
     {
       "id": "toys.found",
-      "exact_vi": "Con tìm thấy rồi!",
+      "exact_vi": "Mira tìm thấy rồi!",
       "speaker": "Labrador",
       "event": "First reunion",
       "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
@@ -261,7 +261,7 @@
     },
     {
       "id": "train.color",
-      "exact_vi": "Con đưa bạn đến toa tàu cùng màu với mũ của bạn nhé!",
+      "exact_vi": "Mira đưa bạn đến toa tàu cùng màu với mũ của bạn nhé!",
       "speaker": "Labrador",
       "event": "Color rule entry or help",
       "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
@@ -272,7 +272,7 @@
     },
     {
       "id": "train.shape",
-      "exact_vi": "Con tìm cửa có hình giống chiếc va li nhé!",
+      "exact_vi": "Mira tìm cửa có hình giống chiếc va li nhé!",
       "speaker": "Labrador",
       "event": "Shape rule entry or help",
       "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
@@ -294,7 +294,7 @@
     },
     {
       "id": "train.bell",
-      "exact_vi": "Đủ bạn rồi! Con đến gần chiếc chuông nhé!",
+      "exact_vi": "Đủ bạn rồi! Mira đến gần chiếc chuông nhé!",
       "speaker": "Labrador",
       "event": "Last boarding or bell help",
       "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
@@ -305,7 +305,7 @@
     },
     {
       "id": "treehouse.fit",
-      "exact_vi": "Con mang miếng gỗ đến chỗ có hình giống nó nhé!",
+      "exact_vi": "Mira mang miếng gỗ đến chỗ có hình giống nó nhé!",
       "speaker": "Labrador",
       "event": "Build entry or help",
       "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
@@ -327,7 +327,7 @@
     },
     {
       "id": "treehouse.decorate",
-      "exact_vi": "Nhà xong rồi! Con mang đồ trang trí đến hiên nhà nhé!",
+      "exact_vi": "Nhà xong rồi! Mira mang đồ trang trí đến hiên nhà nhé!",
       "speaker": "Labrador",
       "event": "House complete or decoration help",
       "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
@@ -338,7 +338,7 @@
     },
     {
       "id": "toys.observe",
-      "exact_vi": "Con nhìn xem đồ chơi trốn ở đâu nhé!",
+      "exact_vi": "Mira nhìn xem đồ chơi trốn ở đâu nhé!",
       "speaker": "Labrador",
       "event": "First reveal or watch help",
       "cancellation_rule": "Cancel on task change, replay or Home. Never queue or repeat automatic prompts.",
