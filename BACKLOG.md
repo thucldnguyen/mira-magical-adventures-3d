@@ -1,11 +1,12 @@
 # Shared Mira playground backlog
 
 ## Current
+- **Release held** after [Astra’s combined review](docs/parallel/review/REPORT.md). Four missing card images, child-accessible garden reset, predictable toy hiding, incomplete spoken help and a six-card layout issue. The two-game release remains live.
 - Future blog post • [Astra’s firsthand account of the four-agent handoff and Home screen](docs/BLOG_NOTES_FOUR_AGENTS.md). Add final review evidence and Mira’s playtest observations when available.
 Astra coordinates four isolated local worktrees for games 3–6. Thuc authorized implementation. Read [assignments](docs/parallel/README.md). Only Astra changes shared code, integrates and releases. Each agent owns its activity and its own STATUS.md. This overrides older same-checkout and shared-file instructions for this batch.
 - Production remains the two games from 868decd. Website commit 7e976e4. Local rollback tag rollback/mira-before-868decd in website repo. Restore just the game files from that tag if needed. Mac backup build/rollback-28da560. No new activities approved for release.
 - Dispatched all four Antigravity conversations on Neon Medium. See [live worktree links and review queue](docs/parallel/REVIEW.md). Production Web checksum matches the signed Mac package. Verified the live menu and Picnic in a simulated touch browser. Physical phone remains untested.
-- Next Astra reviews each branch against its tests and rendered evidence, then verifies all six together. No ElevenLabs spend.
+- Next address the review findings and retest with real cards, audio and a phone. No ElevenLabs spend.
 
 ## M25 history
 M25 • Astra finished on Mac. [Mira behind the guests](docs/handoff/M25/behind.jpg) and [outer ridge](docs/handoff/M25/north.jpg). Supersedes M24 fences. Keep the clearing open with no perimeter fences and no camera fading. The original cottage garden remains. Edge cues appear only on contact.

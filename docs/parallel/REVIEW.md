@@ -1,13 +1,13 @@
 # Astra’s review queue
 
-Production is 868decd. Keep this file in the coordinator checkout. A branch can be assigned, active, ready for review, changes requested or accepted. A written claim alone cannot earn acceptance.
+**Hold.** See [Astra’s independent assessment and phone-sized captures](review/REPORT.md). Production is 868decd. Keep this file in the coordinator checkout. A branch can be assigned, active, ready for review, changes requested or accepted. A written claim alone cannot earn acceptance.
 
 | Activity | Evidence Astra must reproduce | State |
 |---|---|---|
-| Garden | Mixed beds, held watering, one harvest, leave and reload | Started |
-| Toys | Follow real swap, miss, replay same hide, recover once | Started |
-| Train | Three distinct rules, wrong then right, two seats, skip ride | Started |
-| Treehouse | All orders, half-built reload, replace decoration, no loss | Started |
+| Garden | Mixed beds, held watering, one harvest, leave and reload | Changes requested |
+| Toys | Follow real swap, miss, replay same hide, recover once | Changes requested |
+| Train | Three distinct rules, wrong then right, two seats, skip ride | Changes requested |
+| Treehouse | All orders, half-built reload, replace decoration, no loss | Changes requested |
 
 Read each worktree STATUS.md and git diff from the shared starting commit. Reject writes outside the owned paths. Import and run its test scene with isolated data. Inspect the rendered screen independently, keyboard and touch, no captions. Confirm Mira remains visible, no fence or repeated prompting, child can leave without reading, art matches the approved references, assets are licensed and voice gaps are honestly identified. Return specific repro steps to that agent. Record commit, evidence and verdict here.
 
