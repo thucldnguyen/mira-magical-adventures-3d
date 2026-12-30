@@ -47,6 +47,15 @@ func _ready() -> void:
 	check(not picnic.replay_btn.visible, "Final reward waits for four guests")
 	await deliver("elephant","apple","")
 	check(picnic.replay_btn.visible, "All plates full")
+	await walk(0, 0.0)
+	await walk(2, -4.7)
+	await walk(0, -5.5)
+	check(hero.position.z < -4.0 and hero.position.x < -5.3, "Walk behind the pig")
+	await walk(0, 5.5)
+	check(hero.position.z < -4.0 and hero.position.x > 5.3, "Cross behind all four friends")
+	await walk(0, 0.0)
+	await walk(2, 3.5)
+	check(hero.position.z > 3.3, "Walk back through the guests to the blanket")
 	for dir in [Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT,Vector2.UP]:
 		hero.test_input_override = dir
 		for tick in 180:

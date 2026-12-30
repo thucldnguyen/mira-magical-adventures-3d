@@ -1,8 +1,13 @@
 # Shared Mira playground backlog
 
 ## Current
+M25 • Astra finished on Mac. [Mira behind the guests](docs/handoff/M25/behind.jpg) and [outer ridge](docs/handoff/M25/north.jpg). Supersedes M24 fences. Keep the clearing open with no perimeter fences and no camera fading. The original cottage garden remains. Edge cues appear only on contact.
+- Godot 4.8 passed PicnicFriends 29/29, PlaygroundSlice 48/48, M23Verify 18/18 and PlayChecks 17/17 including flight at the northern ridge and returning to the valley. Inspected all four valley sides and picnic views. Legacy check.sh still has the same 14 failures and 31 passes. PlaygroundSlice and M23Verify still warn about shutdown cleanup.
+- Next check touch controls and framing on phone and Web. Keep manual lightning and maintain current voice budget. No publishing or paid calls.
+
+## M24 history
 M24 • Astra completed local Mac implementation and visual checks. [Four guests](docs/handoff/M24/picnic.jpg) and [rescue boundary](docs/handoff/M24/edge.jpg). M23 demo deleted after verdict. No paid generation or publishing.
-- Fixed camera. Walk to deliver apple to elephant, carrot to rabbit, corn to chicken and banana to pig. Replay rotates banana and watermelon. Use supplied animal animations only. See AGENTS.md. Both modes keep fences visible and signal inward turns. Occluders retain their shape.
+- Fixed camera. Walk to deliver apple to elephant, carrot to rabbit, corn to chicken and banana to pig. Replay rotates banana and watermelon. Use supplied animal animations only. See AGENTS.md. The old fence and fading treatment was rejected and removed in M25.
 - Godot 4.8 Mac passed PicnicFriends 26/26, PlaygroundSlice 48/48 and M23Verify 18/18. The last two report three objects each at shutdown. Rendered all five deliveries locally. Run each scene with Godot --headless --fixed-fps 60 --path . res://tests/PicnicFriends.tscn or substitute its suite name.
 - bash tools/check.sh still passes 31 and fails 14 with identical failures to build/m22-rescue.log. Next reconcile legacy automatic lightning and dependent rescue assertions with approved manual controls. Keep manual lightning. Verify Web and physical phone before claiming mobile parity. No new counting or voice work authorized. Avoid the obsolete monkey cue. Basket cue remains pending approval.
 

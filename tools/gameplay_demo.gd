@@ -49,7 +49,7 @@ func _run_playthrough() -> void:
 
 	# 8-15s: Push apple & walk squarely into CentralTestTree -> bump, leaf burst, smooth detour!
 	await _steer_to(Vector3(-2.4, 0.0, 4.6), 0.8, 2.5)
-	await _steer_to(Vector3(0.0, 0.0, 8.2), 0.6, 3.0)
+	await _steer_to(Vector3(2.65, 0.0, 8.2), 0.6, 3.0)
 	await _hold_dir(Vector2(0.0, -1.0), 3.2)
 
 	# 15-26s: Kick ball -> Space takeoff -> steer over Crystal River (water ripples!) -> AIRBORNE lightning on the bubble frog!

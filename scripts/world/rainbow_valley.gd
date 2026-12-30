@@ -2,7 +2,6 @@ class_name RainbowValley
 extends Node3D
 
 var vfx: VFXManager
-var occlusion_fader: OcclusionFader
 var mira: MiraController
 var nav_region: NavigationRegion3D
 var windmill_blades: Node3D
@@ -39,11 +38,10 @@ const CREATURE_SPAWNS := {
 	"grumpy_cloud": Vector3(-31.65,0,43.8),
 }
 
-func build_world(p_mira: MiraController, p_vfx: VFXManager, p_fader: OcclusionFader) -> void:
+func build_world(p_mira: MiraController, p_vfx: VFXManager) -> void:
 	_rng.seed = 202604
 	mira = p_mira
 	vfx = p_vfx
-	occlusion_fader = p_fader
 
 	add_child(woodland)
 	_build_lighting_and_sky()
@@ -132,11 +130,11 @@ func _build_ground_and_valley_perimeter() -> void:
 		"res://assets/kaykit/decoration/nature/mountain_B_grass_trees.gltf",
 	]
 	for x in range(-68, 70, 12):
-		_disable_shadows(_spawn_kaykit(hill_models[absi(x) % hill_models.size()], Vector3(x, 0, -60.5), 4.6, _rng.randf_range(0, TAU)))
-		_disable_shadows(_spawn_kaykit(hill_models[absi(x + 3) % hill_models.size()], Vector3(x, 0, 60.5), 4.0, _rng.randf_range(0, TAU)))
+		_disable_shadows(_spawn_kaykit(hill_models[absi(x) % hill_models.size()], Vector3(x, 0, -63.0), 4.6, _rng.randf_range(0, TAU)))
+		_disable_shadows(_spawn_kaykit(hill_models[absi(x + 3) % hill_models.size()], Vector3(x, 0, 63.0), 4.0, _rng.randf_range(0, TAU)))
 	for z in range(-56, 58, 12):
-		_disable_shadows(_spawn_kaykit(hill_models[absi(z) % hill_models.size()], Vector3(-68.0, 0, z), 4.4, _rng.randf_range(0, TAU)))
-		_disable_shadows(_spawn_kaykit(hill_models[absi(z + 2) % hill_models.size()], Vector3(68.0, 0, z), 4.4, _rng.randf_range(0, TAU)))
+		_disable_shadows(_spawn_kaykit(hill_models[absi(z) % hill_models.size()], Vector3(-71.0, 0, z), 4.4, _rng.randf_range(0, TAU)))
+		_disable_shadows(_spawn_kaykit(hill_models[absi(z + 2) % hill_models.size()], Vector3(71.0, 0, z), 4.4, _rng.randf_range(0, TAU)))
 
 	# Gentle drifting KayKit 3D clouds high overhead (outside gameplay occlusion)
 	for cp in [Vector3(-28, 12.5, -24), Vector3(18, 13.0, -22), Vector3(-14, 12.0, 28), Vector3(26, 13.5, 16)]:
@@ -232,8 +230,6 @@ func _build_cottage_and_mother_rabbit() -> void:
 	var cottage := _spawn_kaykit("res://assets/kaykit/buildings/red/building_home_B_red.gltf", Vector3(0.0, 0.0, -8.8), 4.6, 0.0)
 	if cottage:
 		cottage.name = "MotherRabbitCottage"
-		if occlusion_fader:
-			occlusion_fader.register_occluder(cottage, 4.4, 5.5)
 
 	# Cozy KayKit Village Well beside the cottage garden!
 	_spawn_kaykit("res://assets/kaykit/buildings/red/building_well_red.gltf", Vector3(6.6, 0.0, -7.2), 2.8, 0.3)
@@ -313,9 +309,9 @@ func _build_landmarks_and_props() -> void:
 		add_child(mf)
 
 	# Central Meadow toys & classic Tree Problem test tree (KayKit sculpted tree!)
-	_spawn_tree(Vector3(0.0, 0.0, 6.2), "CommonTree_3", true, "CentralTestTree")
-	_spawn_tree(Vector3(-4.8, 0.0, 8.2), "CommonTree_5", true)
-	_spawn_tree(Vector3(5.0, 0.0, 7.6), "CherryBlossom_5", true)
+	_spawn_tree(Vector3(2.65, 0.0, 6.2), "CommonTree_3", "CentralTestTree")
+	_spawn_tree(Vector3(-4.8, 0.0, 8.2), "CommonTree_5")
+	_spawn_tree(Vector3(5.0, 0.0, 7.6), "CherryBlossom_5")
 
 	var ball := InteractiveProps.RollableToy.new()
 	ball.name = "KickBall"
@@ -341,14 +337,14 @@ func _build_landmarks_and_props() -> void:
 	ms1.setup(vfx)
 	add_child(ms1)
 	for tp in [Vector3(-14.5, 0, -14.0), Vector3(-28.5, 0, -4.0), Vector3(-31.5, 0, -15.0), Vector3(-19.0, 0, -2.5)]:
-		_spawn_tree(tp, "CommonTree_3" if int(absf(tp.x)) % 2 == 0 else "CommonTree_5", true)
+		_spawn_tree(tp, "CommonTree_3" if int(absf(tp.x)) % 2 == 0 else "CommonTree_5")
 	var ff := InteractiveProps.CritterReactor.new()
 	ff.setup("firefly", Vector3(-23.0, 0, -7.0))
 	add_child(ff)
 
 	# --- REGION 2: CRYSTAL RIVERBANK (East) ---
 	for tp in [Vector3(19.5, 0, -5.5), Vector3(28.5, 0, -4.5), Vector3(29.5, 0, 8.5), Vector3(19.0, 0, 9.5)]:
-		_spawn_tree(tp, "CherryBlossom_5" if tp.z < 0 else "CommonTree_5", true)
+		_spawn_tree(tp, "CherryBlossom_5" if tp.z < 0 else "CommonTree_5")
 	for fp in [Vector3(20.0, 0, -1.8), Vector3(27.5, 0, 5.8)]:
 		var mf2 := InteractiveProps.MagicFlower.new()
 		mf2.position = fp
@@ -366,8 +362,6 @@ func _build_landmarks_and_props() -> void:
 	var mill := _spawn_kaykit("res://assets/kaykit/buildings/blue/building_windmill_blue.gltf", Vector3(-19.5, 0, 21.5), 4.2, 0.3)
 	if mill:
 		mill.name = "SunflowerWindmill"
-		if occlusion_fader:
-			occlusion_fader.register_occluder(mill, 3.2, 6.0)
 		var wcol_body := StaticBody3D.new()
 		wcol_body.collision_layer = 1
 		var wcs := CollisionShape3D.new()
@@ -450,7 +444,7 @@ func _spawn_kaykit(res_path: String, pos: Vector3, scl: float, rot_y: float = 0.
 		add_child(sb)
 	return node
 
-func _spawn_tree(pos: Vector3, variant: String, register_occluder: bool, custom_name: String = "") -> void:
+func _spawn_tree(pos: Vector3, variant: String, custom_name: String = "") -> void:
 	var tree_body := InteractiveProps.BumpableTree.new()
 	tree_body.name = custom_name if not custom_name.is_empty() else "Tree"
 	tree_body.position = pos
@@ -460,9 +454,6 @@ func _spawn_tree(pos: Vector3, variant: String, register_occluder: bool, custom_
 	tree_body.add_child(vis)
 	tree_body.visual = vis
 	tree_body.add_to_group("apple_trees")
-	# Hide the foreground trunk cleanly when directly blocking Mira's sightline (e.g., CentralTestTree at spawn).
-	if register_occluder and occlusion_fader:
-		occlusion_fader.register_occluder(tree_body, 0.85, 3.6)
 	# Narrow trunk collider matching visible bark!
 	var col := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()

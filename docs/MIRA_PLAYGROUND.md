@@ -8,7 +8,7 @@ Mira is Thuc’s daughter, three years old, and the only player. She loved her f
 
 **Asset rule for all activities.** Reuse approved characters. Choose new species by testing licensed pre-rigged assets with supplied animations. Change the species or food when clips are unsuitable. Never sculpt, rig or animate an animal yourself.
 
-**Navigation.** Keep picnic screen directions fixed. Both picnic and rescue show a permanent perimeter and an inward arrow with a soft sound on contact. Turn back to dismiss it. Obscuring trees and rocks keep their silhouettes.
+**Navigation.** Keep the fixed picnic camera and screen-aligned movement. Mira must be free to walk around and behind the animals. Preserve an open landscape with scattered rocks and hills at the edges. Never fence in the play area or put a barrier between Mira and her friends. Keep the cottage garden gate. Keep scenery opaque, with no camera cutouts or fading. Move obstructive scenery away from important sightlines.
 
 ## What Mira should experience
 

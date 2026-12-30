@@ -34,6 +34,7 @@ func plant(world: Node3D, mask: Image) -> void:
 			_put(["Flower_1_Group","Clover_1","Flower_3_Group","Flower_4_Group","Fern_1"][i%5],p,0.16 if i%5==4 else rng.randf_range(0.24,0.49))
 		if i%10==0 and coverage<0.05 and p.length()>10:
 			_put("Bush_Common_Flowers",p,rng.randf_range(0.32,0.74))
+	_outcrops()
 	# Tile batches so a close camera doesn't draw the entire valley.
 	for tile in batches:
 		for key in batches[tile]:
@@ -90,14 +91,12 @@ func _ridges(world: Node3D) -> void:
 		var count := ceili(a.distance_to(b)/2.55)
 		for i in count+1:
 			var p := a.lerp(b,float(i)/count)
-			var rock: Node3D = world._spawn_kaykit(ROOT+"Rock_Big_1.gltf",Layout.ground(p),rng.randf_range(0.62,0.81),rng.randf()*TAU)
-			world.occlusion_fader.register_occluder(rock,1.8,2.8)
+			world._spawn_kaykit(ROOT+"Rock_Big_1.gltf",Layout.ground(p),rng.randf_range(0.62,0.81),rng.randf()*TAU)
 			var side := a.direction_to(b).orthogonal()
 			for sign_x in [-1,1]:
 				_put("Bush_Long_1",p+side*sign_x*1.6,rng.randf_range(0.51,0.83))
 			if i%3==0:
-				var pine: Node3D = world._spawn_kaykit(ROOT+"Pine_2.gltf",Layout.ground(p)+Vector3.UP*1.15,0.73,rng.randf()*TAU)
-				world.occlusion_fader.register_occluder(pine,1.8,6)
+				world._spawn_kaykit(ROOT+"Pine_2.gltf",Layout.ground(p)+Vector3.UP*1.15,0.73,rng.randf()*TAU)
 
 func _landmarks(world: Node3D) -> void:
 	for rid in Layout.TRAILS:
@@ -125,7 +124,7 @@ func _landmarks(world: Node3D) -> void:
 			var at := den + Vector2.from_angle(i*PI/6)*6.6
 			if absf(at.x-den.x)<2 or (at.y>den.y and absf(at.x-den.x)<4):
 				continue
-			world._spawn_tree(Layout.ground(at),"CherryBlossom_5" if rid=="golden" else ("Pine_4" if rid=="white" else "CommonTree_5"),true)
+			world._spawn_tree(Layout.ground(at),"CherryBlossom_5" if rid=="golden" else ("Pine_4" if rid=="white" else "CommonTree_5"))
 			_put("Rock_Medium_2",at+Vector2(1.4,0.6),0.68)
 	for side in [-1,1]:
 		for j in 10:
@@ -139,4 +138,21 @@ func _landmarks(world: Node3D) -> void:
 	for p in [Vector2(-54,4),Vector2(-42,-5),Vector2(-14,-42),Vector2(0,-28),Vector2(23,-43),Vector2(55,-36),Vector2(28,39),Vector2(53,43),Vector2(-54,26),Vector2(-8,48)]:
 		world._disable_shadows(world._spawn_kaykit("res://assets/kaykit/decoration/nature/hills_B_trees.gltf",Layout.ground(p),4.5,rng.randf()*TAU,true,2.5))
 		for j in 2:
-			world._spawn_tree(Layout.ground(p+Vector2.from_angle(j*3.14)*6),"CommonTree_3",true)
+			world._spawn_tree(Layout.ground(p+Vector2.from_angle(j*3.14)*6),"CommonTree_3")
+
+# Break up the feet of the existing mountain ranges. Keep the near bank low
+# so the camera can see Mira without making the landscape transparent.
+func _outcrops() -> void:
+	for normal in [Vector2.UP, Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN]:
+		var tangent: Vector2 = normal.orthogonal()
+		var span := absf(tangent.dot(Layout.HALF))
+		var offset := -span
+		while offset < span:
+			var base: Vector2 = normal * Layout.HALF + tangent * offset
+			var near: bool = normal == Vector2.DOWN
+			var depth := rng.randf_range(4.8, 6.1)
+			var size := rng.randf_range(0.98, 1.35)
+			if not near:
+				_put("Rock_Big_1", base + normal * depth, size)
+			_put("Rock_Big_1", base + normal * 2.0 + tangent * 1.4, rng.randf_range(0.24, 0.38) if near else 0.53)
+			offset += rng.randf_range(3.3, 6.8)

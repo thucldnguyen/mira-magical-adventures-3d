@@ -94,15 +94,13 @@ func _ready() -> void:
 
 	_prev_pos = global_position
 
-var boundary: Node3D
+var boundary: Node
 
 func setup_world_refs(p_vfx: VFXManager) -> void:
 	boundary = preload("res://scripts/world/play_boundary.gd").new()
 	boundary.name = "PlayBoundary"
 	add_child(boundary)
-	boundary.top_level = true
-	boundary.global_transform = Transform3D.IDENTITY
-	boundary.setup(self,world_min,world_max,not allow_powers)
+	boundary.setup(self)
 	vfx = p_vfx
 	hammer.setup(self, animator, vfx)
 

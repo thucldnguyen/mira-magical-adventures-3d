@@ -1,35 +1,14 @@
-extends Node3D
+extends Node
 
-# Reuse one fence kit. Instance each part across the perimeter in one draw batch.
-const FENCE := preload("res://assets/models/fence.glb")
+# Only give feedback when Mira pushes past the edge of the landscape.
 const ARROW := preload("res://assets/ui/arrow_up.svg")
 var hero: Node3D
 var direction := Vector2.ZERO
 var _arrow: Control
 var _cooldown := 0.0
 
-func setup(actor: Node3D, lo: Vector2, hi: Vector2, picnic: bool) -> void:
+func setup(actor: Node3D) -> void:
 	hero = actor
-	var a := lo - Vector2(0.48,0.6)
-	var b := hi + Vector2(0.48,0.6)
-	var frames: Array[Transform3D] = []
-	for z in [a.y,b.y]:
-		_row(frames, Vector3(a.x,0,z),Vector3(b.x,0,z),picnic)
-	for x in [a.x,b.x]:
-		_row(frames, Vector3(x,0,a.y),Vector3(x,0,b.y),picnic)
-	var kit := FENCE.instantiate()
-	for piece in kit.find_children("*","MeshInstance3D",true,false):
-		var batch := MultiMesh.new()
-		batch.transform_format = MultiMesh.TRANSFORM_3D
-		batch.mesh = piece.mesh
-		batch.instance_count = frames.size()
-		for i in frames.size():
-			batch.set_instance_transform(i, frames[i] * piece.transform)
-		var row := MultiMeshInstance3D.new()
-		row.multimesh = batch
-		row.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(row)
-	kit.free()
 	var layer := CanvasLayer.new()
 	layer.layer = 4
 	add_child(layer)
@@ -40,14 +19,6 @@ func setup(actor: Node3D, lo: Vector2, hi: Vector2, picnic: bool) -> void:
 	_arrow.hide()
 	layer.add_child(_arrow)
 	_arrow.draw.connect(_backdrop)
-
-func _row(frames: Array[Transform3D], start: Vector3, finish: Vector3, picnic: bool) -> void:
-	var length := start.distance_to(finish)
-	var count := ceili(length/2.3)
-	var yaw := 0.0 if start.z == finish.z else PI/2
-	var basis_row := Basis(Vector3.UP,yaw).scaled_local(Vector3(length/(count*2),0.32 if picnic else 0.57,0.74))
-	for i in count:
-		frames.append(Transform3D(basis_row,start.lerp(finish,(i+0.5)/count)))
 
 func _backdrop() -> void:
 	_arrow.draw_circle(_arrow.pivot_offset,35,Color("ffcf4f"))

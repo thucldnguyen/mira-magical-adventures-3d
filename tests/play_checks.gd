@@ -23,7 +23,7 @@ func _ready() -> void:
 	check(polygons > 5,"Baked navigation polygons %d"%polygons)
 	var ball: RigidBody3D = valley.get_node("KickBall")
 	var apple: RigidBody3D = valley.get_node("FallenApple")
-	ball.position = Vector3(0,0.45,4.0)
+	ball.position = Vector3(2.65,0.45,4.0)
 	apple.position = Vector3(5.2,0.33,-1.0)
 	ball.linear_velocity = Vector3(0,0,7.5)
 	apple.linear_velocity = Vector3(0,0,-6)
@@ -58,13 +58,13 @@ func _ready() -> void:
 			walked = walked and not rabbit.rescue_bubble.visible
 	check(not crossed.values().has(false) and dry and walked,"All three use the bridge without bubbles")
 	var gray: RabbitCompanion = valley.rabbits.gray
-	gray.position = Vector3(0,0,9)
+	gray.position = Vector3(2.65,0,9)
 	# Stay outside the automatic handoff zone.
-	hero.position = Vector3(0,0,2.25)
+	hero.position = Vector3(2.65,0,2.25)
 	var clear := true
 	for tick in 90:
 		await wait_frames(1)
-		clear = clear and gray.position.distance_to(Vector3(0,0,6.2)) > 0.65
+		clear = clear and gray.position.distance_to(Vector3(2.65,0,6.2)) > 0.65
 	check(clear and gray.position.z < 6.2,"Follower takes a detour around a trunk")
 	gray.nav_agent.navigation_layers = 2
 	hero.position = Vector3(-20,0,12)
@@ -101,6 +101,15 @@ func _ready() -> void:
 			ok = ok and not restored.trick.visible
 		check(ok,restored.MODELS[id]+" stays friendly on restore")
 		restored.queue_free()
+	hero.position = Vector3(0,0,hero.world_min.y + 2)
+	hero.toggle_flight_manual()
+	await wait_frames(60)
+	hero.test_input_override = Vector2.UP
+	await wait_frames(50)
+	check(hero.position.y > 2.5 and is_equal_approx(hero.position.z, hero.world_min.y), "Flight stops at the outer ridge")
+	hero.test_input_override = Vector2.DOWN
+	await wait_frames(15)
+	check(hero.position.z > hero.world_min.y + 1, "Can fly back into the valley")
 	main.queue_free()
 	AudioManager.clear_dialogue_queue()
 	for player in AudioManager.get_children():

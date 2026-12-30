@@ -10,8 +10,8 @@ extends Node3D
 #   and warmly refuses Banana (nonverbal sniff + gentle head shake, Mira retains banana, quiet!).
 # - Always-reachable Home (top-left + Esc) & Labrador 2D guide (top-right + H), zero child text!
 
-const PLAY_MIN := Vector2(-6.85, -0.55)
-const PLAY_MAX := Vector2(6.85, 4.55)
+const PLAY_MIN := Vector2(-8.55, -5.75)
+const PLAY_MAX := Vector2(8.55, 6.65)
 
 const BLANKET_POS := Vector3(0.0, 0.0, 1.35)
 const MIRA_SPAWN := Vector3(0.0, 0.0, 3.45)
@@ -144,16 +144,20 @@ func _build_lighting_and_clearing() -> void:
 	add_child(ground)
 
 	# Background Rainbow Valley framing (clearly OUTSIDE the walking clearing so zero occlusion!)
-	_spawn_scenery("res://assets/kaykit/buildings/red/building_home_B_red.gltf", Vector3(-6.4, 0.0, -8.8), 4.0, 0.28)
-	_spawn_scenery("res://assets/kaykit/buildings/red/building_well_red.gltf", Vector3(-1.8, 0.0, -7.8), 2.3, 0.4)
-	for fx in [-10.0, -7.6, 5.2, 7.6, 10.0]:
-		_spawn_scenery("res://assets/models/fence.glb", Vector3(fx, 0.0, -5.6), 1.0, 0.0)
+	_spawn_scenery("res://assets/kaykit/buildings/red/building_home_B_red.gltf", Vector3(-6.4, 0.0, -10.4), 4.0, 0.28)
+	_spawn_scenery("res://assets/kaykit/buildings/red/building_well_red.gltf", Vector3(-1.8, 0.0, -8.9), 2.3, 0.4)
+	# Scattered outcrops frame a walkable meadow shared with the animals.
+	for stone in [Vector3(-9.9,0,-4.9), Vector3(-3.7,0,-8.6), Vector3(3.3,0,-8.6),
+			Vector3(5.1,0,-7.2), Vector3(9.9,0,3.0), Vector3(-9.65,0,5.4),
+			Vector3(-8.0,0,7.4), Vector3(5.7,0,7.8)]:
+		var rock := _spawn_scenery("res://assets/quaternius/Rock_Big_1.gltf", stone, 0.29 if stone.z > 0 else 0.51, stone.x)
+		_disable_shadows(rock)
 	_spawn_scenery("res://assets/quaternius/CommonTree_3.gltf", Vector3(-9.8, 0.0, -3.5), 1.7, 0.5)
-	_spawn_scenery("res://assets/quaternius/CherryBlossom_5.gltf", Vector3(8.6, 0.0, -5.2), 1.8, -0.4)
-	_spawn_scenery("res://assets/quaternius/CommonTree_5.gltf", Vector3(9.4, 0.0, -0.4), 1.6, 1.1)
-	_spawn_scenery("res://assets/quaternius/Bush_Common_Flowers.gltf", Vector3(-7.6, 0.0, -2.0), 1.35, 0.3)
-	_spawn_scenery("res://assets/quaternius/Bush_Common_Flowers.gltf", Vector3(7.4, 0.0, -2.6), 1.35, 1.8)
-	for fp in [Vector3(-7.8, 0.0, 3.5), Vector3(-6.8, 0.0, -4.6), Vector3(7.8, 0.0, 1.2), Vector3(0.4, 0.0, -5.0)]:
+	_spawn_scenery("res://assets/quaternius/CherryBlossom_5.gltf", Vector3(10.6, 0.0, -6.9), 1.8, -0.4)
+	_spawn_scenery("res://assets/quaternius/CommonTree_5.gltf", Vector3(10.9, 0.0, -0.4), 1.6, 1.1)
+	_spawn_scenery("res://assets/quaternius/Bush_Common_Flowers.gltf", Vector3(-9.3, 0.0, -2.0), 1.35, 0.3)
+	_spawn_scenery("res://assets/quaternius/Bush_Common_Flowers.gltf", Vector3(9.4, 0.0, -2.6), 1.35, 1.8)
+	for fp in [Vector3(-9.1, 0.0, 3.5), Vector3(-6.8, 0.0, -6.6), Vector3(9.1, 0.0, 1.2), Vector3(0.4, 0.0, -6.6)]:
 		_spawn_scenery("res://assets/quaternius/Flower_3_Group.gltf", fp, 1.4, fp.x)
 
 	# Distant valley hills framing the horizon cleanly
@@ -208,12 +212,12 @@ func _build_camera() -> void:
 	camera.far = 110.0
 	add_child(camera)
 	camera.global_position = Vector3(0.0, 10.9, 13.5)
-	camera.look_at(Vector3(0.0, 0.75, 1.15), Vector3.UP)
+	camera.look_at(Vector3(0.0, 0.75, 0.45), Vector3.UP)
 	camera.current = true
 
 func _fit_camera() -> void:
 	var viewport := get_viewport().get_visible_rect().size
-	camera.size = maxf(10.2,18.8*viewport.y/viewport.x)
+	camera.size = maxf(11.7,20.8*viewport.y/viewport.x)
 
 func _build_picnic_props_and_elephant() -> void:
 	# Cozy red-and-cream gingham picnic blanket
@@ -254,6 +258,16 @@ func _build_picnic_props_and_elephant() -> void:
 		guest.setup(info[1],info[3],info[4],info[5])
 		guests[info[0]] = guest
 
+	# Leave space to walk around and behind each guest.
+	for id in guests:
+		var body := StaticBody3D.new()
+		var collider := CollisionShape3D.new()
+		var shape := CylinderShape3D.new()
+		shape.radius = 0.85 if id == "elephant" else 0.52
+		collider.shape = shape
+		body.add_child(collider)
+		body.position = guests[id].position + Vector3.UP
+		add_child(body)
 	_set_fruit()
 	for def in [
 		{"id": "apple", "pos": APPLE_SPOT},
@@ -297,6 +311,11 @@ func _refresh_replay_visibility() -> void:
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(mira):
 		return
+	# Round the meadow corners away from the controls. Leave the whole
+	# row behind the animals open, even for straight arrow-key walks.
+	var edge := smoothstep(5.0, 8.55, absf(mira.position.x))
+	mira.world_min.y = PLAY_MIN.y + 2.65 * edge
+	mira.world_max.y = PLAY_MAX.y - 3.25 * edge
 	if _post_drop_cooldown > 0.0:
 		_post_drop_cooldown = maxf(0.0, _post_drop_cooldown - delta)
 
@@ -356,7 +375,7 @@ func _check_return_basket() -> void:
 		AudioManager.cancel_line("picnic.return")
 
 func _check_guest_offer() -> void:
-	if carried_food == null or mira.position.z > 0.6:
+	if carried_food == null or mira.position.z > 0.6 or mira.position.z < ELEPHANT_POS.z:
 		_last_offer = ""
 		return
 	# A separate approach lane for each plate. Never trigger the neighbouring guest.

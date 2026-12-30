@@ -2,7 +2,6 @@ extends Node3D
 
 var vfx: VFXManager
 var camera: FixedTopDownCamera
-var occlusion_fader: OcclusionFader
 var mira: MiraController
 var valley: RainbowValley
 var hud: HUDController
@@ -20,10 +19,6 @@ func _ready() -> void:
 	vfx.name = "VFXManager"
 	add_child(vfx)
 
-	occlusion_fader = OcclusionFader.new()
-	occlusion_fader.name = "OcclusionFader"
-	add_child(occlusion_fader)
-
 	mira = MiraController.new()
 	mira.name = "Mira"
 	mira.position = Vector3(0.0, 0.0, 1.8)
@@ -36,13 +31,10 @@ func _ready() -> void:
 	camera.current = true
 	camera.set_target(mira, true)
 
-	occlusion_fader.camera = camera
-	occlusion_fader.target = mira
-
 	valley = RainbowValley.new()
 	valley.name = "RainbowValley"
 	add_child(valley)
-	valley.build_world(mira, vfx, occlusion_fader)
+	valley.build_world(mira, vfx)
 
 	hud = HUDController.new()
 	hud.name = "HUD"

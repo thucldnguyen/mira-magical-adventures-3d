@@ -180,8 +180,8 @@ func _test_live_world_scenarios() -> void:
 		var mesh: MeshInstance3D = creature.model_node.find_children("*","MeshInstance3D",true,false)[0]
 		record("Animals",creature.MODELS[id]+" moves its rig",moved and mesh.skin!=null and mesh.get_node(mesh.skeleton)==sk)
 	record("Trees","Four textured canopy variants loaded",valley.woodland.foliage.size()==4)
-	# --- TEST A: THE TREE PROBLEM (Hold Up squarely against CentralTestTree at (0,0,6.2)) ---
-	mira.global_position = Vector3(0.0, 0.0, 8.2)
+	# --- TEST A: THE TREE PROBLEM (Hold Up squarely against CentralTestTree at (2.65,0,6.2)) ---
+	mira.global_position = Vector3(2.65, 0.0, 8.2)
 	mira.test_input_override = Vector2(0.0, -1.0) # Straight Up into tree center!
 	await _wait_seconds(3.6)
 	var detoured_past := mira.global_position.z < 5.2
