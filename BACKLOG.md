@@ -1,6 +1,7 @@
 # Shared Mira playground backlog
 
 ## Current
+- Astra refining Home and generating four cards. Resume only the four recorded Neon conversations. Retest before any voice spend. No production release this round.
 - **Release held** after [Astra’s combined review](docs/parallel/review/REPORT.md). Four missing card images, child-accessible garden reset, predictable toy hiding, incomplete spoken help and a six-card layout issue. The two-game release remains live.
 - Future blog post • [Astra’s firsthand account of the four-agent handoff and Home screen](docs/BLOG_NOTES_FOUR_AGENTS.md). Add final review evidence and Mira’s playtest observations when available.
 Astra coordinates four isolated local worktrees for games 3–6. Thuc authorized implementation. Read [assignments](docs/parallel/README.md). Only Astra changes shared code, integrates and releases. Each agent owns its activity and its own STATUS.md. This overrides older same-checkout and shared-file instructions for this batch.

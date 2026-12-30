@@ -27,3 +27,7 @@ All assets used in **Mira’s Magical Adventures 3D** are stored locally inside 
 | **Foley Impact & Footstep SFX (10 OGGs)** | Kenney Impact/Footstep audio via `Mira_Mino_Studio-e05-3d/studio/sfx/` | CC0 1.0 | Copied to `assets/audio/sfx/` for wood bumps, bridge footsteps, grass steps, and toy kicks. |
 | **Rainbow Valley 3D World & Animal Models (26 GLBs)** | Original procedural Blender 4.5.13 script (`tools/build_world_assets.py`) | Original (this project) | Mother Rabbit, White/Golden/Gray Rabbits, Cottage, Windmill, Wide Bridge, 3 Tree variants (with fadeable canopies), Giant Mushroom, Sunflower, Magic Flowers, Magic Stone, Rocks, Bushes, Fences, Hollow Log, Carrot Bed, Apple, Ball. Forest Puff, Bubble Mischief and Grumpy Cloud are legacy files. The active animal models are listed separately. |
 | **Magical & Nature SFX (14 WAVs)** | Original Python synthesizer (`tools/build_sfx.py`) | Original (this project) | Takeoff whoosh, flight hum, soft landing, hammer charge, magical lightning strike, transformation sparkle, rabbit hop, flower bloom, mushroom chime, stone chime, water splash, bird chirp, reunion fanfare, valley breeze ambience. |
+
+## Six-game playground illustrations
+
+Astra generated assets/ui/playground_bg.png and activities/{garden,toys,train,treehouse}/card.png using OpenAI image generation and the project's approved Mira artwork as reference. The source PNGs remain full resolution. Godot imports the pictures at up to 768 pixels wide for the cards and 1920 for the landscape.

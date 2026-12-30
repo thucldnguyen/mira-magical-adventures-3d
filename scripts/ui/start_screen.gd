@@ -153,10 +153,17 @@ func _build_ui() -> void:
 	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	var tex := load("res://assets/ui/start_screen_bg.png") as Texture2D
+	var available := _get_available_activities()
+	var playground := available.size() > 2
+	var tex := load("res://assets/ui/playground_bg.png" if playground else "res://assets/ui/start_screen_bg.png") as Texture2D
 	if tex:
 		_bg.texture = tex
 	add_child(_bg)
+	if playground:
+		_bg.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		_bg.stretch_mode = TextureRect.STRETCH_SCALE
+		resized.connect(_fit_playground)
+		_fit_playground()
 
 	# Smooth vertical gradient scrim (0% top -> 26% bottom) so cards pop with zero hard horizon line!
 	var scrim := TextureRect.new()
@@ -182,13 +189,12 @@ func _build_ui() -> void:
 	# 2. Illustrated Activity Cards Grid
 	# At two choices, place cards cleanly in the lower half so Mira's smiling face & eyes
 	# on the title artwork stay completely visible and unobstructed!
-	var available := _get_available_activities()
 	var center := CenterContainer.new()
 	center.name = "ActivityMenuCenter"
-	center.anchor_left = 0.04
+	center.anchor_left = 0.33 if playground else 0.04
 	center.anchor_right = 0.96
-	center.anchor_top = 0.49 if available.size() <= 2 else 0.16
-	center.anchor_bottom = 0.96 if available.size() <= 2 else 0.88
+	center.anchor_top = 0.49 if available.size() <= 2 else 0.18
+	center.anchor_bottom = 0.96 if available.size() <= 2 else 0.94
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 
@@ -364,13 +370,20 @@ func _create_activity_card(act: Dictionary, index: int, card_size: Vector2) -> D
 		"accent": act["border"],
 	}
 
+# Keep Mira on the left as wide phones and narrower tablets crop the landscape.
+func _fit_playground() -> void:
+	var vp := get_viewport_rect().size
+	var art := _bg.texture.get_size()
+	_bg.size = art * maxf(vp.x / art.x, vp.y / art.y)
+	_bg.position = (vp - _bg.size) * Vector2(0.22, 0.40)
+
 func _compute_card_size(count: int) -> Vector2:
 	var vp := get_viewport_rect().size
 	if vp.x <= 1.0 or vp.y <= 1.0:
 		vp = Vector2(1280.0, 720.0)
 	var cols := mini(3, maxi(1, count))
 	var gap := 28.0 * float(cols - 1)
-	var max_w := (vp.x * 0.88 - gap) / float(cols)
+	var max_w := (vp.x * (0.88 if count <= 2 else 0.63) - gap) / float(cols)
 	var max_h := vp.y * (0.41 if count <= 2 else 0.34)
 	var cap_w := 448.0 if count <= 2 else 340.0
 	var w := minf(cap_w, minf(max_w, max_h * 1.5))
