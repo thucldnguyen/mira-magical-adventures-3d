@@ -60,7 +60,13 @@ var _ghost_pulse_mat: StandardMaterial3D
 var _pad_mat_empty: StandardMaterial3D
 var _pad_mat_done: StandardMaterial3D
 var _pad_mat_decor: StandardMaterial3D
+var _pad_rim_mat: StandardMaterial3D
+var _pad_emblem_mat: StandardMaterial3D
+var _pad_emblem_done_mat: StandardMaterial3D
+var _porch_rim_mat: StandardMaterial3D
 var _guide_mat: StandardMaterial3D
+var _socket_emblems: Dictionary = {} # part_id -> Node3D
+var _porch_pulse_ring: MeshInstance3D
 
 var _snap_tweens: Array[Dictionary] = []
 var _wiggle_timers: Dictionary = {} # part_id -> float
@@ -91,29 +97,38 @@ func _init_materials() -> void:
 	_ghost_pulse_mat.emission_energy_multiplier = 0.95
 
 	_pad_mat_empty = StandardMaterial3D.new()
-	_pad_mat_empty.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_pad_mat_empty.albedo_color = Color(0.96, 0.86, 0.48, 0.62)
-	_pad_mat_empty.emission_enabled = true
-	_pad_mat_empty.emission = Color(1.0, 0.86, 0.38)
-	_pad_mat_empty.emission_energy_multiplier = 0.16
+	_pad_mat_empty.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_pad_mat_empty.albedo_color = Color(0.99, 0.95, 0.82)
 
 	_pad_mat_done = StandardMaterial3D.new()
-	_pad_mat_done.albedo_color = Color(0.56, 0.78, 0.48, 0.38)
+	_pad_mat_done.albedo_color = Color(0.56, 0.78, 0.48, 0.42)
 	_pad_mat_done.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
+	_pad_rim_mat = StandardMaterial3D.new()
+	_pad_rim_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_pad_rim_mat.albedo_color = Color(0.32, 0.19, 0.10)
+
+	_pad_emblem_mat = StandardMaterial3D.new()
+	_pad_emblem_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_pad_emblem_mat.albedo_color = Color(0.24, 0.13, 0.06)
+
+	_pad_emblem_done_mat = StandardMaterial3D.new()
+	_pad_emblem_done_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_pad_emblem_done_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_pad_emblem_done_mat.albedo_color = Color(0.24, 0.44, 0.22, 0.45)
+
 	_pad_mat_decor = StandardMaterial3D.new()
-	_pad_mat_decor.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_pad_mat_decor.albedo_color = Color(0.98, 0.74, 0.84, 0.65)
-	_pad_mat_decor.emission_enabled = true
-	_pad_mat_decor.emission = Color(1.0, 0.68, 0.80)
-	_pad_mat_decor.emission_energy_multiplier = 0.14
+	_pad_mat_decor.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_pad_mat_decor.albedo_color = Color(0.99, 0.86, 0.91)
+
+	_porch_rim_mat = StandardMaterial3D.new()
+	_porch_rim_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_porch_rim_mat.albedo_color = Color(0.76, 0.30, 0.46)
 
 	_guide_mat = StandardMaterial3D.new()
+	_guide_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_guide_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_guide_mat.albedo_color = Color(0.96, 0.88, 0.54, 0.78)
-	_guide_mat.emission_enabled = true
-	_guide_mat.emission = Color(1.0, 0.88, 0.44)
-	_guide_mat.emission_energy_multiplier = 0.25
+	_guide_mat.albedo_color = Color(0.98, 0.88, 0.46, 0.82)
 
 func _load_glb(filename: String) -> Node3D:
 	var path := ASSET_DIR + filename
@@ -303,13 +318,19 @@ func _build_sockets_and_guides() -> void:
 		_socket_placed[part_id] = placed
 		_socket_target_xf[part_id] = Transform3D(local_xf.basis, TREEHOUSE_POS + local_xf.origin)
 
-		# 3. Reachable ground-level approach pad
-		var pad := _create_ground_pad(APPROACH_POS[part_id], 0.62, _pad_mat_empty)
+		# 3. Reachable ground-level approach pad with distinct high-contrast part silhouette
+		var pad := _create_rimmed_pad(APPROACH_POS[part_id], 0.68, _pad_mat_empty, _pad_rim_mat)
 		pad.name = "ApproachPad_" + part_id
 		add_child(pad)
 		_socket_pads[part_id] = pad
 
-		# 4. Visual connection line from the ground landing pad up to the socket through the structure
+		var emblem := _create_part_pad_silhouette(part_id)
+		emblem.name = "PadSilhouette_" + part_id
+		emblem.position = Vector3(APPROACH_POS[part_id].x, 0.068, APPROACH_POS[part_id].z)
+		add_child(emblem)
+		_socket_emblems[part_id] = emblem
+
+		# 4. Minimal non-cluttering visual tether for elevated sockets (ladder meets ground directly)
 		var guide := _create_socket_guide(part_id, APPROACH_POS[part_id], TREEHOUSE_POS + local_xf.origin)
 		add_child(guide)
 		_socket_guides[part_id] = guide
@@ -318,70 +339,117 @@ func _create_ground_pad(pos: Vector3, radius: float, mat: Material) -> MeshInsta
 	var mi := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = radius
-	cyl.bottom_radius = radius * 1.08
-	cyl.height = 0.06
+	cyl.bottom_radius = radius * 1.06
+	cyl.height = 0.055
 	cyl.radial_segments = 24
 	mi.mesh = cyl
 	mi.material_override = mat
-	mi.position = Vector3(pos.x, 0.03, pos.z)
+	mi.position = Vector3(pos.x, 0.028, pos.z)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
+
+func _create_rimmed_pad(pos: Vector3, radius: float, face_mat: Material, rim_mat: Material) -> MeshInstance3D:
+	var face := _create_ground_pad(pos, radius, face_mat)
+	var rim := MeshInstance3D.new()
+	rim.name = "Rim"
+	var rcyl := CylinderMesh.new()
+	rcyl.top_radius = radius + 0.075
+	rcyl.bottom_radius = radius + 0.095
+	rcyl.height = 0.042
+	rcyl.radial_segments = 28
+	rim.mesh = rcyl
+	rim.material_override = rim_mat
+	rim.position = Vector3(0.0, -0.008, 0.0)
+	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	face.add_child(rim)
+	return face
+
+func _add_emblem_box(parent: Node3D, sz: Vector3, pos: Vector3, rot_y: float = 0.0) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = sz
+	mi.mesh = bm
+	mi.material_override = _pad_emblem_mat
+	mi.position = pos
+	mi.rotation.y = rot_y
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+
+func _create_part_pad_silhouette(part_id: String) -> Node3D:
+	# Bold, flat, high-contrast dark-espresso part silhouettes readable on 844x390 phone screens!
+	var root := Node3D.new()
+	var h := 0.024
+	match part_id:
+		"platform":
+			# Wide wooden plank deck (3 horizontal boards with clear gaps)
+			for z_off in [-0.24, 0.0, 0.24]:
+				_add_emblem_box(root, Vector3(0.86, h, 0.16), Vector3(0.0, 0.0, z_off))
+			# Two vertical cross-battens tying the planks into a recognizable deck
+			_add_emblem_box(root, Vector3(0.10, h * 0.9, 0.68), Vector3(-0.28, -0.002, 0.0))
+			_add_emblem_box(root, Vector3(0.10, h * 0.9, 0.68), Vector3(0.28, -0.002, 0.0))
+		"ladder":
+			# Tall twin rails + 4 crisp horizontal rungs
+			_add_emblem_box(root, Vector3(0.10, h, 0.86), Vector3(-0.21, 0.0, 0.0))
+			_add_emblem_box(root, Vector3(0.10, h, 0.86), Vector3(0.21, 0.0, 0.0))
+			for z_off in [-0.30, -0.10, 0.10, 0.30]:
+				_add_emblem_box(root, Vector3(0.42, h, 0.085), Vector3(0.0, 0.0, z_off))
+		"window":
+			# Cabin window frame with crisp 4-pane mullion cross
+			_add_emblem_box(root, Vector3(0.76, h, 0.11), Vector3(0.0, 0.0, -0.32))
+			_add_emblem_box(root, Vector3(0.76, h, 0.11), Vector3(0.0, 0.0, 0.32))
+			_add_emblem_box(root, Vector3(0.11, h, 0.72), Vector3(-0.32, 0.0, 0.0))
+			_add_emblem_box(root, Vector3(0.11, h, 0.72), Vector3(0.32, 0.0, 0.0))
+			# Center mullion cross
+			_add_emblem_box(root, Vector3(0.08, h, 0.62), Vector3(0.0, 0.0, 0.0))
+			_add_emblem_box(root, Vector3(0.62, h, 0.08), Vector3(0.0, 0.0, 0.0))
+		"roof":
+			# Bold pitched triangular gable roof silhouette (PrismMesh laid flat pointing -Z / up-screen!)
+			var mi := MeshInstance3D.new()
+			var prism := PrismMesh.new()
+			prism.left_to_right = 0.5
+			prism.size = Vector3(0.92, 0.62, h)
+			mi.mesh = prism
+			mi.material_override = _pad_emblem_mat
+			mi.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			mi.position = Vector3(0.0, 0.0, 0.02)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(mi)
+	return root
 
 func _create_socket_guide(part_id: String, pad_pos: Vector3, socket_pos: Vector3) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Guide_" + part_id
+	if part_id == "ladder":
+		# Ladder silhouette reaches directly to ground beside its pad — no extra guide clutter needed!
+		return root
+
 	var target_pt := socket_pos
 	match part_id:
 		"platform":
 			target_pt = TREEHOUSE_POS + Vector3(-UNIT * 0.52, DECK_Y, 0.0)
-		"ladder":
-			target_pt = TREEHOUSE_POS + Vector3(-0.62, 0.95, UNIT * 0.56 + 0.16)
 		"window":
-			target_pt = TREEHOUSE_POS + Vector3(0.55, DECK_Y + 0.95, UNIT * 0.48)
+			target_pt = TREEHOUSE_POS + Vector3(0.75, DECK_Y + 0.85, UNIT * 0.48)
 		"roof":
-			target_pt = TREEHOUSE_POS + Vector3(UNIT * 0.52, DECK_Y + UNIT + 0.25, 0.0)
+			target_pt = TREEHOUSE_POS + Vector3(UNIT * 0.56, DECK_Y + UNIT + 0.12, 0.0)
 
-	# Small stepping post on the pad edge + glowing guide line ascending to the socket
-	var start_pt := Vector3(pad_pos.x, 0.08, pad_pos.z)
-	var mid_pt := Vector3(pad_pos.x, minf(target_pt.y, 1.35), pad_pos.z)
-	_add_segment_rod(root, start_pt, mid_pt, 0.045)
-	_add_segment_rod(root, mid_pt, target_pt, 0.045)
-
-	# Small glowing orb beacon at the connection point
-	var orb := MeshInstance3D.new()
-	var sph := SphereMesh.new()
-	sph.radius = 0.12
-	sph.height = 0.24
-	orb.mesh = sph
-	orb.material_override = _guide_mat
-	orb.position = target_pt
-	orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(orb)
+	# Subtle 4-bead dotted arc rising cleanly from the pad edge to the elevated socket (zero thick overlapping rods!)
+	var start_pt := Vector3(pad_pos.x, 0.28, pad_pos.z)
+	var bead_mesh := SphereMesh.new()
+	bead_mesh.radius = 0.075
+	bead_mesh.height = 0.15
+	bead_mesh.radial_segments = 10
+	bead_mesh.rings = 6
+	for step_i in range(1, 5):
+		var u := float(step_i) / 4.0
+		var bp := start_pt.lerp(target_pt, u)
+		var bead := MeshInstance3D.new()
+		bead.mesh = bead_mesh
+		bead.material_override = _guide_mat
+		bead.position = bp
+		bead.scale = Vector3.ONE * (1.25 if step_i == 4 else 0.88)
+		bead.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(bead)
 	return root
-
-func _add_segment_rod(parent: Node3D, a: Vector3, b: Vector3, radius: float) -> void:
-	var diff := b - a
-	var dist := diff.length()
-	if dist < 0.05:
-		return
-	var rod := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = radius
-	cyl.bottom_radius = radius
-	cyl.height = dist
-	cyl.radial_segments = 8
-	rod.mesh = cyl
-	rod.material_override = _guide_mat
-	rod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rod.position = (a + b) * 0.5
-	var up := diff.normalized()
-	if absf(up.dot(Vector3.UP)) > 0.999:
-		rod.basis = Basis.IDENTITY
-	else:
-		var side := up.cross(Vector3.UP).normalized()
-		var fwd := side.cross(up).normalized()
-		rod.basis = Basis(side, up, fwd)
-	parent.add_child(rod)
 
 func _build_supply_yard() -> void:
 	var pad_mat := StandardMaterial3D.new()
@@ -473,14 +541,31 @@ func create_decor_visual(decor_id: String, for_carry: bool = false) -> Node3D:
 	return root
 
 func _build_decorations() -> void:
-	# Porch decoration target pad
-	_porch_pad = _create_ground_pad(PORCH_DECOR_POS, 0.66, _pad_mat_decor)
+	# Porch decoration target pad (warm rose rim + subtle center diamond so it reads distinctly as decor!)
+	_porch_pad = _create_rimmed_pad(PORCH_DECOR_POS, 0.64, _pad_mat_decor, _porch_rim_mat)
 	_porch_pad.name = "PorchDecorPad"
 	add_child(_porch_pad)
 
+	_porch_pulse_ring = MeshInstance3D.new()
+	_porch_pulse_ring.name = "PorchHelpRing"
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.76
+	torus.outer_radius = 0.90
+	torus.rings = 24
+	torus.ring_segments = 8
+	_porch_pulse_ring.mesh = torus
+	var rmat := StandardMaterial3D.new()
+	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rmat.albedo_color = Color(1.0, 0.76, 0.34)
+	_porch_pulse_ring.material_override = rmat
+	_porch_pulse_ring.position = Vector3(PORCH_DECOR_POS.x, 0.06, PORCH_DECOR_POS.z)
+	_porch_pulse_ring.visible = false
+	_porch_pulse_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_porch_pulse_ring)
+
 	for decor_id in DECOR_STAND_POS.keys():
 		var pos: Vector3 = DECOR_STAND_POS[decor_id]
-		var stand_pad := _create_ground_pad(pos, 0.56, _pad_mat_decor)
+		var stand_pad := _create_rimmed_pad(pos, 0.54, _pad_mat_decor, _porch_rim_mat)
 		stand_pad.name = "DecorStandPad_" + decor_id
 		add_child(stand_pad)
 
@@ -558,6 +643,9 @@ func sync_from_state(placed_parts: Array[String], active_decor: String, carried_
 			(_socket_guides[part_id] as Node3D).visible = not is_placed
 		if _socket_pads.has(part_id):
 			(_socket_pads[part_id] as MeshInstance3D).material_override = _pad_mat_done if is_placed else _pad_mat_empty
+		if _socket_emblems.has(part_id):
+			var emb: Node3D = _socket_emblems[part_id]
+			_apply_material_recursive(emb, _pad_emblem_done_mat if is_placed else _pad_emblem_mat)
 		if _supply_nodes.has(part_id):
 			(_supply_nodes[part_id] as Node3D).visible = (not is_placed) and (not is_carried)
 		if _supply_pads.has(part_id):
@@ -648,6 +736,9 @@ func cancel_all_effects() -> void:
 	_wiggle_timers.clear()
 	_help_pulse_timer = 0.0
 	_help_pulse_mode = ""
+	if is_instance_valid(_porch_pulse_ring):
+		_porch_pulse_ring.visible = false
+		_porch_pulse_ring.scale = Vector3.ONE
 	_resident_serial += 1
 
 func trigger_socket_mismatch_wiggle(socket_id: String) -> void:
@@ -656,6 +747,8 @@ func trigger_socket_mismatch_wiggle(socket_id: String) -> void:
 func trigger_help_pulse(mode: String) -> void:
 	_help_pulse_mode = mode
 	_help_pulse_timer = 1.4
+	if is_instance_valid(_porch_pulse_ring):
+		_porch_pulse_ring.visible = (mode == "decor" or mode == "porch_decor")
 
 func get_socket_world_pos(part_id: String) -> Vector3:
 	if _socket_target_xf.has(part_id):
@@ -691,8 +784,16 @@ func _process(delta: float) -> void:
 			for decor_id in _decor_stand_nodes.keys():
 				var dn: Node3D = _decor_stand_nodes[decor_id]
 				if is_instance_valid(dn) and dn.visible and not GameState.reduced_motion:
-					var s := 1.0 + sin(_help_pulse_timer * TAU * 2.0) * 0.09 if _help_pulse_timer > 0.0 else 1.0
+					var s := 1.0 + sin(_help_pulse_timer * TAU * 2.0) * 0.12 if _help_pulse_timer > 0.0 else 1.0
 					dn.scale = Vector3.ONE * s
+			if is_instance_valid(_porch_pulse_ring):
+				_porch_pulse_ring.visible = _help_pulse_timer > 0.0
+		elif _help_pulse_mode == "porch_decor":
+			if is_instance_valid(_porch_pulse_ring):
+				_porch_pulse_ring.visible = _help_pulse_timer > 0.0
+				if not GameState.reduced_motion:
+					var rs := 1.0 + sin(_help_pulse_timer * TAU * 2.0) * 0.10
+					_porch_pulse_ring.scale = Vector3(rs, 1.0, rs)
 		if _help_pulse_timer <= 0.0:
 			for part_id in _socket_ghosts.keys():
 				var g: Node3D = _socket_ghosts[part_id]
@@ -702,6 +803,9 @@ func _process(delta: float) -> void:
 				var dn: Node3D = _decor_stand_nodes[decor_id]
 				if is_instance_valid(dn):
 					dn.scale = Vector3.ONE
+			if is_instance_valid(_porch_pulse_ring):
+				_porch_pulse_ring.visible = false
+				_porch_pulse_ring.scale = Vector3.ONE
 
 	# Gentle mismatch wiggle on socket silhouette
 	for sid in _wiggle_timers.keys().duplicate():

@@ -1,53 +1,44 @@
 # treehouse handoff
 
-Assigned to Gemini on `gemini/treehouse`. **Ready for Astra review** (playable scene, durable persistence, automated tests, and rendered evidence complete; `activities/treehouse/card.png` pending image-generator capacity).
+Assigned to Gemini on `gemini/treehouse`. **Round 2 complete — ready for Astra review.**
 
 ## Progress and next check
 
-- **Status**: Playable implementation, automated test suite, visual verification across 3 aspect ratios, and provenance/voice documentation are complete and committed locally on `gemini/treehouse`.
-- **Owned files created**:
-  - `activities/treehouse/main.tscn` (Node3D root, directly launchable; auto-discovered by Home once `card.png` is added)
-  - `activities/treehouse/treehouse_activity.gd` (fixed elevated camera, keyboard + touch D-pad movement, pickup/put-down/mismatch/fit hysteresis, golden hammer flourish, decoration swaps, word-free child HUD, Home/Esc cleanup, Parent Controls, quiet Labrador)
-  - `activities/treehouse/treehouse_builder.gd` (stable timber stilt frame + Quaternius host tree, 4 separable parts `platform`/`ladder`/`window`/`roof` with translucent silhouettes & ground guides, 3 reusable decorations `planter`/`bunting`/`lantern`, warm window light + Golden Rabbit resident playing supplied `Idle_A`/`Cheer`/`Waving` clips)
-  - `activities/treehouse/treehouse_state.gd` (versioned `user://mira_treehouse_v1.json`, atomic temp-write + `.bak` recovery, sanitization/deduplication, `SaveManager.save_enabled`/`replay` compliance, read-only `get_valley_snapshot()`)
-  - `activities/treehouse/assets/` (12 unmodified CC0 Kenney GLBs + `Kenney-CC0.txt`; total raw GLBs ~140 KB, folder 224 KB with `.import` metadata)
-  - `tests/treehouse/run.tscn`, `tests/treehouse/run.gd`
-  - `docs/parallel/treehouse/CREDITS.md`, `VOICE.md`, `STATUS.md`, `01_empty.jpg`, `02_half_built.jpg`, `03_decorated.jpg`
+- **Round 2 changes implemented**:
+  1. **Distinct high-contrast landing pad silhouettes**: Replaced the four pale uniform circles with dark-timber-rimmed cream landing pads, each displaying a bold, unshaded espresso-brown silhouette of its part (`platform` planks, `ladder` rungs, `window` 4-pane frame, `roof` pitched triangle) readable at 844×390 landscape phone scale without highlighting or revealing the answer for a carried piece. Completed pads fade to soft green.
+  2. **Reduced guide clutter**: Removed all overlapping bent guide rods. `ladder` (already reaching ground level) has zero extra guide meshes; elevated sockets (`platform`, `window`, `roof`) use minimal 4-bead dotted tethers along the outer edges.
+  3. **Aligned post-completion Labrador cue & visual hint**: Switched completion help from `home.exit` to `treehouse.decorate` (`activities/treehouse/treehouse_activity.gd`), matching the visual pulse on available decoration stands (hands empty) or the porch decoration ring (carrying a decoration). Cancelled on decoration placement and Home/Esc.
+  4. **Preserved all placement, decoration, and save behavior**: All 24 placement orders, physical walk, mismatch/put-down hysteresis, decoration swaps, mid-snap Home cleanup, and atomic `.tmp`/`.bak` save recovery remain intact.
 - **Next check for Astra**:
-  1. Generate `activities/treehouse/card.png` (3:2 painting of Mira carrying the pitched roof beside the leafy treehouse and golden hammer using `card_picnic.png`, `card_rescue.png`, `start_screen_bg.png`, and `03_decorated.jpg`) so `StartScreen` auto-discovers Treehouse on the 6-card Home screen.
-  2. Replay `activities/treehouse/main.tscn` and `tests/treehouse/run.tscn` on `gemini/treehouse`, and review `VOICE.md` (`treehouse.fit`, `home.exit`) with Thuc before ElevenLabs synthesis.
+  1. Replay `activities/treehouse/main.tscn` and `tests/treehouse/run.tscn` on `gemini/treehouse`.
+  2. Supply `activities/treehouse/card.png` (Astra owns card art) and register `treehouse.decorate` in shared `AudioManager.VOICE_MANIFEST` alongside `treehouse.fit` after Thuc's wording/audio approval.
 
 ## Tests and rendered evidence
 
 ### Automated headless suite
-- **Import command**: `/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --import` (0 errors on Treehouse assets/scripts)
-- **Test command**: `/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --fixed-fps 60 --quit-after 12000 res://tests/treehouse/run.tscn`
-- **Result**: **395 passed, 0 failed** (`TREEHOUSE TESTS PASSED`, exit code `0`, ~2.2 s wall time).
-- **Coverage verified**:
-  - All 24 placement orders (`4!` permutations) in logic, exact 1-of-each-part enforcement, duplicate protection, wrong-socket rejection, unknown ID sanitization & deduplication, no held-item persistence.
-  - Atomic `.tmp` write, `.bak` backup creation, damaged primary JSON recovery, and read-only `get_valley_snapshot()`.
-  - Full physical walk via `move_up`/`move_down`/`move_left`/`move_right` in nonstandard order (`roof -> window -> platform -> ladder`), stepping away & returning to put down and re-pickup, wrong socket mismatch (piece stays with Mira), and lived-in finish (warm window light + Golden Rabbit resident).
-  - Home cleanup mid-snap & mid-hammer flourish (piece already persisted before effect began, held touch released, hammer hidden, dialogue cleared), reopening after 2 pieces (2 placed retired, 2 missing on ground), returning after completion, and 2+ decoration replacements (`planter -> bunting -> lantern`) without losing treehouse structure.
-  - Simulated `InputEventScreenTouch` press/release on D-Pad (`DirBtn_move_right`), Labrador `treehouse.fit` request without unsolicited speech, and zero visible child text/numerals in HUD.
+- **Command**: `/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --fixed-fps 60 --quit-after 12000 res://tests/treehouse/run.tscn`
+- **Result**: **416 passed, 0 failed** (`TREEHOUSE TESTS PASSED`, exit code `0`, zero warnings/errors).
+- **Round 2 assertions added** (on top of the original 395):
+  - All 4 landing pads have distinct, non-empty high-contrast silhouette geometry (`_socket_emblems`).
+  - `ladder` pad has 0 extra guide meshes; elevated sockets (`platform`, `window`, `roof`) use minimal beaded guides (`<= 4` meshes).
+  - Post-completion Labrador help requests `treehouse.decorate` (never `home.exit`), pulses decorations + porch ring when hands are empty, and pulses porch ring (`porch_decor`) when carrying a decoration.
+  - Incomplete Labrador help continues to request `treehouse.fit` with non-spoiler supply/socket visual pulse.
 
 ### Rendered visual inspection (macOS Vulkan Forward Mobile, AMD Radeon Pro 5500M)
-- **1280×720 committed stills** (compressed JPEG, ~146–151 KB each):
-  - `docs/parallel/treehouse/01_empty.jpg` — Empty frame with 4 distinct sky-blue translucent silhouettes (`platform`, `ladder`, `window`, `roof`), ground approach pads + vertical guide lines, 4 wooden supply pieces on the left, 3 reusable decoration stands below, word-free HUD.
-  - `docs/parallel/treehouse/02_half_built.jpg` — Platform and ladder fitted, Mira carrying scaled pitched roof with her face clearly visible, remaining window/roof silhouettes and guides clear.
-  - `docs/parallel/treehouse/03_decorated.jpg` — All 4 parts fitted, warm glowing round window, flower planter on porch, Mira celebrating with golden hammer, Golden Rabbit resident cheering beside the porch.
-- **Viewport framing checks** (temporary captures verified in ignored `build/`):
-  - `1440×660` (`build/treehouse_1440x660.png`) and `900×720` (`build/treehouse_900x720.png`): Home, Labrador, Parent Gear, D-Pad, supply yard, decoration stands, treehouse peak, and resident rabbit all remain inside frame with zero HUD overlap or scenery obstruction.
-- **Input & platform honesty**: Keyboard actions and `InputEventScreenTouch` were verified via automated Godot simulation on macOS; **physical mobile touch device and WebGL export** remain untested (Astra's integration pass).
+- **Updated 1280×720 committed stills** (~152–158 KB each):
+  - `docs/parallel/treehouse/01_empty.jpg` — Four dark-rimmed landing pads with distinct silhouettes (`platform`, `ladder`, `window`, `roof`), minimal outer beaded tethers (none on ladder), rose-rimmed decoration stands & porch pad, word-free HUD.
+  - `docs/parallel/treehouse/02_half_built.jpg` — Platform & ladder fitted (pads faded soft green), Mira carrying scaled roof with unobstructed face, remaining `window` & `roof` pad silhouettes crisp without spoiling the answer.
+  - `docs/parallel/treehouse/03_decorated.jpg` — Completed treehouse with warm glowing window, flower planter on rose-rimmed porch pad, Mira celebrating with golden hammer, Golden Rabbit resident cheering.
+- **Phone-scale readability check** (temporary capture in ignored `build/treehouse_phone_844x390.png` at 844×390): All four pad silhouettes remain sharp and distinguishable at landscape phone size with zero HUD overlap.
+- **Input & platform honesty**: Keyboard and `InputEventScreenTouch` verified in headless Godot on macOS; physical phone touch playtest and WebGL export remain for Astra's combined integration pass.
 
 ## Assets and voice gaps for Astra
 
-- **Missing menu card**: `activities/treehouse/card.png` could not be generated because Antigravity's built-in `gemini-nano-banana-3` returned `HTTP 503: No capacity available`. No placeholder or screenshot was substituted.
-- **Missing Vietnamese audio**: `res://assets/audio/vi/treehouse.fit.mp3` and `res://assets/audio/vi/home.exit.mp3` (see `docs/parallel/treehouse/VOICE.md`). All 4 buildable parts are wooden, matching `treehouse.fit` (“Con mang miếng gỗ đến chỗ có hình giống nó nhé!”). Visual non-spoiler fallback pulses supply items (hands empty) or all remaining empty silhouettes equally (carrying).
-- **Asset provenance**: Recorded with pinned commit SHA and per-file SHA-256 hashes in `docs/parallel/treehouse/CREDITS.md` (12 CC0 Kenney GLBs, ~140 KB raw).
+- **Card art** (Astra-owned): `activities/treehouse/card.png` remains pending Astra's card art pass.
+- **Voice cues** (Astra-owned): `treehouse.fit` and `treehouse.decorate` documented in `docs/parallel/treehouse/VOICE.md`. Note that `treehouse.decorate` needs to be added to shared `AudioManager.VOICE_MANIFEST` when Astra integrates audio.
+- **Local assets**: 12 unmodified CC0 Kenney GLBs (~140 KB raw) documented with SHA-256 hashes in `docs/parallel/treehouse/CREDITS.md`.
 
 ## Risks and next owner
 
-- **Blockers / risks**:
-  1. `StartScreen` will not display the Treehouse card until `activities/treehouse/card.png` is generated and added.
-  2. Physical touch phone playtest and WebGL export have not been run on this branch (desktop macOS Vulkan + headless verified only).
-- **Next owner**: **Astra** (generate `activities/treehouse/card.png`, review `VOICE.md` with Thuc, replay branch, and integrate).
+- **Risks**: Physical phone touch playtest and WebGL export verification are still pending Astra's combined build.
+- **Next owner**: **Astra** (review Round 2 commit, add `card.png`, register `treehouse.decorate` in shared `AudioManager.VOICE_MANIFEST` with Thuc's audio approval, and integrate).

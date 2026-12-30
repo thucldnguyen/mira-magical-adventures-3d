@@ -60,6 +60,8 @@ var mismatch_count: int = 0
 var fit_count: int = 0
 var decor_swap_count: int = 0
 var putdown_count: int = 0
+var last_help_cue: String = ""
+var last_help_visual_mode: String = ""
 
 func configure_save_path(path: String) -> void:
 	save_path_override = path
@@ -425,6 +427,7 @@ func _check_porch_decor() -> void:
 	carried_kind = ""
 	carried_id = ""
 	decor_swap_count += 1
+	AudioManager.cancel_line("treehouse.decorate")
 	_sync_visuals()
 	AudioManager.play_sfx("flower_bloom", 0.62, 1.12)
 	if state.is_complete():
@@ -451,18 +454,26 @@ func go_home() -> void:
 
 func _get_treehouse_help_cue() -> String:
 	if state.is_complete():
-		return "home.exit"
+		return "treehouse.decorate"
 	return "treehouse.fit"
 
 func _on_labrador_help_requested(cue_id: String, _has_audio: bool) -> void:
+	last_help_cue = cue_id
 	# Demonstrate gently in-scene without ever revealing the answer socket!
 	if cue_id == "treehouse.fit":
 		if carried_kind == "part":
+			last_help_visual_mode = "sockets"
 			builder.trigger_help_pulse("sockets")
 		else:
+			last_help_visual_mode = "supply"
 			builder.trigger_help_pulse("supply")
-	elif cue_id == "home.exit":
-		builder.trigger_help_pulse("decor")
+	elif cue_id == "treehouse.decorate":
+		if carried_kind == "decor":
+			last_help_visual_mode = "porch_decor"
+			builder.trigger_help_pulse("porch_decor")
+		else:
+			last_help_visual_mode = "decor"
+			builder.trigger_help_pulse("decor")
 
 # ---------------------------------------------------------------------------
 # WORD-FREE CHILD HUD (Home, Labrador, Parent Gear, Touch Arrow D-Pad)

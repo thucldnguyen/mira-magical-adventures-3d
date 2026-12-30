@@ -299,10 +299,24 @@ func _test_return_after_completion_and_decor_swaps() -> void:
 	_expect(act.state.is_complete(), "Returning after completion restores all 4 parts")
 	_expect(act.builder._resident_root.visible and act.builder._window_light.visible, "Lived-in finish restored on revisit")
 
+	# Verify post-completion Labrador help uses treehouse.decorate (NOT home.exit) and matches visual hint!
+	act.labrador.request_help()
+	_expect(act.last_help_cue == "treehouse.decorate", "Completed treehouse help must request treehouse.decorate, got: %s" % act.last_help_cue)
+	_expect(act.last_help_cue != "home.exit", "Completed treehouse help must not request home.exit")
+	_expect(act.last_help_visual_mode == "decor", "Completed hands-empty help must pulse decorations, got: %s" % act.last_help_visual_mode)
+	await get_tree().process_frame
+	_expect(act.builder._porch_pulse_ring.visible, "Decoration help must show porch ring")
+
 	# Decorate: planter -> replace with bunting (1st swap) -> replace with lantern (2nd swap)
 	_expect(await _walk_to(act, Vector3(-5.15, 0.0, 1.8)), "Walk along open lane above decor stands")
 	_expect(await _walk_to(act, TreehouseBuilder.DECOR_STAND_POS["planter"]), "Walk to planter")
 	_expect(act.carried_kind == "decor" and act.carried_id == "planter", "Picked up planter")
+	# Wait past Labrador tap guard (0.65s = 39 frames at 60fps) and test help while carrying a decoration
+	for _w in range(44):
+		await get_tree().physics_frame
+	act.labrador.request_help()
+	_expect(act.last_help_cue == "treehouse.decorate", "Carrying decor help must request treehouse.decorate")
+	_expect(act.last_help_visual_mode == "porch_decor", "Carrying decor help must highlight porch pad")
 	_expect(await _walk_to(act, Vector3(-5.15, 0.0, 1.8)), "Step into open lane with planter")
 	_expect(await _walk_to(act, Vector3(3.15, 0.0, 1.8)), "Cross to porch lane")
 	_expect(await _walk_to(act, TreehouseBuilder.PORCH_DECOR_POS), "Place planter on porch")
@@ -353,11 +367,28 @@ func _test_touch_dpad_and_hud_hygiene() -> void:
 	_expect(act.mira.global_position.x > start_x + 0.5, "Touch D-pad right must physically move Mira +X")
 	_expect(not Input.is_action_pressed("move_right"), "Releasing touch must release move_right")
 
-	# 2. Verify Labrador help request uses treehouse.fit when incomplete
-	act.labrador.request_help()
-	_expect(AudioManager.last_requested_line == "treehouse.fit", "Labrador help must request treehouse.fit")
+	# 2. Verify distinct high-contrast landing pad silhouettes & reduced guide clutter
+	var mesh_signatures: Dictionary = {}
+	for pid in TreehouseState.PART_IDS:
+		_expect(act.builder._socket_emblems.has(pid), "Pad silhouette must exist for %s" % pid)
+		var emb: Node3D = act.builder._socket_emblems[pid]
+		_expect(emb.get_child_count() > 0, "Pad silhouette for %s must have visible geometry" % pid)
+		var sig := "%d:%s" % [emb.get_child_count(), emb.get_child(0).mesh.get_class()]
+		mesh_signatures[pid] = sig
+		var guide: Node3D = act.builder._socket_guides[pid]
+		if pid == "ladder":
+			_expect(guide.get_child_count() == 0, "Ladder pad must have zero extra guide clutter")
+		else:
+			_expect(guide.get_child_count() <= 4, "Elevated socket %s guide should have minimal beads (<=4)" % pid)
+	_expect(mesh_signatures["platform"] != mesh_signatures["ladder"] and mesh_signatures["window"] != mesh_signatures["roof"], "Pad silhouettes must be visually distinct across parts")
 
-	# 3. Verify zero visible child words or numerals in HUD
+	# 3. Verify Labrador help request uses treehouse.fit when incomplete
+	act.labrador.request_help()
+	_expect(act.last_help_cue == "treehouse.fit", "Labrador help must request treehouse.fit")
+	_expect(AudioManager.last_requested_line == "treehouse.fit", "AudioManager must receive treehouse.fit")
+	_expect(act.last_help_visual_mode == "supply", "Hands-empty incomplete help must pulse supply")
+
+	# 4. Verify zero visible child words or numerals in HUD
 	var visible_texts := _collect_visible_text(act.hud_layer)
 	_expect(visible_texts.is_empty(), "Child HUD must have zero visible text/numerals, found: %s" % str(visible_texts))
 
