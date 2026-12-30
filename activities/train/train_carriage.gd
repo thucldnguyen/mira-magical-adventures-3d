@@ -55,22 +55,22 @@ func _build_window_bay() -> void:
 	_window_frame.position = Vector3(0.74, 1.38, 0.96)
 	add_child(_window_frame)
 
-	# Warm lit interior backdrop behind the seated rabbit (cleanly covers carriage side bars!)
+	# Warm lit interior backdrop behind the seated rabbit (stays crisp & unclipped on WebGL!)
 	var back := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(1.22, 1.04, 0.10)
 	back.mesh = bm
 	_glow_lamp_mat = StandardMaterial3D.new()
-	_glow_lamp_mat.albedo_color = Color(1.0, 0.96, 0.82)
+	_glow_lamp_mat.albedo_color = Color(0.64, 0.52, 0.36)
 	_glow_lamp_mat.emission_enabled = true
-	_glow_lamp_mat.emission = Color(1.0, 0.92, 0.68)
-	_glow_lamp_mat.emission_energy_multiplier = 0.42
+	_glow_lamp_mat.emission = Color(0.92, 0.78, 0.48)
+	_glow_lamp_mat.emission_energy_multiplier = 0.14
 	back.material_override = _glow_lamp_mat
 	back.position = Vector3(0.0, 0.0, -0.10)
 	_window_frame.add_child(back)
 
-	# Window sill & golden trim border (leaves center completely open for the waving rabbit!)
-	var frame_mat := Props.make_solid_material(Color(0.98, 0.90, 0.56), 0.38)
+	# Window sill & golden-wood trim border (leaves center completely open for the waving rabbit!)
+	var frame_mat := Props.make_solid_material(Color(0.68, 0.50, 0.22), 0.48)
 	for bar in [
 		[Vector3(0.0, 0.52, 0.06), Vector3(1.32, 0.10, 0.16)],
 		[Vector3(0.0, -0.52, 0.06), Vector3(1.36, 0.12, 0.22)],
@@ -176,8 +176,8 @@ func apply_rule_visual(p_rule: String, p_trait: String) -> void:
 		q.position = Vector3(0.0, 0.0, 0.056)
 		_door_panel.add_child(q)
 
-	# Door frame surround
-	var trim_mat := Props.make_solid_material(Color(0.98, 0.94, 0.84), 0.42)
+	# Door frame surround (warm sandstone-cream so it reads crisply on WebGL without clipping)
+	var trim_mat := Props.make_solid_material(Color(0.72, 0.65, 0.54), 0.52)
 	var top_bar := MeshInstance3D.new()
 	var tb := BoxMesh.new()
 	tb.size = Vector3(door_w + 0.18, 0.11, 0.16)
@@ -211,7 +211,7 @@ func apply_rule_visual(p_rule: String, p_trait: String) -> void:
 
 	# Tint window lamp softly warm
 	if _glow_lamp_mat:
-		_glow_lamp_mat.emission_energy_multiplier = 0.32
+		_glow_lamp_mat.emission_energy_multiplier = 0.14
 
 func get_door_world_pos() -> Vector3:
 	return to_global(Vector3(-0.68, 0.0, 1.56))
@@ -221,7 +221,7 @@ func get_window_seat_node() -> Node3D:
 
 func set_illuminated(active: bool) -> void:
 	if _glow_lamp_mat:
-		_glow_lamp_mat.emission_energy_multiplier = 1.15 if active else (0.55 if occupied else 0.32)
+		_glow_lamp_mat.emission_energy_multiplier = 0.52 if active else (0.28 if occupied else 0.14)
 
 func set_mat_visible(vis: bool) -> void:
 	if _mat_node:
@@ -238,7 +238,7 @@ func seat_passenger(passenger: Node3D) -> bool:
 	seated_passenger = passenger
 	_door_target_open = 1.0
 	if _glow_lamp_mat:
-		_glow_lamp_mat.emission_energy_multiplier = 0.65
+		_glow_lamp_mat.emission_energy_multiplier = 0.28
 	if passenger.has_method("board_into_window"):
 		passenger.board_into_window(_window_seat)
 	# Close door gently after boarding so the train is tidy and ready for departure

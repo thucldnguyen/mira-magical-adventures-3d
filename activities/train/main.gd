@@ -25,14 +25,15 @@ const CARRIAGE_X := [-4.20, 0.10]
 const LOCOMOTIVE_X := 4.45
 const TUNNEL_POS := Vector3(8.6, 0.0, TRAIN_Z)
 
-const BENCH_POS := Vector3(-1.85, 0.0, 3.85)
-const WAIT_SLOTS := [Vector3(-3.55, 0.0, 2.55), Vector3(-0.15, 0.0, 2.55)]
+const BENCH_POS := Vector3(-1.35, 0.0, 3.95)
+const WAIT_SLOTS := [Vector3(-3.35, 0.0, 2.35), Vector3(0.35, 0.0, 2.35)]
 const BELL_POS := Vector3(4.65, 0.0, 0.45)
 
+# Widely separated mode pedestals for clear phone legibility & forgiving walking routes
 const MODE_POSITIONS := {
-	"color": Vector3(-7.05, 0.0, 0.20),
-	"shape": Vector3(-6.90, 0.0, 2.15),
-	"size": Vector3(-6.75, 0.0, 4.10),
+	"color": Vector3(-7.15, 0.0, 0.15),
+	"shape": Vector3(-7.15, 0.0, 3.65),
+	"size": Vector3(-4.55, 0.0, 4.20),
 }
 
 const JOIN_RADIUS := 1.25
@@ -74,6 +75,8 @@ var welcomed: bool = false
 var is_riding: bool = false
 var ride_completed_count: int = 0
 var mismatch_count: int = 0
+var last_help_cue_id: String = ""
+var bell_pulse_count: int = 0
 var _ride_tween: Tween = null
 var _steam_timer: float = 0.0
 
@@ -154,21 +157,21 @@ func _build_lighting_and_station() -> void:
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.52, 0.80, 0.98)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.86, 0.91, 0.97)
-	e.ambient_light_energy = 0.48
+	e.ambient_light_color = Color(0.84, 0.89, 0.96)
+	e.ambient_light_energy = 0.34
 	e.ambient_light_sky_contribution = 0.0
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.tonemap_exposure = 0.90
+	e.tonemap_exposure = 0.94
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.12
-	e.adjustment_contrast = 1.04
+	e.adjustment_saturation = 1.08
+	e.adjustment_contrast = 1.03
 	env.environment = e
 	add_child(env)
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "WarmSun"
 	sun.light_color = Color(1.0, 0.95, 0.86)
-	sun.light_energy = 0.98
+	sun.light_energy = 0.78
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.38
 	sun.shadow_blur = 1.4
@@ -201,23 +204,27 @@ func _build_lighting_and_station() -> void:
 	ground.add_child(col)
 	add_child(ground)
 
-	# Warm stone/timber station platform apron (flush with ground so zero tripping or barriers!)
+	# Warm honey-wood plank station platform apron (stays rich & detailed on WebGL, zero whiteout!)
 	var plat := MeshInstance3D.new()
 	plat.name = "StationPlatform"
 	var pmesh := BoxMesh.new()
-	pmesh.size = Vector3(17.2, 0.06, 6.2)
+	pmesh.size = Vector3(17.4, 0.06, 6.4)
 	plat.mesh = pmesh
-	plat.material_override = Props.make_solid_material(Color(0.90, 0.84, 0.72), 0.78)
-	plat.position = Vector3(-0.3, 0.01, 1.95)
+	var plat_mat := StandardMaterial3D.new()
+	plat_mat.albedo_texture = Props.get_platform_texture()
+	plat_mat.uv1_scale = Vector3(8.0, 3.0, 1.0)
+	plat_mat.roughness = 0.86
+	plat.material_override = plat_mat
+	plat.position = Vector3(-0.3, 0.01, 2.00)
 	plat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(plat)
 
-	# Warm wooden platform safety edge strip beside the track
+	# Warm golden-ochre platform safety edge strip beside the track
 	var edge := MeshInstance3D.new()
 	var emesh := BoxMesh.new()
-	emesh.size = Vector3(17.2, 0.07, 0.34)
+	emesh.size = Vector3(17.4, 0.07, 0.34)
 	edge.mesh = emesh
-	edge.material_override = Props.make_solid_material(Color(0.96, 0.80, 0.24), 0.55)
+	edge.material_override = Props.make_solid_material(Color(0.76, 0.56, 0.16), 0.65)
 	edge.position = Vector3(-0.3, 0.015, -1.05)
 	edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(edge)
@@ -721,21 +728,24 @@ func _get_rule_cue(rule: String) -> String:
 
 func _get_train_help_cue() -> String:
 	if is_all_boarded():
-		return "home.exit"
+		return "train.bell"
 	return _get_rule_cue(current_rule)
 
-func _on_labrador_help_requested(_cue_id: String, has_audio: bool) -> void:
+func _on_labrador_help_requested(cue_id: String, has_audio: bool) -> void:
+	last_help_cue_id = cue_id
+	# On completion, always pulse the Train Bell to match the train.bell cue!
+	if cue_id == "train.bell" or is_all_boarded():
+		bell_pulse_count += 1
+		_bell_swing_timer = 0.85
+		if vfx:
+			vfx.spawn_ring(BELL_POS + Vector3(0, 0.08, 0), Color(1.0, 0.88, 0.30), 0.35, 1.45, 0.6)
+		return
 	# If the Vietnamese clip is missing, give a gentle visual demonstration on the active
-	# mode pedestal (or train bell when all seated) — NEVER give away which door matches!
+	# mode pedestal — NEVER give away which door matches!
 	if not has_audio:
-		if is_all_boarded():
-			_bell_swing_timer = 0.85
-			if vfx:
-				vfx.spawn_ring(BELL_POS + Vector3(0, 0.08, 0), Color(1.0, 0.88, 0.30), 0.35, 1.45, 0.6)
-		else:
-			_mode_pulse_timer = 0.85
-			if vfx and MODE_POSITIONS.has(current_rule):
-				vfx.spawn_ring(MODE_POSITIONS[current_rule] + Vector3(0, 0.08, 0), Color(1.0, 0.88, 0.30), 0.35, 1.45, 0.6)
+		_mode_pulse_timer = 0.85
+		if vfx and MODE_POSITIONS.has(current_rule):
+			vfx.spawn_ring(MODE_POSITIONS[current_rule] + Vector3(0, 0.08, 0), Color(1.0, 0.88, 0.30), 0.35, 1.45, 0.6)
 
 # ---------------------------------------------------------------------------
 # WORD-FREE CHILD HUD (Home, Replay, Labrador, Parent Gear, Touch D-Pad)
@@ -958,7 +968,7 @@ func _process(delta: float) -> void:
 				disp.scale = Vector3.ONE * (1.0 + sin(_mode_pulse_timer / 0.85 * PI) * 0.18)
 			else:
 				disp.scale = Vector3.ONE
-			disp.position.y = 0.40 + bob
+			disp.position.y = 0.42 + bob
 		if _bell_parts.has("pivot"):
 			var pivot: Node3D = _bell_parts["pivot"]
 			if _bell_swing_timer > 0.0:

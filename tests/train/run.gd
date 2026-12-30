@@ -201,8 +201,22 @@ func _ready() -> void:
 	var recovered: Dictionary = TrainSave.new(test_save_path).load_state()
 	check(str(recovered.get("rule", "")) == "size", "Backup recovery restored valid state from .bak")
 
-	# 7. Rainbow ride payoff (normal motion + reduced motion)
+	# 7. Completion help returns train.bell with bell pulse (NOT home.exit!) + Rainbow ride payoff
 	await _test_rule_matrix("color", 0)
+	check(train._get_train_help_cue() == "train.bell", "Completion help provider returns train.bell")
+	train.last_help_cue_id = ""
+	var prev_pulses: int = train.bell_pulse_count
+	train.labrador.request_help()
+	check(train.last_help_cue_id == "train.bell", "Labrador completion tap emits train.bell (not home.exit)")
+	check(train.bell_pulse_count == prev_pulses + 1, "Labrador completion tap triggers bell pulse")
+	check(train._bell_swing_timer > 0.0, "Bell swings visibly on train.bell help")
+
+	# Verify forgiving separation between all three mode pedestals
+	var m_color: Vector3 = train.MODE_POSITIONS["color"]
+	var m_shape: Vector3 = train.MODE_POSITIONS["shape"]
+	var m_size: Vector3 = train.MODE_POSITIONS["size"]
+	check(m_color.distance_to(m_shape) >= 2.5 and m_shape.distance_to(m_size) >= 2.5 and m_color.distance_to(m_size) >= 2.5, "All three mode pedestals are generously separated (>= 2.5 units)")
+
 	var bell_ok: bool = false
 	await walk_to(Vector3(0.0, 0.0, 1.25), 200, 0.40)
 	await walk_to(train.BELL_POS, 240, 0.70)

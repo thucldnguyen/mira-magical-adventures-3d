@@ -1,50 +1,50 @@
 # train handoff
 
-Assigned to Gemini on `gemini/train`. **Playable scene, visual inspection, and automated tests are complete; ready for Astra review** (with `activities/train/card.png` pending Nano Banana image-generation capacity).
+Assigned to Gemini on `gemini/train`. **Round 2 fixes complete, visually verified under `gl_compatibility` (including `844×390` phone landscape), and tested (`140/140` passed); ready for Astra review.**
+
+## Round 2 Fixes Applied (Addressing Astra Release Review)
+
+1. **Fixed Web (`gl_compatibility`) overexposed platform and lost detail:**
+   - Replaced flat pale-cream platform with a procedural warm honey-wood plank texture (`Props.get_platform_texture()`, `Color(0.56, 0.43, 0.30)` planks + seams, `roughness = 0.86`) and warm golden-ochre track edge (`Color(0.76, 0.56, 0.16)`).
+   - Tuned sun (`light_energy = 0.78`) and ambient (`ambient_light_energy = 0.34`) lighting plus `gl_compatibility`-safe material albedos/emissions on carriage window bays, door frames, bench drop-off mat, and Rainbow Arch clouds/bands so highlights stay crisp without clipping to pure white on WebGL.
+2. **Enlarged and separated the three mode examples for phone (`844×390`) legibility & forgiving routes:**
+   - Enlarged all three mode pedestals (~1.35× display scale) on contrasting dark-walnut wooden bases with slate-blue top cushions and golden active rings.
+   - Separated them generously across the left/lower-left platform (`color` at `(-7.15, 0.15)`, `shape` at `(-7.15, 3.65)`, `size` at `(-4.55, 4.20)` — every pair `>= 2.6` units apart) with wide, forgiving walking lanes to the waiting passengers, bench, and carriage doors, clear of Home and Touch D-Pad.
+3. **Aligned completion help to `train.bell` with bell pulse instead of `home.exit`:**
+   - `_get_train_help_cue()` now returns `"train.bell"` once `is_all_boarded()` is true (replacing `"home.exit"`).
+   - `_on_labrador_help_requested()` always pulses and swings the Train Bell (`bell_pulse_count`, `_bell_swing_timer`, golden ring VFX) on `"train.bell"`, matching the visual hint. Updated [VOICE.md](VOICE.md) accordingly for Astra & Thuc wording review.
+4. **Expanded automated tests:**
+   - Added explicit assertions for completion `train.bell` help cue + bell pulse + bell swing and generous mode pedestal separation (`>= 2.5` units), alongside the full wrong-then-right boarding matrix across all three rules (normal and reversed).
 
 ## Progress and next check
 
-- **Implemented (`activities/train/`):**
-  - `activities/train/main.tscn` & `activities/train/main.gd`: Crystal River station with open foreground platform (no tracks or barriers cutting off approaches), fixed elevated orthogonal 3D camera, screen-aligned 4-direction movement (`MiraController` with `allow_powers = false` and hidden hammer), `VFXManager`, `LabradorGuide`, word-free child HUD (Home top-left + Esc, pictorial Replay beside Home, Labrador top-right + H, Parent Gear + P, bottom-right Touch D-Pad), and clean exit/cleanup.
-  - `activities/train/train_carriage.gd`: Licensed Kenney Train Kit passenger carriages (`train-locomotive-passenger-a/b.glb`, CC0 1.0) with hinged front doors, full-UV front door swatches/emblems, matching boarding mats, bright observation windows, gentle mismatch wiggle/sound (no buzzer, no blame, no hint), and one-time seat reservation.
-  - `activities/train/train_passenger.gd`: Reuses the single approved `rabbit_white.glb` model family with supplied baked clips only (`Idle_A`, `Walking_A`, `Waving`, `Cheer` — zero manual bone posing), escort ring, forgiving follow distance, and bench drop-off.
-  - `activities/train/train_props.gd`: Colorblind-safe procedural textures (`blue_waves` vs `gold_dots`), patterned hats, shaped suitcases (`circle` hatbox vs `triangle` prism, identical color & size), equal-color small/large door silhouettes, wooden drop-off bench, three immediately usable station mode pedestals (paired hats, shaped suitcases, two sizes), brass Train Bell, and 7-band Rainbow Arch with cloud bases.
-  - `activities/train/train_save.gd`: Atomic, validated `user://mira_train_v1.json` persistence with `.tmp` rename and `.bak` recovery, respecting `SaveManager.save_enabled` and `SaveManager.replay`, and supporting injected test paths. Never touches `mira3d_save.json`.
-- **Single-criterion rules verified:**
-  - `color`: Blue waves vs golden dots on both hat and carriage door swatch/mat (same rabbit size, no suitcase).
-  - `shape`: Circle vs triangle shaped suitcase + emblem matching door emblem (same teal-cream color, same rabbit & door size).
-  - `size`: Small (`0.46`) vs large (`0.90`) rabbit matching small (`0.72×1.00`) vs large (`1.36×1.92`) door (equal coral-red color, plain door shape, no hat/suitcase).
-  - Target left/right ordering varies between trips; switching rules mid-escort starts a fresh trip with zero cross-mode passengers.
-- **Next check for Astra:** Replay `res://tests/train/run.tscn`, review `activities/train/main.tscn` and the 3 rendered stills, review `docs/parallel/train/VOICE.md` wording with Thuc, and generate `activities/train/card.png` once Nano Banana capacity is available so `StartScreen` automatically discovers the card.
+- **Owned files (`activities/train/`, `tests/train/`, `docs/parallel/train/`):**
+  - `activities/train/main.tscn`, `main.gd`, `train_carriage.gd`, `train_passenger.gd`, `train_props.gd`, `train_save.gd`, and CC0 Kenney Train Kit GLBs (`456 KB` total in `activities/train/assets/`).
+  - `tests/train/run.tscn` & `tests/train/run.gd` (`140` assertions).
+  - `docs/parallel/train/{STATUS.md,CREDITS.md,VOICE.md}` and updated `gl_compatibility` stills `01_start_matching_cue.png`, `02_boarded_window.png`, `03_rainbow_payoff.png`.
+- **Next check for Astra:** Replay `res://tests/train/run.tscn`, verify the refreshed WebGL look at `844×390`, supply `activities/train/card.png` (Astra owns all card art), and add `train.bell` (alongside `train.color`, `train.shape`, `train.size`) to shared audio/manifest after Thuc's wording sign-off.
 
 ## Tests and rendered evidence
 
-- **Headless import:**
-  - Command: `/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --import`
-  - Result: Exited `0` in ~18 s; imported all 4 Kenney Train Kit GLBs and `colormap.png` with zero missing imports.
 - **Automated test suite (`tests/train/run.tscn`):**
   - Command: `/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --fixed-fps 60 --quit-after 12000 res://tests/train/run.tscn`
-  - Result: **`RAINBOW_TRAIN_TESTS passed=135 failed=0 total=135`** in **`4.23 s`** real time (exit code `0`, zero script errors).
-  - Coverage: Real movement (screen-aligned `-Z`), complete 2×2 pairing matrix for `color`, `shape`, and `size` with both normal (`rev=0`) and reversed (`rev=1`) targets, wrong-then-right with the same follower, repeated door contact hysteresis, occupied-seat protection, two distinct seats, supplied `Waving`/`Cheer` clip verification, bench drop-off return, no accidental swap near another traveler, mid-escort rule switch via walking to mode pedestal, zero cross-mode passengers, Labrador silent-until-tapped + `train.shape` request, durable save + re-entry + `.bak` recovery on corrupt JSON, normal rainbow ride movement, reduced-motion stationary illuminated train, simulated touch hold (`move_right`) + release on exit, ride cancellation on exit, and fixed camera invariance.
-- **Rendered visual inspection (macOS Vulkan Forward Mobile, AMD Radeon Pro 5500M):**
-  - Checked `1280×720`, `1440×660` (wide), and `900×720` (small landscape) renders in Godot. Verified open foreground, feet grounded on platform, zero HUD overlap over interactive objects, legible patterns/shapes/sizes, clear seated waving rabbit in window, and bright daylight framing.
-  - Visual polish applied after first render inspection: added full-UV `QuadMesh` overlays on doors/mats (fixed `BoxMesh` UV cropping on shape emblems), rebuilt Rainbow Arch as an angled 7-band curved arch with cloud bases, hid stationary boarding mats during train departure, added a clean warm-cream window interior backing behind waving rabbits, and staggered mode pedestals vertically for zero overlap.
-  - Compressed stills committed under `docs/parallel/train/`:
-    - [01_start_matching_cue.png](01_start_matching_cue.png) (755 KB) — Color mode start showing matching blue-waves hat ↔ blue-waves door & mat, golden-dots pair, 3 mode pedestals, bench, bell, Crystal River, and word-free HUD.
-    - [02_boarded_window.png](02_boarded_window.png) (752 KB) — Blue-waves rabbit seated and waving happily behind the carriage window as the door swings open while Mira guides the golden-dots rabbit.
-    - [03_rainbow_payoff.png](03_rainbow_payoff.png) (738 KB) — Both rabbits seated as the Rainbow Train rolls through the 7-band Rainbow Arch with sparkles and Replay button active.
-- **Asset footprint:** `activities/train/assets/` is **456 KB** total (very light for WebGL).
-- **Input & platform notes:** Movement and touch holds were verified via simulated `test_input_override` and `InputEventScreenTouch` / `_set_dir_hold` in Godot on macOS. Physical iPad/phone touch and WebGL browser export remain untested on this branch (Astra handles final Mac/Web integration testing).
+  - Result: **`RAINBOW_TRAIN_TESTS passed=140 failed=0 total=140`** (`8.24 s` real time, exit code `0`, zero script errors).
+  - Verified: Real movement, full 2×2 pairing matrix for `color`, `shape`, and `size` (both normal `rev=0` and reversed `rev=1`), wrong-then-right boarding with the same follower, repeated door contact hysteresis, occupied-seat protection, two distinct seats, supplied `Waving`/`Cheer` clips, bench drop-off, no accidental swaps, mid-escort rule switch, zero cross-mode passengers, Labrador silent-until-tapped (`train.shape` mid-trip and **`train.bell` + bell pulse** on completion), generous mode pedestal separation, durable save + re-entry + `.bak` recovery, normal & reduced-motion rainbow ride, simulated touch hold release, and fixed camera invariance.
+- **Rendered visual inspection (`--rendering-method gl_compatibility`, OpenGL 4.1 Compatibility matching WebGL):**
+  - Inspected `844×390` (phone landscape), `1280×720`, `1440×660`, and `900×720` renders. Confirmed rich honey-wood platform planks with zero whiteout, crisp contrast on white rabbits and waving window passengers, enlarged well-separated mode pedestals clearly legible at `844×390`, and zero HUD overlap.
+  - Updated compressed `gl_compatibility` stills under `docs/parallel/train/`:
+    - [01_start_matching_cue.png](01_start_matching_cue.png) (979 KB) — Color mode start on textured honey-wood platform with enlarged separated mode pedestals and matching blue-waves / golden-dots cues.
+    - [02_boarded_window.png](02_boarded_window.png) (978 KB) — Blue-waves rabbit waving crisply in the warm-lit carriage window while Mira guides the golden-dots rabbit.
+    - [03_rainbow_payoff.png](03_rainbow_payoff.png) (970 KB) — Both rabbits seated as the Rainbow Train rolls through the 7-band Rainbow Arch with sparkles and Replay active.
+- **Input & platform notes:** Verified locally on macOS (`gl_compatibility` OpenGL and headless 60 FPS). Physical phone touch and final Web browser bundle testing remain with Astra's integration gate.
 
 ## Assets and voice gaps for Astra
 
-- **Asset provenance:** Complete SHA-256 hashes, pinned source URL, CC0 1.0 license copy, and verified animation clip list are recorded in [CREDITS.md](CREDITS.md).
-- **Voice gaps:** Complete cue manifest (`train.color`, `train.shape`, `train.size`, `home.exit`) and wording audit (including the `train.shape` suitcase-vs-badge note for Thuc) are recorded in [VOICE.md](VOICE.md). No ElevenLabs calls were made.
-- **Missing menu card painting (`activities/train/card.png`):** Blocked by temporary server capacity (`HTTP 503: No capacity available for model gemini-nano-banana-3`). Per `docs/parallel/README.md` rule 6, no placeholder or gameplay substitute was committed. Once capacity returns, paint a 3:2 card showing Mira guiding a blue-waves-hat rabbit to a matching rainbow carriage (using `assets/ui/card_picnic.png`, `card_rescue.png`, `start_screen_bg.png`, and `docs/parallel/train/01_start_matching_cue.png` as references) and save as `activities/train/card.png`.
+- **Asset provenance:** Complete SHA-256 hashes, pinned source URL, CC0 1.0 copy, and verified clips in [CREDITS.md](CREDITS.md).
+- **Voice gaps:** `train.color`, `train.shape`, `train.size`, and **`train.bell`** (replacing `home.exit` on completion) are documented in [VOICE.md](VOICE.md) for Astra & Thuc review. Note: `train.bell` also needs a manifest entry in Astra-owned `scripts/autoload/audio_manager.gd` when speech is enabled.
+- **Card art:** Astra owns `activities/train/card.png` (not generated on this branch).
 
 ## Risks and next owner
 
-- **Risks:**
-  - `StartScreen` will not auto-discover Rainbow Train until `activities/train/card.png` is added (launch `res://activities/train/main.tscn` directly in the meantime).
-  - Voice cues `train.color`, `train.shape`, `train.size`, and `home.exit` await Thuc wording approval and Astra voice generation; currently Labrador provides a non-spoiling visual pulse on the active mode pedestal or Train Bell when tapped.
-- **Next owner:** **Astra** (review branch `gemini/train`, paint/add `activities/train/card.png` once Nano Banana capacity returns, review `VOICE.md` with Thuc, and integrate).
+- **Risks:** `train.bell` currently triggers the visual bell pulse cleanly even before Astra adds `"train.bell"` to `AudioManager.VOICE_MANIFEST`; once added + recorded, Labrador will speak and pulse the bell together.
+- **Next owner:** **Astra** (review `gemini/train`, verify Web build, add card art & approved voice clips, and integrate).

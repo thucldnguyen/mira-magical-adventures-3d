@@ -5,19 +5,47 @@ extends RefCounted
 # - Shape mode: identical teal-cream color & size, distinguished ONLY by Circle vs Triangle.
 # - Size mode: identical warm coral-red color & plain shape, distinguished ONLY by Small vs Large.
 
-const COLOR_BLUE_BG := Color(0.11, 0.50, 0.90)
-const COLOR_BLUE_STRIPE := Color(0.95, 0.98, 1.0)
-const COLOR_GOLD_BG := Color(0.96, 0.72, 0.10)
-const COLOR_GOLD_DOT := Color(0.76, 0.16, 0.16)
+const COLOR_BLUE_BG := Color(0.08, 0.38, 0.78)
+const COLOR_BLUE_STRIPE := Color(0.90, 0.94, 0.98)
+const COLOR_GOLD_BG := Color(0.84, 0.58, 0.06)
+const COLOR_GOLD_DOT := Color(0.68, 0.12, 0.12)
 
-const SHAPE_BASE_COLOR := Color(0.14, 0.62, 0.64)
-const SHAPE_EMBLEM_COLOR := Color(1.0, 0.98, 0.92)
-const SHAPE_BORDER_COLOR := Color(0.10, 0.24, 0.36)
+const SHAPE_BASE_COLOR := Color(0.09, 0.48, 0.52)
+const SHAPE_EMBLEM_COLOR := Color(0.94, 0.92, 0.84)
+const SHAPE_BORDER_COLOR := Color(0.08, 0.20, 0.30)
 
-const SIZE_BASE_COLOR := Color(0.88, 0.34, 0.28)
-const SIZE_TRIM_COLOR := Color(0.98, 0.92, 0.76)
+const SIZE_BASE_COLOR := Color(0.76, 0.24, 0.20)
+const SIZE_TRIM_COLOR := Color(0.88, 0.80, 0.62)
 
 static var _tex_cache: Dictionary = {}
+
+static func get_platform_texture() -> ImageTexture:
+	if _tex_cache.has("platform_wood"):
+		return _tex_cache["platform_wood"]
+	var size := 256
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var base := Color(0.56, 0.43, 0.30)
+	var plank_alt := Color(0.52, 0.39, 0.27)
+	var seam := Color(0.36, 0.26, 0.17)
+	for y in range(size):
+		var plank_row := int(y / 32)
+		var row_col := base if (plank_row % 2 == 0) else plank_alt
+		var is_h_seam := (y % 32) < 2
+		for x in range(size):
+			var v_offset := 64 if (plank_row % 2 == 1) else 0
+			var is_v_seam := ((x + v_offset) % 128) < 2
+			if is_h_seam or is_v_seam:
+				img.set_pixel(x, y, seam)
+			else:
+				var grain := sin(float(x) * 0.18 + float(plank_row) * 1.7) * 0.018
+				img.set_pixel(x, y, Color(
+					clampf(row_col.r + grain, 0.0, 1.0),
+					clampf(row_col.g + grain * 0.8, 0.0, 1.0),
+					clampf(row_col.b + grain * 0.6, 0.0, 1.0)
+				))
+	var tex := ImageTexture.create_from_image(img)
+	_tex_cache["platform_wood"] = tex
+	return tex
 
 static func get_pattern_texture(pattern_id: String) -> ImageTexture:
 	if _tex_cache.has(pattern_id):
@@ -250,72 +278,84 @@ static func build_station_bench() -> Node3D:
 	mat_mesh.bottom_radius = 1.08
 	mat_mesh.height = 0.03
 	mat_node.mesh = mat_mesh
-	mat_node.material_override = make_solid_material(Color(0.95, 0.84, 0.56), 0.8)
+	mat_node.material_override = make_solid_material(Color(0.74, 0.58, 0.34), 0.85)
 	mat_node.position = Vector3(0.0, 0.02, -0.58)
 	mat_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mat_node)
 	return root
 
 static func build_mode_pedestal(rule_id: String) -> Dictionary:
-	# Illustrated word-free station mode object:
+	# Illustrated word-free station mode object — enlarged & high-contrast for phone legibility:
 	# - color: paired patterned hats
 	# - shape: shaped suitcases (circle + triangle)
 	# - size: small and large matching silhouettes
 	var root := Node3D.new()
 	root.name = "ModePedestal_" + rule_id
 
+	# Rich dark-walnut pedestal base so it pops cleanly against the warm honey-wood platform on WebGL!
 	var post := MeshInstance3D.new()
 	var post_mesh := CylinderMesh.new()
-	post_mesh.top_radius = 0.54
-	post_mesh.bottom_radius = 0.62
+	post_mesh.top_radius = 0.72
+	post_mesh.bottom_radius = 0.82
 	post_mesh.height = 0.36
 	post.mesh = post_mesh
-	post.material_override = make_solid_material(Color(0.95, 0.90, 0.80), 0.62)
+	post.material_override = make_solid_material(Color(0.36, 0.23, 0.14), 0.74)
 	post.position = Vector3(0.0, 0.18, 0.0)
 	root.add_child(post)
 
+	# Contrasting slate-blue velvet top pad so bright hats, suitcases & coral doors pop unmistakably!
+	var cap := MeshInstance3D.new()
+	var cap_mesh := CylinderMesh.new()
+	cap_mesh.top_radius = 0.68
+	cap_mesh.bottom_radius = 0.70
+	cap_mesh.height = 0.06
+	cap.mesh = cap_mesh
+	cap.material_override = make_solid_material(Color(0.22, 0.30, 0.42), 0.65)
+	cap.position = Vector3(0.0, 0.37, 0.0)
+	root.add_child(cap)
+
 	var ring := MeshInstance3D.new()
 	var ring_mesh := TorusMesh.new()
-	ring_mesh.inner_radius = 0.66
-	ring_mesh.outer_radius = 0.82
+	ring_mesh.inner_radius = 0.84
+	ring_mesh.outer_radius = 1.04
 	ring.mesh = ring_mesh
 	var ring_mat := StandardMaterial3D.new()
-	ring_mat.albedo_color = Color(1.0, 0.86, 0.24)
+	ring_mat.albedo_color = Color(0.96, 0.74, 0.12)
 	ring_mat.emission_enabled = true
-	ring_mat.emission = Color(1.0, 0.82, 0.18)
-	ring_mat.emission_energy_multiplier = 1.15
+	ring_mat.emission = Color(0.95, 0.70, 0.10)
+	ring_mat.emission_energy_multiplier = 0.55
 	ring.material_override = ring_mat
-	ring.position = Vector3(0.0, 0.05, 0.0)
+	ring.position = Vector3(0.0, 0.06, 0.0)
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(ring)
 
 	var display := Node3D.new()
 	display.name = "Display"
-	display.position = Vector3(0.0, 0.40, 0.0)
+	display.position = Vector3(0.0, 0.42, 0.0)
 	root.add_child(display)
 
 	match rule_id:
 		"color":
 			var h1 := build_patterned_hat("blue_waves")
-			h1.scale = Vector3.ONE * 0.66
-			h1.position = Vector3(-0.34, 0.04, 0.0)
-			h1.rotation_degrees = Vector3(12.0, 18.0, 8.0)
+			h1.scale = Vector3.ONE * 0.88
+			h1.position = Vector3(-0.46, 0.04, 0.0)
+			h1.rotation_degrees = Vector3(16.0, 18.0, 8.0)
 			display.add_child(h1)
 
 			var h2 := build_patterned_hat("gold_dots")
-			h2.scale = Vector3.ONE * 0.66
-			h2.position = Vector3(0.34, 0.04, 0.0)
-			h2.rotation_degrees = Vector3(12.0, -18.0, -8.0)
+			h2.scale = Vector3.ONE * 0.88
+			h2.position = Vector3(0.46, 0.04, 0.0)
+			h2.rotation_degrees = Vector3(16.0, -18.0, -8.0)
 			display.add_child(h2)
 		"shape":
 			var s1 := build_shaped_suitcase("circle")
-			s1.scale = Vector3.ONE * 0.82
-			s1.position = Vector3(-0.32, 0.0, 0.0)
+			s1.scale = Vector3.ONE * 1.08
+			s1.position = Vector3(-0.44, 0.0, 0.0)
 			display.add_child(s1)
 
 			var s2 := build_shaped_suitcase("triangle")
-			s2.scale = Vector3.ONE * 0.82
-			s2.position = Vector3(0.32, 0.0, 0.0)
+			s2.scale = Vector3.ONE * 1.08
+			s2.position = Vector3(0.44, 0.0, 0.0)
 			display.add_child(s2)
 		"size":
 			var mat := make_solid_material(SIZE_BASE_COLOR, 0.42)
@@ -323,21 +363,21 @@ static func build_mode_pedestal(rule_id: String) -> Dictionary:
 
 			var small_door := MeshInstance3D.new()
 			var sm := BoxMesh.new()
-			sm.size = Vector3(0.28, 0.36, 0.14)
+			sm.size = Vector3(0.36, 0.46, 0.16)
 			small_door.mesh = sm
 			small_door.material_override = mat
-			small_door.position = Vector3(-0.30, 0.18, 0.0)
+			small_door.position = Vector3(-0.40, 0.23, 0.0)
 			display.add_child(small_door)
 
 			var big_door := MeshInstance3D.new()
 			var bm := BoxMesh.new()
-			bm.size = Vector3(0.48, 0.72, 0.16)
+			bm.size = Vector3(0.62, 0.94, 0.18)
 			big_door.mesh = bm
 			big_door.material_override = mat
-			big_door.position = Vector3(0.24, 0.36, 0.0)
+			big_door.position = Vector3(0.32, 0.47, 0.0)
 			display.add_child(big_door)
 
-			for d_info in [[Vector3(-0.30, 0.18, 0.08), 0.035], [Vector3(0.24, 0.36, 0.09), 0.055]]:
+			for d_info in [[Vector3(-0.40, 0.23, 0.09), 0.045], [Vector3(0.32, 0.47, 0.10), 0.072]]:
 				var knob := MeshInstance3D.new()
 				var ks := SphereMesh.new()
 				ks.radius = d_info[1]
@@ -436,8 +476,8 @@ static func build_rainbow_tunnel() -> Node3D:
 		mat.albedo_color = colors[idx]
 		mat.emission_enabled = true
 		mat.emission = colors[idx]
-		mat.emission_energy_multiplier = 0.55
-		mat.roughness = 0.32
+		mat.emission_energy_multiplier = 0.22
+		mat.roughness = 0.42
 
 		var segments := 16
 		for s in range(segments):
@@ -454,8 +494,8 @@ static func build_rainbow_tunnel() -> Node3D:
 			seg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			arch_holder.add_child(seg)
 
-	# Fluffy white cloud bases anchoring both sides of the rainbow arch
-	var cloud_mat := make_solid_material(Color(0.98, 0.99, 1.0), 0.7)
+	# Fluffy cloud bases anchoring both sides of the rainbow arch (soft sky-tinted for WebGL contrast)
+	var cloud_mat := make_solid_material(Color(0.76, 0.82, 0.90), 0.78)
 	for cz in [-2.6, 2.5]:
 		for off in [Vector3(0.0, 0.45, cz), Vector3(0.38, 0.35, cz + 0.35), Vector3(-0.35, 0.35, cz - 0.32)]:
 			var puff := MeshInstance3D.new()
