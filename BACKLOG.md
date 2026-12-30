@@ -1,6 +1,11 @@
 # Shared Mira playground backlog
 
 ## Current
+Astra coordinates four isolated local worktrees for games 3–6. Thuc authorized implementation. Read [assignments](docs/parallel/README.md). Only Astra changes shared code, integrates and releases. Each agent owns its activity and its own STATUS.md. This overrides older same-checkout and shared-file instructions for this batch.
+- Production remains the two games from 868decd. Website commit 7e976e4. Local rollback tag rollback/mira-before-868decd in website repo. Restore just the game files from that tag if needed. Mac backup build/rollback-28da560. No new activities approved for release.
+- Next Astra reviews each branch against its tests and rendered evidence, then verifies all six together. No ElevenLabs spend.
+
+## M25 history
 M25 • Astra finished on Mac. [Mira behind the guests](docs/handoff/M25/behind.jpg) and [outer ridge](docs/handoff/M25/north.jpg). Supersedes M24 fences. Keep the clearing open with no perimeter fences and no camera fading. The original cottage garden remains. Edge cues appear only on contact.
 - Godot 4.8 passed PicnicFriends 29/29, PlaygroundSlice 48/48, M23Verify 18/18 and PlayChecks 17/17 including flight at the northern ridge and returning to the valley. Inspected all four valley sides and picnic views. Legacy check.sh still has the same 14 failures and 31 passes. PlaygroundSlice and M23Verify still warn about shutdown cleanup.
 - Next check touch controls and framing on phone and Web. Keep manual lightning and maintain current voice budget. No publishing or paid calls.

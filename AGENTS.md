@@ -1,3 +1,7 @@
+## Parallel activity exception for games 3–6
+
+Thuc authorized implementation in separate worktrees. For this batch [the assignments](docs/parallel/README.md) override same-checkout, shared backlog editing and shared credits file instructions below. Work only in the assigned worktree. Use docs/parallel/<id>/STATUS.md for checkpoints and CREDITS.md there for provenance. Astra owns integration and production.
+
 # Mira 3D • start here
 
 Mira is Thuc’s daughter and the sole player, age three. Neon is the Gemini model. Keep play offline, Vietnamese, forgiving and accessible by keyboard and touch. Preserve the approved rig and existing recordings. Leave the sibling Phaser project untouched.

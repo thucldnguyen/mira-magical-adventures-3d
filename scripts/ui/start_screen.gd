@@ -137,6 +137,14 @@ func _get_available_activities() -> Array[Dictionary]:
 	for entry in ACTIVITY_CATALOG:
 		if bool(entry.get("available", false)):
 			out.append(entry)
+			continue
+		var id := str(entry["id"])
+		var scene := "res://activities/%s/main.tscn" % id
+		var art := "res://activities/%s/card.png" % id
+		if ResourceLoader.exists(scene, "PackedScene") and ResourceLoader.exists(art, "Texture2D"):
+			var activity: Dictionary = entry.duplicate()
+			activity.merge({"scene":scene, "art":art, "available":true}, true)
+			out.append(activity)
 	return out
 
 func _build_ui() -> void:
@@ -522,6 +530,18 @@ func _launch_activity(activity_id: String) -> void:
 		_enter_rescue(my_token)
 	elif activity_id == "picnic":
 		_enter_picnic(my_token)
+	else:
+		for activity in _get_available_activities():
+			if activity.id == activity_id:
+				GameState.active_activity = activity_id
+				if is_instance_valid(_prewarmed_main):
+					_prewarmed_main.queue_free()
+					_prewarmed_main = null
+				if get_tree().change_scene_to_file(activity.scene) == OK:
+					return
+				break
+		GameState.active_activity = "home"
+		_launching_activity = ""
 
 func _enter_rescue(expected_token: int) -> void:
 	if expected_token != _launch_token:
