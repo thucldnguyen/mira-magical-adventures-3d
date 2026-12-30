@@ -120,23 +120,26 @@ func _run() -> void:
 	var cam: Camera3D = g.get("camera")
 	var beds: Dictionary = g.get("beds")
 
-	# Zero child-facing text/numerals check
+	# Zero child-facing text/numerals check + NO destructive ReplayButton in child HUD
 	var texts: Array[String] = []
 	_collect_visible_child_text(g, texts)
 	_check(texts.is_empty(), "Zero visible text/numerals in Little Garden child HUD (found: %s)" % str(texts))
+	var hud_node: Node = g.get("hud_layer")
+	_check(hud_node.find_child("ReplayButton", true, false) == null, "No destructive Replay button exists in child HUD")
+	_check(g.CARROT_SEED_POS.distance_to(g.CORN_SEED_POS) >= 2.0, "Carrot and Corn seed crates are generously separated (>= 2.0m)")
 
-	# Wide camera framing check: all 3 beds, seed stand, can, basket inside viewport!
+	# Wide camera framing check: all 3 beds, both seed crates, can, basket inside viewport!
 	var vp := get_viewport().get_visible_rect().size
 	var pts := [
 		g.BED_LAYOUT[0]["pos"], g.BED_LAYOUT[1]["pos"], g.BED_LAYOUT[2]["pos"],
-		g.SEED_STAND_POS, g.CAN_STAND_POS, g.BASKET_POS
+		g.CARROT_SEED_POS, g.CORN_SEED_POS, g.CAN_STAND_POS, g.BASKET_POS
 	]
 	var all_in_frame := true
 	for pt in pts:
 		var sp := cam.unproject_position(pt)
 		if sp.x < 40.0 or sp.x > vp.x - 40.0 or sp.y < 40.0 or sp.y > vp.y - 40.0:
 			all_in_frame = false
-	_check(all_in_frame, "Fixed wide camera frames all 3 beds, seed stand, watering can, and basket cleanly")
+	_check(all_in_frame, "Fixed wide camera frames all 3 beds, both seed crates, watering can, and basket cleanly")
 
 	# Capture start still (1280x720) + multi-aspect renders in build/
 	await _shot_jpg("res://docs/parallel/garden/01_start.jpg")
@@ -185,14 +188,18 @@ func _run() -> void:
 	_check(g.get("carried_item") == "seed_corn", "Walking to Corn seed swaps carried seed cleanly")
 	await _walk_to(mira, g.CARROT_SEED_POS, 0.55)
 	_check(g.get("carried_item") == "seed_carrot", "Swapped back to Carrot seed cleanly")
-	await _walk_to(mira, beds["bed_center"].global_position + Vector3(0, 0, 0.9), 0.55)
+	# Walk cleanly around bed_left to bed_center and plant Carrot
+	await _walk_to(mira, Vector3(-2.0, 0.0, 1.35), 0.55)
+	await _walk_to(mira, beds["bed_center"].global_position + Vector3(0, 0, 0.85), 0.45)
 	_check(beds["bed_center"].growth_state == "dry" and beds["bed_center"].crop_id == "carrot", "Middle bed planted with dry Carrot sprout")
 	_check(g.get("carried_item") == "", "Planting frees Mira's hands")
 
 	# 5. Wrong attempt: Seed on occupied dry bed -> calm no-op!
 	await _walk_to(mira, g.CORN_SEED_POS, 0.55)
 	_check(g.get("carried_item") == "seed_corn", "Picked up Corn seed to test occupied bed")
-	await _walk_to(mira, beds["bed_center"].global_position + Vector3(0, 0, 0.9), 0.55)
+	# Walk cleanly around bed_left to bed_center and plant Carrot
+	await _walk_to(mira, Vector3(-2.0, 0.0, 1.35), 0.55)
+	await _walk_to(mira, beds["bed_center"].global_position + Vector3(0, 0, 0.85), 0.45)
 	_check(beds["bed_center"].growth_state == "dry" and beds["bed_center"].crop_id == "carrot", "Seed on occupied bed does not overwrite existing sprout")
 	_check(g.get("carried_item") == "seed_corn", "Seed stays in Mira's hands on occupied bed")
 
@@ -216,7 +223,7 @@ func _run() -> void:
 	# 7. Leave middle bed and return (while still carrying can!) -> fresh approach parks can & harvests ONCE!
 	await _walk_to(mira, Vector3(0.0, 0.0, 2.5), 0.45)
 	_check(not beds["bed_center"].mira_in_zone, "Leaving middle bed clears hysteresis zone")
-	await _walk_to(mira, beds["bed_center"].global_position + Vector3(0, 0, 0.95), 0.55)
+	await _walk_to(mira, beds["bed_center"].global_position + Vector3(0, 0, 0.85), 0.45)
 	_check(beds["bed_center"].growth_state == "empty", "Fresh approach harvests middle bed and clears soil for reuse")
 	_check(g.get("carried_item") == "", "Harvesting while holding watering can automatically parks the can")
 	_check((g.get("_state")["basket_crops"] as Array) == ["carrot"], "Exactly one carrot added to basket")
@@ -240,24 +247,69 @@ func _run() -> void:
 	await _wait_physics(96)
 	_check(beds["bed_right"].is_ready_to_harvest() and beds["bed_left"].is_ready_to_harvest(), "Both beds ripened after reverse-order watering")
 
-	# Check Labrador crop guard: when corn is ripe on bed_right and carrot on bed_left,
-	# first verify zero idle nagging, then test corn-only guard after harvesting carrot!
+	# 9. Test persistence of BOTH ripe plants (Carrot + Corn) and harvest basket after
+	#    accidental non-destructive replay, unconfirmed parent reset tap, and full re-entry!
+	g.call("replay_garden")
+	await _wait_frames(3)
+	_check(beds["bed_left"].growth_state == "ripe" and beds["bed_right"].growth_state == "ripe", "Non-destructive replay preserves both ripe Carrot and ripe Corn")
+	_check((g.get("_state")["basket_crops"] as Array) == ["carrot"], "Non-destructive replay preserves harvested basket contents")
+
+	# Open Parent Controls, tap Reset once (must only show confirmation, NOT erase!), tap Cancel, close
+	g.call("_toggle_parent_menu")
+	await _wait_frames(2)
+	var parent_reset_btn: Button = g.get("_parent_reset_btn")
+	var confirm_box: Control = g.get("_reset_confirm_box")
+	var cancel_reset_btn: Button = g.get("_parent_cancel_reset_btn")
+	parent_reset_btn.emit_signal("pressed")
+	await _wait_frames(2)
+	_check(confirm_box.visible, "Tapping Parent Reset reveals adult confirmation without erasing yet")
+	var disk_mid := saver.load_state()
+	_check(disk_mid["beds"]["bed_left"]["state"] == "ripe" and disk_mid["beds"]["bed_right"]["state"] == "ripe", "Unconfirmed Parent Reset leaves saved ripe plants intact on disk")
+	cancel_reset_btn.emit_signal("pressed")
+	await _wait_frames(2)
+	_check(not confirm_box.visible, "Canceling adult reset hides confirmation cleanly")
+	g.call("_toggle_parent_menu")
+	await _wait_frames(2)
+
+	# Return Home and re-enter Little Garden -> verify BOTH ripe crops and harvest basket survived!
+	_send_key(KEY_ESCAPE)
+	await _wait_frames(5)
+	var prev_home_1 := get_tree().current_scene
+	if is_instance_valid(prev_home_1):
+		prev_home_1.queue_free()
+	await _wait_frames(2)
+
+	var g_re := _mount_garden(ISOLATED_SAVE)
+	await _wait_frames(6)
+	var mira_re: MiraController = g_re.get("mira")
+	var beds_re: Dictionary = g_re.get("beds")
+	_check(beds_re["bed_left"].growth_state == "ripe" and beds_re["bed_left"].crop_id == "carrot", "Re-entry after accidental tap preserves ripe Carrot in bed_left")
+	_check(beds_re["bed_right"].growth_state == "ripe" and beds_re["bed_right"].crop_id == "corn", "Re-entry after accidental tap preserves ripe Corn in bed_right")
+	_check((g_re.get("_state")["basket_crops"] as Array) == ["carrot"], "Re-entry after accidental tap preserves harvested Carrot in basket")
+
+	# Verify zero unsolicited idle Labrador prompts
 	var reqs_before := AudioManager.total_dialogue_requests
 	await _wait_physics(45)
 	_check(AudioManager.total_dialogue_requests == reqs_before, "Zero unsolicited idle Labrador prompts")
 
-	# Harvest ONLY bed_right (Corn), then immediately trigger Home (Esc) MID-POP!
-	await _walk_to(mira, Vector3(3.2, 0.0, 2.2), 0.45)
-	await _walk_to(mira, beds["bed_right"].global_position + Vector3(0, 0, 0.9), 0.55)
-	_check(beds["bed_right"].growth_state == "empty", "Harvested bed_right (Corn) cleanly")
-	# Simulate held touch + Esc mid-pop!
-	g.call("_set_dir_hold", "move_right", 9, true)
+	# Harvest bed_left (Carrot) so ONLY Corn is ripe -> verify crop-neutral harvest help!
+	await _walk_to(mira_re, beds_re["bed_left"].global_position + Vector3(0, 0, 0.85), 0.45)
+	_check(beds_re["bed_left"].growth_state == "empty", "Harvested bed_left (Carrot) cleanly")
+	g_re.get("labrador").request_help()
+	await _wait_frames(2)
+	_check(AudioManager.last_requested_line == "garden.harvest" and not AudioManager.is_speaking(), "Labrador requests crop-neutral 'garden.harvest' when only Corn is ripe")
+
+	# Harvest bed_right (Corn), then immediately trigger Home (Esc) MID-POP with held touch!
+	await _walk_to(mira_re, Vector3(3.2, 0.0, 2.2), 0.45)
+	await _walk_to(mira_re, beds_re["bed_right"].global_position + Vector3(0, 0, 0.85), 0.45)
+	_check(beds_re["bed_right"].growth_state == "empty", "Harvested bed_right (Corn) cleanly")
+	g_re.call("_set_dir_hold", "move_right", 9, true)
 	_send_key(KEY_ESCAPE)
 	await _wait_frames(6)
 	_check(not Input.is_action_pressed("move_right"), "Esc mid-pop releases held touch movement cleanly")
 	_check(get_tree().current_scene != null and get_tree().current_scene.name == "StartScreen", "Esc mid-pop returns directly to Home menu")
 
-	# 9. Reopen Little Garden from isolated save -> verify bed_left ripe carrot & basket ["carrot", "corn"] persisted!
+	# 10. Reopen Little Garden from isolated save -> verify bed_right empty & basket has Carrot + Corn!
 	var prev_menu := get_tree().current_scene
 	if is_instance_valid(prev_menu):
 		prev_menu.queue_free()
@@ -265,9 +317,8 @@ func _run() -> void:
 	var g2 := _mount_garden(ISOLATED_SAVE)
 	await _wait_frames(6)
 	var beds2: Dictionary = g2.get("beds")
-	_check(beds2["bed_left"].growth_state == "ripe" and beds2["bed_left"].crop_id == "carrot", "Reopen preserves untouched ripe Carrot in bed_left")
 	_check(beds2["bed_right"].growth_state == "empty", "Reopen keeps harvested bed_right empty after mid-pop exit")
-	_check((g2.get("_state")["basket_crops"] as Array) == ["carrot", "corn"], "Reopen preserves both harvested crops (Carrot + Corn) in basket")
+	_check((g2.get("_state")["basket_crops"] as Array) == ["carrot", "carrot", "corn"], "Reopen preserves all harvested crops (Carrots + Corn) in basket")
 
 	# Capture close-up still of the woven harvest basket filled with real Carrot & Corn produce!
 	var cam2: Camera3D = g2.get("camera")
@@ -277,18 +328,24 @@ func _run() -> void:
 	cam2.look_at(g2.BASKET_POS + Vector3(0.04, 0.64, 0.04), Vector3.UP)
 	await _shot_jpg("res://docs/parallel/garden/03_harvest_basket_closeup.jpg")
 
-	# Labrador deliberate help when carrot is ripe requests 'garden.harvest' (honestly unvoiced)
-	g2.get("labrador").request_help()
-	await _wait_frames(2)
-	_check(AudioManager.last_requested_line == "garden.harvest" and not AudioManager.is_speaking(), "Labrador requests 'garden.harvest' only when carrot is ripe (honest audio check)")
-
 	# Verify save backup recovery works cleanly on corrupt primary JSON
 	var bad_f := FileAccess.open(ISOLATED_SAVE, FileAccess.WRITE)
 	if bad_f:
 		bad_f.store_string("{corrupt_json")
 		bad_f.close()
 	var recovered := saver.load_state()
-	_check(recovered["beds"]["bed_left"]["state"] == "ripe", "Corrupt primary garden save recovers cleanly from .bak")
+	_check((recovered["basket_crops"] as Array) == ["carrot", "carrot"], "Corrupt primary garden save recovers cleanly from .bak")
+
+	# 11. Adult-confirmed full reset inside Parent Controls wipes garden & save cleanly!
+	g2.call("_toggle_parent_menu")
+	await _wait_frames(2)
+	(g2.get("_parent_reset_btn") as Button).emit_signal("pressed")
+	await _wait_frames(2)
+	(g2.get("_parent_confirm_reset_btn") as Button).emit_signal("pressed")
+	await _wait_frames(3)
+	_check(not get_tree().paused and (g2.get("_state")["basket_crops"] as Array).is_empty(), "Adult-confirmed Parent Reset clears basket and unpauses cleanly")
+	var disk_after := saver.load_state()
+	_check((disk_after["basket_crops"] as Array).is_empty() and disk_after["beds"]["bed_left"]["state"] == "empty", "Adult-confirmed Parent Reset persists clean empty garden on disk")
 
 	# Cleanup isolated test save & audio
 	saver.delete_save()

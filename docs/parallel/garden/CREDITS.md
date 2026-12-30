@@ -4,16 +4,17 @@ This file records every 3D asset created for or reused by Game 3 (`activities/ga
 
 ## New Original Project Assets (`activities/garden/models/`)
 
-Generated locally via Blender 4.5.13 LTS (procedural low-poly meshes + PBR solid materials, zero external textures, total `336K` including `.import` metadata):
+Generated locally via Blender 4.5.13 LTS (procedural low-poly meshes + matte PBR solid materials tuned for WebGL parity, zero external textures, total `348K` including `.import` metadata):
 
 | File | Size | Purpose | License / Attribution |
 |---|---|---|---|
-| `activities/garden/models/watering_can.glb` | 80K | Bright turquoise-blue watering can with yellow rose spout & `SpoutTip` node | Original project asset (Mira 3D, generated locally in Blender) |
+| `activities/garden/models/watering_can.glb` | 80K | Matte turquoise-blue watering can with warm gold rose spout & `SpoutTip` node (Web-glare reduced) | Original project asset (Mira 3D, generated locally in Blender) |
 | `activities/garden/models/harvest_basket.glb` | 130K | Open-top woven honey-wicker harvest basket with coral liner and arched handle | Original project asset (Mira 3D, generated locally in Blender) |
 | `activities/garden/models/soil_bed.glb` | 32K | Raised wooden soil bed with `SoilMound` mesh for dry-to-moist darkening | Original project asset (Mira 3D, generated locally in Blender) |
-| `activities/garden/models/seed_stand.glb` | 20K | Low rustic wooden two-tray seed table | Original project asset (Mira 3D, generated locally in Blender) |
+| `activities/garden/models/seed_stand.glb` | 22K | Sturdy cedar single-crop seed crate with dark-earth tray (spawned twice so Carrot & Corn choices are large and separated) | Original project asset (Mira 3D, generated locally in Blender) |
 | `activities/garden/models/seed_pouch.glb` | 21K | Small tied canvas seed pouch prop | Original project asset (Mira 3D, generated locally in Blender) |
 | `activities/garden/models/sprout.glb` | 18K | Dry/fresh green sprout mesh for planted soil beds | Original project asset (Mira 3D, generated locally in Blender) |
+| `activities/garden/garden_ground.gdshader` | 1.5K | Calm matte Sunflower Hill clover meadow shader (`specular_disabled`, eliminates Web sand glare) | Original project shader (Mira 3D) |
 
 ## Reused Repository Assets (Already Licensed in Repo)
 

@@ -12,8 +12,8 @@ const CORN_MODEL := "res://assets/models/picnic_m23/corn.glb"
 const DRY_SOIL_COLOR := Color(0.64, 0.48, 0.32)
 const WET_SOIL_COLOR := Color(0.27, 0.17, 0.09)
 
-const ENTRY_RADIUS := 1.48
-const EXIT_RADIUS := 2.08
+const ENTRY_RADIUS := 1.44
+const EXIT_RADIUS := 2.04
 
 var bed_id: String = "bed_center"
 var growth_state: String = "empty" # "empty" | "dry" | "ripe"

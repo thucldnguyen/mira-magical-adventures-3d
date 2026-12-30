@@ -13,9 +13,9 @@ const PLAY_MIN := Vector2(-8.4, -5.2)
 const PLAY_MAX := Vector2(8.4, 5.8)
 
 const MIRA_SPAWN := Vector3(-0.9, 0.0, 3.15)
-const SEED_STAND_POS := Vector3(-5.0, 0.0, 2.15)
-const CARROT_SEED_POS := Vector3(-5.0, 0.0, 1.53)
-const CORN_SEED_POS := Vector3(-5.0, 0.0, 2.77)
+const SEED_STAND_POS := Vector3(-5.35, 0.0, 2.30)
+const CARROT_SEED_POS := Vector3(-5.35, 0.0, 1.15)
+const CORN_SEED_POS := Vector3(-5.35, 0.0, 3.45)
 const CAN_STAND_POS := Vector3(1.85, 0.0, 2.55)
 const BASKET_POS := Vector3(5.15, 0.0, 2.15)
 
@@ -25,8 +25,8 @@ const BED_LAYOUT := [
 	{"id": "bed_right",  "pos": Vector3( 3.2, 0.0, -0.95)},
 ]
 
-const SEED_ENTRY_RADIUS := 0.86
-const SEED_EXIT_RADIUS := 1.22
+const SEED_ENTRY_RADIUS := 1.02
+const SEED_EXIT_RADIUS := 1.42
 const STATION_ENTRY_RADIUS := 1.12
 const STATION_EXIT_RADIUS := 1.65
 
@@ -54,17 +54,21 @@ var _in_can_station: bool = false
 # Living world scenery
 var _windmill_blades: Node3D
 var _butterflies: Array[Dictionary] = []
-var _seed_stand_node: Node3D
+var _carrot_stand_node: Node3D
+var _corn_stand_node: Node3D
 var _time: float = 0.0
 var _stand_pulse_timer: float = 0.0
 var _can_pulse_timer: float = 0.0
 
-# HUD (100% word-free & numeral-free in child mode)
+# HUD (100% word-free & numeral-free in child mode; no destructive replay in child HUD!)
 var hud_layer: CanvasLayer
 var home_btn: Button
-var replay_btn: Button
 var labrador: LabradorGuide
 var _parent_overlay: Control
+var _reset_confirm_box: VBoxContainer
+var _parent_reset_btn: Button
+var _parent_confirm_reset_btn: Button
+var _parent_cancel_reset_btn: Button
 var _caption_panel: PanelContainer
 var _caption_label: Label
 var _ui_font: Font
@@ -109,29 +113,29 @@ func _build_lighting_and_sunflower_hill() -> void:
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.54, 0.82, 0.99)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.88, 0.92, 0.94)
-	e.ambient_light_energy = 0.46
+	e.ambient_light_color = Color(0.86, 0.90, 0.92)
+	e.ambient_light_energy = 0.40
 	e.ambient_light_sky_contribution = 0.0
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.tonemap_exposure = 0.88
+	e.tonemap_exposure = 0.82
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.12
-	e.adjustment_contrast = 1.05
+	e.adjustment_saturation = 1.06
+	e.adjustment_contrast = 1.00
 	env.environment = e
 	add_child(env)
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "WarmSun"
-	sun.light_color = Color(1.0, 0.95, 0.84)
-	sun.light_energy = 0.98
+	sun.light_color = Color(1.0, 0.95, 0.86)
+	sun.light_energy = 0.80
 	sun.shadow_enabled = true
-	sun.shadow_opacity = 0.40
+	sun.shadow_opacity = 0.38
 	sun.shadow_blur = 1.4
 	sun.directional_shadow_max_distance = 38.0
 	sun.rotation_degrees = Vector3(-46.0, -26.0, 0.0)
 	add_child(sun)
 
-	# Lush sunlit meadow ground reusing Rainbow Valley's painterly grass shader
+	# Calm, matte Sunflower Hill meadow ground (zero Web specular/sand glare)
 	var ground := StaticBody3D.new()
 	ground.name = "GardenGround"
 	ground.collision_layer = 1
@@ -142,9 +146,7 @@ func _build_lighting_and_sunflower_hill() -> void:
 	plane.subdivide_depth = 16
 	mi.mesh = plane
 	var tmat := ShaderMaterial.new()
-	tmat.shader = load("res://shaders/terrain.gdshader")
-	var empty_mask := Image.create(8, 8, false, Image.FORMAT_R8)
-	tmat.set_shader_parameter("trails", ImageTexture.create_from_image(empty_mask))
+	tmat.shader = load("res://activities/garden/garden_ground.gdshader")
 	mi.material_override = tmat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ground.add_child(mi)
@@ -286,36 +288,57 @@ func _build_garden_stations_and_beds() -> void:
 		add_child(bed)
 		beds[entry["id"]] = bed
 
-	# 2. Seed Stand rotated along left edge so Carrot (north) & Corn (south) both open cleanly toward all beds!
+	# 2. Two large, generously separated wooden Seed Crates (Carrot north, Corn south)
 	var stand_packed := load("res://activities/garden/models/seed_stand.glb") as PackedScene
 	if stand_packed:
-		_seed_stand_node = stand_packed.instantiate() as Node3D
-		_seed_stand_node.name = "SeedStand"
-		_seed_stand_node.position = SEED_STAND_POS
-		_seed_stand_node.rotation_degrees.y = 90.0
-		add_child(_seed_stand_node)
-		# Place recognizable Carrot sample on north tray & Corn sample on south tray!
-		var car_sample := _spawn_scenery("res://assets/models/picnic_m23/carrot.glb", CARROT_SEED_POS + Vector3(0.0, 0.74, -0.06), 1.95, 0.0)
+		_carrot_stand_node = stand_packed.instantiate() as Node3D
+		_carrot_stand_node.name = "CarrotSeedCrate"
+		_carrot_stand_node.position = CARROT_SEED_POS
+		add_child(_carrot_stand_node)
+		var car_sample := _spawn_scenery("res://assets/models/picnic_m23/carrot.glb", CARROT_SEED_POS + Vector3(-0.08, 0.82, -0.02), 3.15, 0.0)
 		if car_sample:
-			car_sample.rotation_degrees = Vector3(0.0, 15.0, -58.0)
-		var corn_sample := _spawn_scenery("res://assets/models/picnic_m23/corn.glb", CORN_SEED_POS + Vector3(0.0, 0.72, 0.0), 2.35, 0.0)
-		if corn_sample:
-			corn_sample.rotation_degrees = Vector3(0.0, -15.0, 48.0)
-		_spawn_scenery("res://activities/garden/models/seed_pouch.glb", CARROT_SEED_POS + Vector3(0.20, 0.66, 0.14), 0.75, 0.3)
-		_spawn_scenery("res://activities/garden/models/seed_pouch.glb", CORN_SEED_POS + Vector3(0.20, 0.66, -0.14), 0.75, -0.3)
+			car_sample.rotation_degrees = Vector3(10.0, 18.0, -52.0)
+		_spawn_scenery("res://activities/garden/models/seed_pouch.glb", CARROT_SEED_POS + Vector3(0.32, 0.62, 0.24), 0.92, 0.35)
 
-	# 3. Cozy circular stone pad + Bright Watering Can
+		_corn_stand_node = stand_packed.instantiate() as Node3D
+		_corn_stand_node.name = "CornSeedCrate"
+		_corn_stand_node.position = CORN_SEED_POS
+		add_child(_corn_stand_node)
+		var corn_sample := _spawn_scenery("res://assets/models/picnic_m23/corn.glb", CORN_SEED_POS + Vector3(-0.04, 0.84, 0.02), 3.70, 0.0)
+		if corn_sample:
+			corn_sample.rotation_degrees = Vector3(12.0, -18.0, 44.0)
+		_spawn_scenery("res://activities/garden/models/seed_pouch.glb", CORN_SEED_POS + Vector3(0.32, 0.62, -0.24), 0.92, -0.35)
+
+	# 3. Matte warm garden stepping-stone pad (zero Web glare!) + Bright Watering Can
+	var pad_rim := MeshInstance3D.new()
+	var rim_cyl := CylinderMesh.new()
+	rim_cyl.top_radius = 0.72
+	rim_cyl.bottom_radius = 0.76
+	rim_cyl.height = 0.05
+	pad_rim.mesh = rim_cyl
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_color = Color(0.34, 0.29, 0.23)
+	rmat.roughness = 0.96
+	rmat.metallic = 0.0
+	rmat.metallic_specular = 0.04
+	pad_rim.material_override = rmat
+	pad_rim.position = Vector3(CAN_STAND_POS.x, 0.025, CAN_STAND_POS.z)
+	pad_rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(pad_rim)
+
 	var pad := MeshInstance3D.new()
 	var pcyl := CylinderMesh.new()
-	pcyl.top_radius = 0.64
-	pcyl.bottom_radius = 0.68
-	pcyl.height = 0.06
+	pcyl.top_radius = 0.62
+	pcyl.bottom_radius = 0.65
+	pcyl.height = 0.065
 	pad.mesh = pcyl
 	var pmat := StandardMaterial3D.new()
-	pmat.albedo_color = Color(0.84, 0.80, 0.72)
-	pmat.roughness = 0.88
+	pmat.albedo_color = Color(0.46, 0.40, 0.32)
+	pmat.roughness = 0.96
+	pmat.metallic = 0.0
+	pmat.metallic_specular = 0.05
 	pad.material_override = pmat
-	pad.position = Vector3(CAN_STAND_POS.x, 0.03, CAN_STAND_POS.z)
+	pad.position = Vector3(CAN_STAND_POS.x, 0.032, CAN_STAND_POS.z)
 	pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pad)
 
@@ -341,7 +364,6 @@ func _restore_from_state() -> void:
 		var entry: Dictionary = bed_map.get(bid, {"state": "empty", "crop": ""})
 		b.apply_state_instant(str(entry.get("state", "empty")), str(entry.get("crop", "")))
 	harvest_basket.sync_contents(_state.get("basket_crops", []))
-	_refresh_replay_visibility()
 
 func _persist_current_state() -> void:
 	var bed_map := {}
@@ -350,18 +372,6 @@ func _persist_current_state() -> void:
 		bed_map[bid] = {"state": b.growth_state, "crop": b.crop_id}
 	_state["beds"] = bed_map
 	_save.save_state(_state)
-	_refresh_replay_visibility()
-
-func _refresh_replay_visibility() -> void:
-	if not is_instance_valid(replay_btn):
-		return
-	var has_any := not (_state.get("basket_crops", []) as Array).is_empty()
-	if not has_any:
-		for b in beds.values():
-			if (b as GardenBed).growth_state != "empty":
-				has_any = true
-				break
-	replay_btn.visible = has_any
 
 func _set_carried_item(new_item: String) -> void:
 	if carried_item == new_item:
@@ -558,7 +568,28 @@ func _dist_xz(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 func replay_garden() -> void:
-	# Reset ONLY Little Garden (never touches Rescue or Picnic!)
+	# Strictly NON-DESTRUCTIVE: gently returns Mira to spawn & parks carried item.
+	# NEVER erases planted beds, ripe crops, harvest basket, or garden save!
+	if is_instance_valid(labrador):
+		labrador.stop_speech()
+	else:
+		AudioManager.clear_dialogue_queue()
+	watering_can.cancel_effects()
+	watering_can.park_on_stand(true)
+	carried_item = ""
+	_held_seed_node.visible = false
+	_in_carrot_station = false
+	_in_corn_station = false
+	_in_can_station = false
+	for b in beds.values():
+		(b as GardenBed).mira_in_zone = false
+	if is_instance_valid(mira):
+		mira.global_position = MIRA_SPAWN
+		mira.velocity = Vector3.ZERO
+	AudioManager.play_sfx("flower_bloom", 0.55, 1.12)
+
+func reset_garden_confirmed() -> void:
+	# Adult-confirmed full reset of Little Garden ONLY (never touches Rescue or Picnic!)
 	if is_instance_valid(labrador):
 		labrador.stop_speech()
 	else:
@@ -581,7 +612,6 @@ func replay_garden() -> void:
 	if is_instance_valid(mira):
 		mira.global_position = MIRA_SPAWN
 		mira.velocity = Vector3.ZERO
-	_refresh_replay_visibility()
 	AudioManager.play_sfx("flower_bloom", 0.62, 1.15)
 
 func go_home() -> void:
@@ -596,26 +626,18 @@ func go_home() -> void:
 	GameState.return_to_home(get_tree())
 
 func _get_garden_help_cue() -> String:
-	# Check actual crop before requesting garden.harvest: NEVER say carrot for corn!
-	var has_ripe_carrot := false
-	var has_ripe_corn := false
+	# Crop-neutral harvest help covering both Carrot and Corn identically!
+	var has_ripe := false
 	var has_dry := false
 	for b in beds.values():
 		var bed: GardenBed = b
 		if bed.growth_state == "ripe":
-			if bed.crop_id == "carrot":
-				has_ripe_carrot = true
-			elif bed.crop_id == "corn":
-				has_ripe_corn = true
+			has_ripe = true
 		elif bed.growth_state == "dry":
 			has_dry = true
 
-	if has_ripe_carrot:
+	if has_ripe:
 		return "garden.harvest"
-	if has_ripe_corn:
-		# No approved corn harvest voice line yet; demonstrate basket visually without mentioning carrot!
-		_pulse_basket_demo()
-		return ""
 	if has_dry:
 		return "garden.water"
 	return "garden.seed"
@@ -625,7 +647,8 @@ func _on_labrador_help_requested(cue_id: String, _has_audio: bool) -> void:
 	if cue_id == "garden.seed":
 		_stand_pulse_timer = 0.65
 		if vfx:
-			vfx.spawn_ring(SEED_STAND_POS + Vector3(0, 0.06, 0), Color(1.0, 0.88, 0.34, 0.85), 0.45, 1.75, 0.65)
+			vfx.spawn_ring(CARROT_SEED_POS + Vector3(0, 0.06, 0), Color(1.0, 0.72, 0.24, 0.85), 0.35, 1.25, 0.65)
+			vfx.spawn_ring(CORN_SEED_POS + Vector3(0, 0.06, 0), Color(1.0, 0.90, 0.28, 0.85), 0.35, 1.25, 0.65)
 	elif cue_id == "garden.water":
 		_can_pulse_timer = 0.65
 		if vfx:
@@ -669,28 +692,9 @@ func _build_hud() -> void:
 	home_btn.pressed.connect(go_home)
 	hud_layer.add_child(home_btn)
 
-	# 2. Top-Left beside Home: Pictorial Replay button (resets garden only)
-	replay_btn = Button.new()
-	replay_btn.name = "ReplayButton"
-	replay_btn.icon = load("res://assets/ui/replay_icon.svg") as Texture2D
-	replay_btn.expand_icon = true
-	replay_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	replay_btn.focus_mode = Control.FOCUS_NONE
-	replay_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	replay_btn.position = Vector2(110, 18)
-	replay_btn.size = Vector2(78, 78)
-	var rsb := _make_btn_style(Color(0.92, 0.52, 0.16, 0.95), Color(1.0, 0.94, 0.62, 0.98), 24, 4)
-	rsb.set_content_margin_all(14)
-	var rsb_h := rsb.duplicate() as StyleBoxFlat
-	rsb_h.bg_color = Color(1.0, 0.62, 0.20, 0.98)
-	replay_btn.add_theme_stylebox_override("normal", rsb)
-	replay_btn.add_theme_stylebox_override("hover", rsb_h)
-	replay_btn.add_theme_stylebox_override("pressed", rsb_h)
-	replay_btn.pressed.connect(replay_garden)
-	replay_btn.visible = false
-	hud_layer.add_child(replay_btn)
+	# Note: No destructive Replay button in child HUD! Full garden reset requires adult confirmation in Parent Controls.
 
-	# 3. Top-Right: Labrador 2D portrait help button + compact icon-only Parent Gear
+	# 2. Top-Right: Labrador 2D portrait help button + compact icon-only Parent Gear
 	labrador = LabradorGuide.new()
 	labrador.anchor_left = 1.0
 	labrador.anchor_right = 1.0
@@ -867,10 +871,13 @@ func _process(delta: float) -> void:
 			(bf["wl"] as MeshInstance3D).rotation.z = flap
 			(bf["wr"] as MeshInstance3D).rotation.z = -flap
 
-	if _stand_pulse_timer > 0.0 and is_instance_valid(_seed_stand_node):
+	if _stand_pulse_timer > 0.0:
 		_stand_pulse_timer = maxf(0.0, _stand_pulse_timer - delta)
 		var s := 1.0 if (calm or _stand_pulse_timer <= 0.0) else (1.0 + sin((_stand_pulse_timer / 0.65) * PI) * 0.06)
-		_seed_stand_node.scale = Vector3.ONE * s
+		if is_instance_valid(_carrot_stand_node):
+			_carrot_stand_node.scale = Vector3.ONE * s
+		if is_instance_valid(_corn_stand_node):
+			_corn_stand_node.scale = Vector3.ONE * s
 
 	if _can_pulse_timer > 0.0 and is_instance_valid(watering_can):
 		_can_pulse_timer = maxf(0.0, _can_pulse_timer - delta)
@@ -920,10 +927,10 @@ func _build_parent_menu() -> void:
 	panel.anchor_right = 0.5
 	panel.anchor_top = 0.5
 	panel.anchor_bottom = 0.5
-	panel.offset_left = -260
-	panel.offset_right = 260
-	panel.offset_top = -235
-	panel.offset_bottom = 235
+	panel.offset_left = -270
+	panel.offset_right = 270
+	panel.offset_top = -255
+	panel.offset_bottom = 255
 	var sb := _make_btn_style(Color(0.99, 0.96, 0.90), Color(0.92, 0.22, 0.26), 26, 5)
 	sb.set_content_margin_all(22)
 	panel.add_theme_stylebox_override("panel", sb)
@@ -970,24 +977,69 @@ func _build_parent_menu() -> void:
 	row.add_theme_constant_override("separation", 10)
 	vbox.add_child(row)
 
-	for btn_def in [
-		{"t": "Tiếp tục", "c": Color(0.20, 0.68, 0.36), "cb": _toggle_parent_menu},
-		{"t": "Chơi lại", "c": Color(0.24, 0.52, 0.88), "cb": func(): _toggle_parent_menu(); replay_garden()},
-		{"t": "Về nhà", "c": Color(0.12, 0.56, 0.52), "cb": func(): _toggle_parent_menu(); go_home()},
-	]:
-		var b := Button.new()
-		b.text = btn_def["t"]
-		_apply_font(b, 16)
-		var bsb := StyleBoxFlat.new()
-		bsb.bg_color = btn_def["c"]
-		bsb.set_corner_radius_all(14)
-		bsb.content_margin_left = 14
-		bsb.content_margin_right = 14
-		bsb.content_margin_top = 6
-		bsb.content_margin_bottom = 6
-		b.add_theme_stylebox_override("normal", bsb)
-		b.pressed.connect(btn_def["cb"])
-		row.add_child(b)
+	var btn_continue := _make_parent_action_btn("Tiếp tục", Color(0.20, 0.68, 0.36), _toggle_parent_menu)
+	row.add_child(btn_continue)
+
+	_parent_reset_btn = _make_parent_action_btn("Đặt lại vườn", Color(0.84, 0.42, 0.16), func():
+		if is_instance_valid(_reset_confirm_box):
+			_reset_confirm_box.visible = true
+	)
+	_parent_reset_btn.name = "ParentResetButton"
+	row.add_child(_parent_reset_btn)
+
+	var btn_home := _make_parent_action_btn("Về nhà", Color(0.12, 0.56, 0.52), func():
+		_toggle_parent_menu()
+		go_home()
+	)
+	row.add_child(btn_home)
+
+	# Adult two-step confirmation bar (hidden until adult taps "Đặt lại vườn")
+	_reset_confirm_box = VBoxContainer.new()
+	_reset_confirm_box.name = "ResetConfirmBox"
+	_reset_confirm_box.visible = false
+	_reset_confirm_box.add_theme_constant_override("separation", 8)
+	vbox.add_child(_reset_confirm_box)
+
+	var warn_lbl := Label.new()
+	warn_lbl.text = "Xóa toàn bộ vườn & giỏ thu hoạch? (Reset garden?)"
+	warn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_apply_font(warn_lbl, 14)
+	warn_lbl.add_theme_color_override("font_color", Color(0.76, 0.14, 0.18))
+	_reset_confirm_box.add_child(warn_lbl)
+
+	var crow := HBoxContainer.new()
+	crow.alignment = BoxContainer.ALIGNMENT_CENTER
+	crow.add_theme_constant_override("separation", 12)
+	_reset_confirm_box.add_child(crow)
+
+	_parent_cancel_reset_btn = _make_parent_action_btn("Hủy", Color(0.45, 0.48, 0.54), func():
+		_reset_confirm_box.visible = false
+	)
+	_parent_cancel_reset_btn.name = "CancelResetButton"
+	crow.add_child(_parent_cancel_reset_btn)
+
+	_parent_confirm_reset_btn = _make_parent_action_btn("Xác nhận xóa", Color(0.82, 0.18, 0.22), func():
+		_reset_confirm_box.visible = false
+		_toggle_parent_menu()
+		reset_garden_confirmed()
+	)
+	_parent_confirm_reset_btn.name = "ConfirmResetButton"
+	crow.add_child(_parent_confirm_reset_btn)
+
+func _make_parent_action_btn(label: String, col: Color, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = label
+	_apply_font(b, 16)
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = col
+	bsb.set_corner_radius_all(14)
+	bsb.content_margin_left = 14
+	bsb.content_margin_right = 14
+	bsb.content_margin_top = 6
+	bsb.content_margin_bottom = 6
+	b.add_theme_stylebox_override("normal", bsb)
+	b.pressed.connect(cb)
+	return b
 
 func _add_slider_row(parent: VBoxContainer, label_text: String, init_val: float, cb: Callable) -> void:
 	var h := HBoxContainer.new()
@@ -1009,4 +1061,6 @@ func _add_slider_row(parent: VBoxContainer, label_text: String, init_val: float,
 
 func _toggle_parent_menu() -> void:
 	_parent_overlay.visible = not _parent_overlay.visible
+	if not _parent_overlay.visible and is_instance_valid(_reset_confirm_box):
+		_reset_confirm_box.visible = false
 	get_tree().paused = _parent_overlay.visible
