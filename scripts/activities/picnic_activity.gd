@@ -15,12 +15,12 @@ const PLAY_MAX := Vector2(8.55, 6.65)
 
 const BLANKET_POS := Vector3(0.0, 0.0, 1.35)
 const MIRA_SPAWN := Vector3(0.0, 0.0, 3.45)
-const APPLE_SPOT := Vector3(-1.65, 0.0, 1.25)
-const BANANA_SPOT := Vector3(1.65, 0.0, 1.25)
-const BASKET_POS := Vector3(-5.98, 0.0, 2.9)
-const ELEPHANT_POS := Vector3(2.05, 0.0, -2.15)
+const APPLE_SPOT := Vector3(0.00, 0.0, 1.25)
+const BANANA_SPOT := Vector3(2.10, 0.0, 1.25)
+const BASKET_POS := Vector3(-6.25, 0.0, 2.95)
+const ELEPHANT_POS := Vector3(0.0, 0.0, -2.15)
 
-const PICKUP_RADIUS := 0.98
+const PICKUP_RADIUS := 0.80
 const BASKET_ENTRY_RADIUS := 1.25
 const BASKET_EXIT_RADIUS := 1.75
 
@@ -32,7 +32,7 @@ var vfx: VFXManager
 var mira: MiraController
 var camera: Camera3D
 const Guest = preload("res://scripts/activities/picnic_guest.gd")
-var menu := {"elephant":"apple", "chicken":"corn", "bunny":"carrot", "pig":"banana"}
+var menu := {"elephant":"apple", "chicken":"corn", "bunny":"carrot", "pig":"watermelon", "monkey":"banana"}
 var guests := {}
 var _last_offer := ""
 var elephant: PicnicElephant
@@ -90,35 +90,35 @@ func _build_lighting_and_clearing() -> void:
 	vfx.name = "VFXManager"
 	add_child(vfx)
 
-	# Match Rainbow Valley's bright, joyful storybook lighting & sky!
+	# Calm, rich storybook lighting tuned to avoid WebGL Compatibility overexposure
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.52, 0.80, 0.98)
+	e.background_color = Color(0.50, 0.78, 0.96)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.84, 0.90, 0.96)
-	e.ambient_light_energy = 0.44
+	e.ambient_light_color = Color(0.84, 0.89, 0.93)
+	e.ambient_light_energy = 0.34
 	e.ambient_light_sky_contribution = 0.0
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.tonemap_exposure = 0.88
+	e.tonemap_exposure = 0.72
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.12
-	e.adjustment_contrast = 1.05
+	e.adjustment_saturation = 1.05
+	e.adjustment_contrast = 0.98
 	env.environment = e
 	add_child(env)
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "WarmSun"
-	sun.light_color = Color(1.0, 0.95, 0.86)
-	sun.light_energy = 0.96
+	sun.light_color = Color(1.0, 0.95, 0.87)
+	sun.light_energy = 0.68
 	sun.shadow_enabled = true
-	sun.shadow_opacity = 0.42
+	sun.shadow_opacity = 0.38
 	sun.shadow_blur = 1.4
 	sun.directional_shadow_max_distance = 36.0
 	sun.rotation_degrees = Vector3(-46.0, -28.0, 0.0)
 	add_child(sun)
 
-	# Lightweight lush meadow ground reusing Rainbow Valley's painterly grass shader!
+	# Calm, matte meadow ground (no specular glare or blinding right-side sand on WebGL!)
 	var ground := StaticBody3D.new()
 	ground.name = "PicnicGround"
 	ground.collision_layer = 1
@@ -129,9 +129,7 @@ func _build_lighting_and_clearing() -> void:
 	plane.subdivide_depth = 16
 	mi.mesh = plane
 	var tmat := ShaderMaterial.new()
-	tmat.shader = load("res://shaders/terrain.gdshader")
-	var empty_mask := Image.create(8, 8, false, Image.FORMAT_R8)
-	tmat.set_shader_parameter("trails", ImageTexture.create_from_image(empty_mask))
+	tmat.shader = load("res://activities/garden/garden_ground.gdshader")
 	mi.material_override = tmat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ground.add_child(mi)
@@ -220,14 +218,15 @@ func _fit_camera() -> void:
 	camera.size = maxf(11.7,20.8*viewport.y/viewport.x)
 
 func _build_picnic_props_and_elephant() -> void:
-	# Cozy red-and-cream gingham picnic blanket
+	# Cozy red-and-warm-cream gingham picnic blanket (softened so white checks never blow out on Web!)
 	var b_scene := load("res://assets/models/picnic_blanket.glb") as PackedScene
 	if b_scene:
 		var blanket := b_scene.instantiate() as Node3D
 		blanket.name = "PicnicBlanket"
 		blanket.position = BLANKET_POS
-		blanket.scale.x = 1.88
+		blanket.scale.x = 2.08
 		add_child(blanket)
+		_soften_bright_materials(blanket, 0.78)
 
 	# Handled woven return basket (Poly by Google CC BY 3.0 — high handle reads clearly!)
 	var bk_scene := load(BASKET_MODEL) as PackedScene
@@ -242,20 +241,23 @@ func _build_picnic_props_and_elephant() -> void:
 	# Articulated Storybook Elephant on the sunny grass beside the blanket
 	elephant = PicnicElephant.new()
 	elephant.position = ELEPHANT_POS
-	elephant.rotation.y = -0.38 # Angled gently toward the blanket & Mira
+	elephant.rotation.y = -0.10 # Facing gently toward the blanket & Mira
 	add_child(elephant)
+	_soften_bright_materials(elephant, 0.84)
 
 	guests["elephant"] = elephant
 	for info in [
-		["pig","critters/Pig",-5.48,1.17,0.36,"Idle_Eating"],
-		["bunny","models/rabbit_white",-1.82,0.96,0.12,"Cheer"],
-		["chicken","critters/Chicken",5.56,0.78,-0.26,"Dance"],
+		["pig","critters/Pig",-5.85,1.14,0.36,"Idle_Eating"],
+		["bunny","models/rabbit_white",-2.95,0.96,0.16,"Cheer"],
+		["monkey","models/picnic_monkey",2.95,1.12,-0.16,"Cheer"],
+		["chicken","critters/Chicken",5.85,0.78,-0.30,"Dance"],
 	]:
 		var guest := Guest.new()
 		guest.name = info[0]
 		add_child(guest)
 		guest.position = Vector3(info[2],0,ELEPHANT_POS.z)
 		guest.setup(info[1],info[3],info[4],info[5])
+		_soften_bright_materials(guest.plate, 0.78)
 		guests[info[0]] = guest
 
 	# Leave space to walk around and behind each guest.
@@ -263,18 +265,18 @@ func _build_picnic_props_and_elephant() -> void:
 		var body := StaticBody3D.new()
 		var collider := CollisionShape3D.new()
 		var shape := CylinderShape3D.new()
-		shape.radius = 0.85 if id == "elephant" else 0.52
+		shape.radius = 0.82 if id == "elephant" else 0.50
 		collider.shape = shape
 		body.add_child(collider)
 		body.position = guests[id].position + Vector3.UP
 		add_child(body)
 	_set_fruit()
 	for def in [
-		{"id": "apple", "pos": APPLE_SPOT},
-		{"id": "banana", "pos": BANANA_SPOT},
-		{"id":"carrot", "pos": Vector3(3.45,0,0.75)},
-		{"id":"corn", "pos": Vector3(-3.45,0,0.75)},
-		{"id":"watermelon","pos": BANANA_SPOT},
+		{"id": "watermelon", "pos": Vector3(-4.20, 0, 0.85)},
+		{"id": "corn",       "pos": Vector3(-2.10, 0, 0.85)},
+		{"id": "apple",      "pos": APPLE_SPOT},
+		{"id": "banana",     "pos": BANANA_SPOT},
+		{"id": "carrot",     "pos": Vector3(4.20, 0, 0.85)},
 	]:
 		var food := PicnicFood.new()
 		food.setup(def["id"], def["pos"])
@@ -282,8 +284,27 @@ func _build_picnic_props_and_elephant() -> void:
 		foods[def["id"]] = food
 		food.visible = menu.values().has(food.food_id)
 
+func _soften_bright_materials(node: Node, max_albedo: float = 0.80) -> void:
+	if node == null:
+		return
+	for mi in node.find_children("*", "MeshInstance3D", true, false):
+		var mesh_inst := mi as MeshInstance3D
+		if mesh_inst == null or mesh_inst.mesh == null:
+			continue
+		for s in range(mesh_inst.mesh.get_surface_count()):
+			var mat := mesh_inst.get_active_material(s)
+			if mat is StandardMaterial3D:
+				var dup := mat.duplicate() as StandardMaterial3D
+				var c := dup.albedo_color
+				if maxf(c.r, maxf(c.g, c.b)) > max_albedo:
+					dup.albedo_color = Color(minf(c.r, max_albedo), minf(c.g, max_albedo), minf(c.b, max_albedo), c.a)
+				dup.roughness = maxf(dup.roughness, 0.88)
+				dup.metallic_specular = minf(dup.metallic_specular, 0.06)
+				mesh_inst.set_surface_override_material(s, dup)
+
 func _set_fruit() -> void:
-	menu.pig = "watermelon" if GameState.picnic_state.mode == "melon" else "banana"
+	menu.pig = "watermelon"
+	menu.monkey = "banana"
 
 func _plate(id: String) -> Vector3:
 	return elephant.get_plate_world_pos() if id == "elephant" else guests[id].plate_position()
@@ -381,7 +402,7 @@ func _check_guest_offer() -> void:
 	# A separate approach lane for each plate. Never trigger the neighbouring guest.
 	for id in guests:
 		var guest: Node3D = guests[id]
-		if absf(mira.position.x - guest.position.x) > 1.54 or mira.position.z > 0.45:
+		if absf(mira.position.x - guest.position.x) > 1.28 or mira.position.z > 0.45:
 			continue
 		if _last_offer == id or GameState.is_picnic_friend_fed(id):
 			return
@@ -428,7 +449,7 @@ func replay_picnic() -> void:
 		labrador.stop_speech()
 	else:
 		AudioManager.clear_dialogue_queue()
-	GameState.picnic_state.mode = "melon" if menu.pig == "banana" else "blanket"
+	GameState.picnic_state.mode = "blanket"
 	GameState.reset_picnic_progress()
 	_set_fruit()
 	carried_food = null

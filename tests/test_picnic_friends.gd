@@ -41,12 +41,13 @@ func _ready() -> void:
 	hero.use_test_input = true
 	var fixed := picnic.camera.global_transform
 	await get_tree().create_timer(0.5).timeout
-	await deliver("pig","banana","Idle_Eating")
+	await deliver("pig","watermelon","Idle_Eating")
+	await deliver("monkey","banana","Cheer")
 	await deliver("chicken","corn","Dance")
 	await deliver("bunny","carrot","Cheer")
-	check(not picnic.replay_btn.visible, "Final reward waits for four guests")
+	check(not picnic.replay_btn.visible, "Final reward waits for all five guests")
 	await deliver("elephant","apple","")
-	check(picnic.replay_btn.visible, "All plates full")
+	check(picnic.replay_btn.visible, "All five plates full")
 	await walk(0, 0.0)
 	await walk(2, -4.7)
 	await walk(0, -5.5)
@@ -70,8 +71,8 @@ func _ready() -> void:
 	check(picnic.camera.global_transform == fixed, "Camera stayed fixed")
 	picnic.replay_picnic()
 	await get_tree().create_timer(0.5).timeout
-	check(not picnic.foods.banana.visible and picnic.foods.watermelon.visible, "Fruit rotates")
-	await deliver("pig","watermelon","Idle_Eating")
+	check(picnic.foods.banana.visible and picnic.foods.watermelon.visible, "Replay keeps both banana (monkey) and watermelon (pig) ready")
+	await deliver("monkey","banana","Cheer")
 	await get_tree().create_timer(3.0).timeout
 	for audio in AudioManager.find_children("*","AudioStreamPlayer",true,false):
 		audio.stop()
