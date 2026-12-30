@@ -179,6 +179,11 @@ func release_all_gameplay_inputs() -> void:
 
 func return_to_home(tree: SceneTree) -> void:
 	# Universal always-reachable Home cleanup: cancel speech, hum, held inputs, pause, timers.
+	# If temporary rescue replay was active, end it and restore the durable rescue snapshot
+	# BEFORE another activity can save, so original rescue progress is never lost or overwritten!
+	if SaveManager.replay:
+		SaveManager.replay = false
+		SaveManager.restore_rescue_from_save()
 	release_all_gameplay_inputs()
 	AudioManager.set_flight_hum(false)
 	AudioManager.clear_dialogue_queue()
@@ -223,6 +228,44 @@ func export_state_dict() -> Dictionary:
 			"captions_enabled": captions_enabled,
 		}
 	}
+
+func import_rescue_only_dict(data: Dictionary) -> bool:
+	if typeof(data) != TYPE_DICTIONARY:
+		return false
+	if data.has("creatures_cleared") and typeof(data["creatures_cleared"]) == TYPE_DICTIONARY:
+		for cid in CREATURE_IDS:
+			creatures_cleared[cid] = bool(data["creatures_cleared"].get(cid, false))
+	else:
+		for cid in CREATURE_IDS:
+			creatures_cleared[cid] = false
+
+	arrived_order.clear()
+	if data.has("arrived_order") and typeof(data["arrived_order"]) == TYPE_ARRAY:
+		for item in data["arrived_order"]:
+			var rid := str(item)
+			if RABBIT_IDS.has(rid) and not arrived_order.has(rid):
+				arrived_order.append(rid)
+
+	if data.has("rabbit_states") and typeof(data["rabbit_states"]) == TYPE_DICTIONARY:
+		for rid in RABBIT_IDS:
+			var st := int(data["rabbit_states"].get(rid, RabbitState.GUARDED))
+			if st < RabbitState.LOST or st > RabbitState.HOME:
+				st = RabbitState.GUARDED
+			if arrived_order.has(rid):
+				st = RabbitState.HOME
+			elif st == RabbitState.HOME and not arrived_order.has(rid):
+				arrived_order.append(rid)
+			elif st == RabbitState.GUARDED and creatures_cleared.get(RABBIT_CREATURE_MAP[rid], false):
+				st = RabbitState.AVAILABLE
+			rabbit_states[rid] = st
+	else:
+		for rid in RABBIT_IDS:
+			rabbit_states[rid] = RabbitState.GUARDED
+
+	reunion_completed = bool(data.get("reunion_completed", arrived_order.size() >= RABBIT_IDS.size()))
+	if arrived_order.size() >= RABBIT_IDS.size():
+		reunion_completed = true
+	return true
 
 func import_state_dict(data: Dictionary) -> bool:
 	if typeof(data) != TYPE_DICTIONARY:

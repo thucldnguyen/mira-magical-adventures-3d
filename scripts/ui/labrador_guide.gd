@@ -9,7 +9,7 @@ extends Control
 # - While speaking, ignores accidental double-taps. Tapping again after he finishes replays.
 # - ZERO idle, proximity, retry, held-key, or periodic reminders!
 
-signal help_requested(cue_id: String)
+signal help_requested(cue_id: String, has_audio: bool)
 
 var help_provider: Callable = Callable()
 var _button: Button
@@ -17,6 +17,7 @@ var _ring_style: StyleBoxFlat
 var _portrait: TextureRect
 var _active_welcome_cue: String = ""
 var _bounce_timer: float = 0.0
+var _tap_guard_timer: float = 0.0
 var _pulse_time: float = 0.0
 var _speaking: bool = false
 
@@ -95,7 +96,10 @@ func _exit_tree() -> void:
 func speak_welcome_once(cue_id: String) -> bool:
 	if cue_id.is_empty():
 		return false
-	if AudioManager.is_speaking():
+	if AudioManager.is_voice_actually_playing():
+		return false
+	# Only animate speaking welcome when the approved clip actually exists!
+	if not AudioManager.has_voice_clip(cue_id):
 		return false
 	_active_welcome_cue = cue_id
 	_bounce_timer = 0.32
@@ -108,8 +112,8 @@ func notify_player_action() -> void:
 	_active_welcome_cue = ""
 
 func request_help() -> void:
-	# Deliberate request only. Ignore accidental double-taps while Labrador is speaking!
-	if AudioManager.is_speaking():
+	# Deliberate request only. Ignore accidental double-taps while speaking or within brief tap guard!
+	if AudioManager.is_voice_actually_playing() or _tap_guard_timer > 0.0:
 		return
 	var cue_id := ""
 	if help_provider.is_valid():
@@ -117,13 +121,19 @@ func request_help() -> void:
 	if cue_id.is_empty():
 		return
 	_active_welcome_cue = ""
-	_bounce_timer = 0.38
-	if AudioManager.play_labrador_cue(cue_id, false):
-		help_requested.emit(cue_id)
+	_tap_guard_timer = 0.65
+	var had_audio := AudioManager.play_labrador_cue(cue_id, false)
+	if had_audio:
+		_bounce_timer = 0.38
+	else:
+		# Brief single tap acknowledgment without pretend speaking loop!
+		_bounce_timer = 0.18
+	help_requested.emit(cue_id, had_audio)
 
 func stop_speech() -> void:
 	_active_welcome_cue = ""
 	_bounce_timer = 0.0
+	_tap_guard_timer = 0.0
 	AudioManager.clear_dialogue_queue()
 
 func get_button() -> Button:
@@ -149,12 +159,14 @@ func _process(delta: float) -> void:
 	_pulse_time += delta
 	if _bounce_timer > 0.0:
 		_bounce_timer = maxf(0.0, _bounce_timer - delta)
+	if _tap_guard_timer > 0.0:
+		_tap_guard_timer = maxf(0.0, _tap_guard_timer - delta)
 	if GameState.reduced_motion:
 		scale = Vector2.ONE
 		return
 	var s := 1.0
 	if _bounce_timer > 0.0:
-		s += sin((_bounce_timer / 0.38) * PI) * 0.12
-	elif _speaking:
+		s += sin((_bounce_timer / 0.38) * PI) * 0.10
+	elif _speaking and AudioManager.is_voice_actually_playing():
 		s += sin(_pulse_time * 6.5) * 0.045
 	scale = Vector2(s, s)

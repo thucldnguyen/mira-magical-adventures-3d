@@ -12,6 +12,8 @@ var _sfx_index: int = 0
 
 var current_line := ""
 var last_requested_line := ""
+var last_cue_had_audio: bool = false
+var missing_audio_cues: Array[String] = []
 var total_dialogue_requests: int = 0
 var _dialogue_queue: Array[Dictionary] = []
 var _is_speaking: bool = false
@@ -181,17 +183,21 @@ func _start_background_audio() -> void:
 		_ambience_player.play()
 
 func _process(delta: float) -> void:
-	# Smooth music ducking (stays warm & audible under dialogue!)
-	_music_duck_target = 0.48 if _is_speaking else 1.0
+	# Smooth music ducking ONLY when real voice audio is actually playing!
+	_music_duck_target = 0.48 if is_voice_actually_playing() else 1.0
 	if absf(_music_duck_current - _music_duck_target) > 0.005:
 		_music_duck_current = lerpf(_music_duck_current, _music_duck_target, clampf(delta * 6.0, 0.0, 1.0))
 		_set_bus_vol("Music", GameState.music_volume * _music_duck_current)
 
-	# Caption-only timer for lines without MP3 yet
-	if _is_speaking and not _voice_player.playing:
+	# Clear optional caption timer for unvoiced cues without pretending voice is playing
+	if _caption_timer > 0.0 and not is_voice_actually_playing():
 		_caption_timer -= delta
 		if _caption_timer <= 0.0:
-			_on_voice_finished()
+			_caption_timer = 0.0
+			current_line = ""
+			caption_changed.emit("", "")
+			if not _dialogue_queue.is_empty():
+				_play_next_dialogue()
 
 	# Tick hint cooldowns
 	var to_erase: Array[String] = []
@@ -203,7 +209,11 @@ func _process(delta: float) -> void:
 		_hint_cooldowns.erase(k)
 
 func is_speaking() -> bool:
-	return _is_speaking
+	# Honest check: true ONLY when actual voice audio is playing!
+	return is_voice_actually_playing()
+
+func is_voice_actually_playing() -> bool:
+	return _voice_player != null and _voice_player.playing
 
 func has_voice_clip(line_id: String) -> bool:
 	if not VOICE_MANIFEST.has(line_id):
@@ -214,17 +224,15 @@ func has_voice_clip(line_id: String) -> bool:
 func play_labrador_cue(line_id: String, interrupt_current: bool = false) -> bool:
 	if not VOICE_MANIFEST.has(line_id):
 		return false
-	if _is_speaking and not interrupt_current:
+	if is_voice_actually_playing() and not interrupt_current:
 		return false # Ignore accidental double-taps while Labrador is speaking!
 	if interrupt_current:
 		clear_dialogue_queue()
-	last_requested_line = line_id
-	total_dialogue_requests += 1
 	queue_dialogue(line_id, 5, 0.0)
-	return true
+	return last_cue_had_audio
 
 func queue_dialogue(line_id: String, priority: int = 1, cooldown_sec: float = 0.0) -> void:
-	if current_line == line_id or not VOICE_MANIFEST.has(line_id):
+	if (is_voice_actually_playing() and current_line == line_id) or not VOICE_MANIFEST.has(line_id):
 		return
 	if cooldown_sec > 0.0 and _hint_cooldowns.has(line_id):
 		return
@@ -241,7 +249,7 @@ func queue_dialogue(line_id: String, priority: int = 1, cooldown_sec: float = 0.
 	entry["priority"] = priority
 	_dialogue_queue.append(entry)
 	_dialogue_queue.sort_custom(func(a, b): return int(a["priority"]) > int(b["priority"]))
-	if not _is_speaking:
+	if not is_voice_actually_playing():
 		_play_next_dialogue()
 
 func _play_next_dialogue() -> void:
@@ -252,19 +260,35 @@ func _play_next_dialogue() -> void:
 		speaking_changed.emit(false, "")
 		return
 	var next_item: Dictionary = _dialogue_queue.pop_front()
-	current_line = next_item["id"]
-	_is_speaking = true
-	caption_changed.emit(str(next_item["text"]), str(next_item["speaker"]))
-	speaking_changed.emit(true, current_line)
+	var line_id := str(next_item["id"])
 	var stream := _load_stream(str(next_item["file"]))
 	if stream:
+		current_line = line_id
+		_is_speaking = true
+		last_cue_had_audio = true
+		_caption_timer = 0.0
+		caption_changed.emit(str(next_item["text"]), str(next_item["speaker"]))
+		speaking_changed.emit(true, current_line)
 		_voice_player.stream = stream
 		_voice_player.play()
 	else:
-		# Awaiting ElevenLabs recording from Astra: NEVER substitute a different voice.
-		# Emit a gentle non-blocking chime so tap feedback is felt without holding gameplay hostage.
-		play_sfx("flower_bloom", 0.30, 1.12)
-		_caption_timer = clampf(1.2 + float(str(next_item["text"]).length()) * 0.025, 1.4, 2.4)
+		# Missing MP3: report honestly! Do NOT set _is_speaking = true, do NOT duck music,
+		# and NEVER substitute a different voice.
+		last_cue_had_audio = false
+		_is_speaking = false
+		if not missing_audio_cues.has(line_id):
+			missing_audio_cues.append(line_id)
+		speaking_changed.emit(false, "")
+		if GameState.captions_enabled:
+			current_line = line_id
+			caption_changed.emit(str(next_item["text"]), str(next_item["speaker"]))
+			_caption_timer = 1.6
+		else:
+			caption_changed.emit("", "")
+			_caption_timer = 0.0
+		play_sfx("flower_bloom", 0.22, 1.12)
+		if not _dialogue_queue.is_empty():
+			_play_next_dialogue()
 
 func _on_voice_finished() -> void:
 	_is_speaking = false

@@ -165,12 +165,16 @@ func _run() -> void:
 	_check(AudioManager.total_dialogue_requests == reqs_before_refusal, "Banana refusal stays completely quiet/nonverbal")
 	await _shot("03_banana_refusal")
 
-	# 4. Walk to Return Basket -> puts Banana gently back on blanket!
+	# 4. Walk to Return Basket -> food dips into basket and returns cleanly to blanket!
 	await _walk_mira_to(mira, PicnicActivity.BASKET_POS + Vector3(0.4, 0.0, 0.2), 0.65)
-	await _wait_frames(6)
-	_check(picnic.carried_food == null, "Return basket puts carried Banana down cleanly")
+	await _wait_frames(8)
+	_check(picnic.carried_food == null, "Return basket releases carried Banana cleanly")
+	var banana_node: PicnicFood = picnic.foods["banana"]
+	_check(banana_node.state == PicnicFood.State.RETURNING_BASKET or banana_node.state == PicnicFood.State.ON_GROUND, "Banana visibly dips into basket before returning to blanket")
+	await get_tree().create_timer(0.95).timeout
+	_check(banana_node.state == PicnicFood.State.ON_GROUND, "Banana settles back in reach on blanket after basket dip")
 
-	# 5. Idle + anti-nagging check + deliberate Labrador help + double-tap ignore!
+	# 5. Idle + anti-nagging check + deliberate Labrador help (honest missing-audio check!) + double-tap ignore!
 	var reqs_before_idle := AudioManager.total_dialogue_requests
 	for _idle in range(30):
 		await get_tree().physics_frame
@@ -178,27 +182,33 @@ func _run() -> void:
 
 	picnic.labrador.request_help()
 	await _wait_frames(2)
-	_check(AudioManager.last_requested_line == "picnic.pick" and AudioManager.is_speaking(), "Deliberate Labrador tap triggers context cue 'picnic.pick'")
+	_check(AudioManager.last_requested_line == "picnic.pick", "Deliberate Labrador tap triggers context cue 'picnic.pick'")
+	_check(AudioManager.is_voice_actually_playing() == AudioManager.has_voice_clip("picnic.pick"), "Honest audio status matches actual MP3 availability for 'picnic.pick'")
+	if not AudioManager.has_voice_clip("picnic.pick"):
+		_check(not AudioManager.is_speaking() and AudioManager.missing_audio_cues.has("picnic.pick"), "Missing 'picnic.pick' MP3 reported as missing without fake speaking state")
 	var reqs_after_help := AudioManager.total_dialogue_requests
-	picnic.labrador.request_help() # Accidental double-tap while speaking
-	_check(AudioManager.total_dialogue_requests == reqs_after_help, "Accidental double-tap on Labrador while speaking is ignored")
+	picnic.labrador.request_help() # Accidental double-tap within guard
+	_check(AudioManager.total_dialogue_requests == reqs_after_help, "Accidental double-tap on Labrador is ignored")
 
-	# 6. Mid-speech + mid-carry switch to Home -> Rescue -> back to Picnic!
+	# Wait for brief tap guard to expire before next deliberate test tap
+	await get_tree().create_timer(0.70).timeout
+
+	# 6. Mid-carry switch to Home -> Rescue (verify REAL Labrador MP3 playback & Esc cancellation!) -> back to Picnic!
 	await _walk_mira_to(mira, PicnicActivity.APPLE_SPOT, 0.75)
 	_check(picnic.carried_food != null and picnic.carried_food.food_id == "apple", "Auto-picked up Red Apple on approach")
 	picnic.labrador.request_help()
 	await _wait_frames(2)
-	_check(AudioManager.last_requested_line == "picnic.carry" and AudioManager.is_speaking(), "Deliberate Labrador tap while carrying triggers 'picnic.carry'")
+	_check(AudioManager.last_requested_line == "picnic.carry", "Deliberate Labrador tap while carrying triggers 'picnic.carry'")
 
-	# Hit Esc mid-speech & mid-carry!
+	# Hit Esc mid-carry!
 	_send_key(KEY_ESCAPE)
 	await _wait_frames(6)
-	_check(not AudioManager.is_speaking(), "Home/Esc immediately cancels stale speech")
+	_check(not AudioManager.is_speaking(), "Home/Esc keeps speech stopped cleanly")
 	var menu2 := get_tree().current_scene
 	_check(menu2 != null and menu2.name == "StartScreen", "Esc returns directly from Picnic to Activity Menu")
 	_check(float(menu2.get("_input_guard_timer")) > 0.0, "Exit-tap guard active on Home return to prevent accidental launch underneath")
 
-	# Wait out exit guard, enter Rabbit Rescue to verify Home + Labrador in Rescue!
+	# Wait out exit guard, enter Rabbit Rescue to verify Home + Labrador + REAL MP3 voice start & Esc stop!
 	await get_tree().create_timer(0.32).timeout
 	menu2.call("_launch_activity", "rescue")
 	await _wait_frames(12)
@@ -211,11 +221,19 @@ func _run() -> void:
 		var rescue_texts: Array[String] = []
 		_collect_visible_child_text(rescue_hud, rescue_texts)
 		_check(rescue_texts.is_empty(), "Zero visible text/numerals in Rescue child HUD (found: %s)" % str(rescue_texts))
+		# Verify REAL auditioned Labrador MP3 actually starts playing and stops immediately on Esc!
+		AudioManager.clear_dialogue_queue()
+		await _wait_frames(2)
+		var rescue_lab: LabradorGuide = rescue_hud.get("_labrador")
+		rescue_lab.request_help()
+		await _wait_frames(3)
+		_check(AudioManager.has_voice_clip("intro_mother") and AudioManager.is_voice_actually_playing(), "Verified Labrador MP3 ('intro_mother') actually plays in AudioStreamPlayer")
 	await _shot("04_rescue_home_labrador")
 
-	# Switch Rescue -> Home -> back to Picnic!
+	# Switch Rescue -> Home mid-speech -> verify real voice playback stops immediately!
 	_send_key(KEY_ESCAPE)
 	await _wait_frames(6)
+	_check(not AudioManager.is_voice_actually_playing(), "Esc immediately stops real playing Labrador MP3")
 	var menu3 := get_tree().current_scene
 	_check(menu3 != null and menu3.name == "StartScreen", "Esc returns directly from Rabbit Rescue to Activity Menu")
 	await get_tree().create_timer(0.32).timeout

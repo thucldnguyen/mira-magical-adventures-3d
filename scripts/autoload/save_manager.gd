@@ -3,15 +3,21 @@ extends Node
 const SAVE_PATH := "user://mira3d_save.json"
 signal save_failed
 var replay := false
+var active_save_path: String = SAVE_PATH
 
 var save_enabled: bool = true
+
+func _effective_path(path_override: String) -> String:
+	if not path_override.is_empty():
+		return path_override
+	return active_save_path if not active_save_path.is_empty() else SAVE_PATH
 
 func save_game(path_override: String = "") -> bool:
 	if not save_enabled and path_override.is_empty():
 		return false
 	if path_override.is_empty() and replay:
 		return true
-	var target_path := path_override if not path_override.is_empty() else SAVE_PATH
+	var target_path := _effective_path(path_override)
 	if not _write(target_path):
 		save_failed.emit()
 		return false
@@ -42,13 +48,27 @@ func _write(target_path: String) -> bool:
 	return err == OK
 
 func load_game(path_override: String = "") -> bool:
-	var target_path := path_override if not path_override.is_empty() else SAVE_PATH
+	var target_path := _effective_path(path_override)
 	if path_override.is_empty() and (not save_enabled or replay):
 		return false
 	for candidate in [target_path, target_path + ".bak"]:
 		var data = _read(candidate)
 		if data != null and GameState.import_state_dict(data):
 			return true
+	return false
+
+func restore_rescue_from_save(path_override: String = "") -> bool:
+	# Restores durable rescue progress when ending a temporary rescue replay,
+	# without overwriting any newer in-memory non-rescue activity state.
+	var target_path := _effective_path(path_override)
+	if path_override.is_empty() and not save_enabled:
+		return false
+	for candidate in [target_path, target_path + ".bak"]:
+		var data = _read(candidate)
+		if data != null and GameState.import_rescue_only_dict(data):
+			return true
+	# No durable rescue save on disk -> keep clean default rescue progress
+	GameState.reset_progress_in_memory()
 	return false
 
 func _read(target_path: String) -> Variant:
@@ -76,7 +96,7 @@ func _read(target_path: String) -> Variant:
 	return data
 
 func delete_save(path_override: String = "") -> void:
-	var target_path := path_override if not path_override.is_empty() else SAVE_PATH
+	var target_path := _effective_path(path_override)
 	for suffix in ["", ".bak", ".tmp", ".bak.tmp"]:
 		var file := target_path + str(suffix)
 		if FileAccess.file_exists(file) and DirAccess.remove_absolute(ProjectSettings.globalize_path(file)) != OK:

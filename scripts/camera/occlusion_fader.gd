@@ -25,10 +25,10 @@ func _process(_delta: float) -> void:
 		var t := (p.z - aim.z) / maxf(0.01, eye.z - aim.z)
 		var ray := aim.lerp(eye, clampf(t, 0, 1))
 		var blocked: bool = t > -0.08 and t < 1.25 and absf(p.x - ray.x) < entry.radius and ray.y < entry.height + 1.6
-		# Avoid writing hundreds of unchanged mesh visibility flags per frame.
-		var state := (2 if ray.y > 2.5 else 1) if blocked else 0
+		# Hide occluding foreground trunks/branches cleanly when directly between camera and Mira!
+		var state := 1 if blocked else 0
 		if entry.state == state:
 			continue
 		entry.state = state
 		for part in entry.parts:
-			part[0].visible = state == 0 or (state == 2 and part[1])
+			part[0].visible = state == 0

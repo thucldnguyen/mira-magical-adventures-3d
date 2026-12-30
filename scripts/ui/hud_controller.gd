@@ -100,10 +100,11 @@ func _build_home_and_labrador() -> void:
 	add_child(_labrador)
 
 func _get_rescue_help_cue() -> String:
+	# Always route Labrador's portrait ONLY to verified Labrador voice lines (never Mira/Mother Rabbit)!
 	if GameState.reunion_completed:
-		return "home.exit"
+		return "kind"
 	if not GameState.get_following_rabbits().is_empty():
-		return "mira_home"
+		return "kind"
 	return "intro_mother"
 
 func _go_home() -> void:

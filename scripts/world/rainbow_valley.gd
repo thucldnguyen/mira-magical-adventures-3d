@@ -460,9 +460,9 @@ func _spawn_tree(pos: Vector3, variant: String, register_occluder: bool, custom_
 	tree_body.add_child(vis)
 	tree_body.visual = vis
 	tree_body.add_to_group("apple_trees")
-	# Only hide the trunk for a direct obstruction. The canopy shader handles leaves.
+	# Hide the foreground trunk cleanly when directly blocking Mira's sightline (e.g., CentralTestTree at spawn).
 	if register_occluder and occlusion_fader:
-		occlusion_fader.register_occluder(tree_body,0.56,2.25)
+		occlusion_fader.register_occluder(tree_body, 0.85, 3.6)
 	# Narrow trunk collider matching visible bark!
 	var col := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()

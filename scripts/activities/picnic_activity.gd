@@ -24,6 +24,10 @@ const PICKUP_RADIUS := 1.25
 const BASKET_ENTRY_RADIUS := 1.65
 const BASKET_EXIT_RADIUS := 2.45
 
+const BASKET_MODEL := "res://assets/models/picnic_m23/basket.glb"
+const BASKET_SCALE := 0.36
+const BASKET_YAW_DEG := -14.0
+
 var vfx: VFXManager
 var mira: MiraController
 var camera: Camera3D
@@ -32,6 +36,7 @@ var foods: Dictionary = {} # food_id -> PicnicFood
 var carried_food: PicnicFood = null
 
 var _basket_node: Node3D
+var _basket_wiggle_timer: float = 0.0
 var _mira_in_basket: bool = false
 var _refused_food_id: String = ""
 var _post_drop_cooldown: float = 0.0
@@ -210,12 +215,14 @@ func _build_picnic_props_and_elephant() -> void:
 		blanket.position = BLANKET_POS
 		add_child(blanket)
 
-	# Woven return basket on left side of the blanket (lets Mira put down carried food!)
-	var bk_scene := load("res://assets/models/picnic_basket.glb") as PackedScene
+	# Handled woven return basket (Poly by Google CC BY 3.0 — high handle reads clearly!)
+	var bk_scene := load(BASKET_MODEL) as PackedScene
 	if bk_scene:
 		_basket_node = bk_scene.instantiate() as Node3D
 		_basket_node.name = "ReturnBasket"
 		_basket_node.position = BASKET_POS
+		_basket_node.scale = Vector3.ONE * BASKET_SCALE
+		_basket_node.rotation_degrees.y = BASKET_YAW_DEG
 		add_child(_basket_node)
 
 	# Articulated Storybook Elephant on the sunny grass beside the blanket
@@ -279,7 +286,7 @@ func _check_food_pickup() -> void:
 		_refused_food_id = ""
 		_mira_in_basket = true # Prevent accidental instant drop if near basket
 		var anchor: Node3D = mira.animator.get_carry_anchor() if mira.animator else mira
-		best.pick_up(anchor)
+		best.pick_up(anchor, mira)
 		if is_instance_valid(labrador):
 			labrador.notify_player_action()
 		AudioManager.cancel_line("picnic.pick")
@@ -301,12 +308,12 @@ func _check_return_basket() -> void:
 		carried_food = null
 		_refused_food_id = ""
 		_post_drop_cooldown = 0.45
-		dropped.return_to_ground(0.9)
+		dropped.dip_into_basket_and_return(BASKET_POS, func():
+			_pulse_basket_visual(false)
+			AudioManager.play_sfx("land_soft", 0.55, 1.2)
+		)
 		AudioManager.cancel_line("picnic.carry")
 		AudioManager.cancel_line("picnic.return")
-		AudioManager.play_sfx("land_soft", 0.55, 1.2)
-		if vfx:
-			vfx.spawn_ring(Vector3(BASKET_POS.x, 0.05, BASKET_POS.z), Color(1.0, 0.88, 0.42, 0.8), 0.3, 1.2, 0.45)
 
 func _check_elephant_interaction() -> void:
 	if not is_instance_valid(elephant):
@@ -346,11 +353,11 @@ func _check_elephant_interaction() -> void:
 			mira.animator.trigger_celebrate(1.2)
 		_refresh_replay_visibility()
 	else:
-		# Warm nonverbal refusal: sniff + gentle head shake, Mira KEEPS carrying the banana!
+		# Warm nonverbal refusal: side-staged sniff + gentle head shake, Mira KEEPS carrying the banana!
 		# Zero buzzer, zero blame, zero automatic voice explanation!
 		if _refused_food_id != offered.food_id:
 			_refused_food_id = offered.food_id
-			elephant.play_gentle_refusal(offered.food_id)
+			elephant.play_gentle_refusal(offered.food_id, mira.global_position)
 
 func _dist_xz(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
@@ -453,6 +460,7 @@ func _build_hud() -> void:
 	labrador.offset_top = 18
 	labrador.offset_bottom = 114
 	labrador.help_provider = _get_picnic_help_cue
+	labrador.help_requested.connect(_on_labrador_help_requested)
 	hud_layer.add_child(labrador)
 
 	var pbtn := Button.new()
@@ -599,7 +607,32 @@ func _clear_touch_holds() -> void:
 		if InputMap.has_action(action) and Input.is_action_pressed(action):
 			Input.action_release(action)
 
-func _process(_delta: float) -> void:
+func _on_labrador_help_requested(cue_id: String, _has_audio: bool) -> void:
+	# When Mira deliberately asks Labrador for help after a refusal, respond once on the basket
+	# without ever revealing which food is right!
+	if cue_id == "picnic.return":
+		_pulse_basket_visual(true)
+
+func _pulse_basket_visual(show_glow: bool) -> void:
+	_basket_wiggle_timer = 0.65
+	if vfx:
+		var col := Color(1.0, 0.88, 0.36, 0.90) if show_glow else Color(1.0, 0.92, 0.56, 0.78)
+		vfx.spawn_ring(Vector3(BASKET_POS.x, 0.06, BASKET_POS.z), col, 0.45, 1.65, 0.65)
+
+func _process(delta: float) -> void:
+	if _basket_wiggle_timer > 0.0 and is_instance_valid(_basket_node):
+		_basket_wiggle_timer = maxf(0.0, _basket_wiggle_timer - delta)
+		if GameState.reduced_motion:
+			_basket_node.scale = Vector3.ONE * BASKET_SCALE
+			_basket_node.rotation_degrees.z = 0.0
+		elif _basket_wiggle_timer > 0.0:
+			var t := _basket_wiggle_timer / 0.65
+			var s := BASKET_SCALE * (1.0 + sin(t * PI) * 0.10)
+			_basket_node.scale = Vector3.ONE * s
+			_basket_node.rotation_degrees.z = sin(t * TAU * 2.0) * 6.0
+		else:
+			_basket_node.scale = Vector3.ONE * BASKET_SCALE
+			_basket_node.rotation_degrees.z = 0.0
 	for action in ["move_up", "move_down", "move_left", "move_right"]:
 		var holds: Dictionary = _touch_holds.get(action, {})
 		var active: bool = Input.is_action_pressed(action) or (not holds.is_empty())

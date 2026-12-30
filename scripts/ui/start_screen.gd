@@ -9,7 +9,7 @@ const ACTIVITY_CATALOG := [
 	{
 		"id": "rescue",
 		"scene": MAIN_SCENE_PATH,
-		"art": "res://assets/ui/card_rescue.svg",
+		"art": "res://assets/ui/card_rescue.png",
 		"border": Color(1.0, 0.84, 0.24, 1.0),
 		"bg": Color(0.16, 0.44, 0.72, 0.96),
 		"available": true,
@@ -17,8 +17,8 @@ const ACTIVITY_CATALOG := [
 	{
 		"id": "picnic",
 		"scene": PICNIC_SCENE_PATH,
-		"art": "res://assets/ui/card_picnic.svg",
-		"border": Color(0.42, 0.94, 0.68, 1.0),
+		"art": "res://assets/ui/card_picnic.png",
+		"border": Color(1.0, 0.84, 0.24, 1.0),
 		"bg": Color(0.12, 0.50, 0.46, 0.96),
 		"available": true,
 	},
@@ -150,32 +150,49 @@ func _build_ui() -> void:
 		_bg.texture = tex
 	add_child(_bg)
 
-	# Subtle warm translucent scrim so the big illustrated activity cards pop unmistakably!
-	var scrim := ColorRect.new()
-	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	scrim.color = Color(0.08, 0.14, 0.24, 0.24)
+	# Smooth vertical gradient scrim (0% top -> 26% bottom) so cards pop with zero hard horizon line!
+	var scrim := TextureRect.new()
+	scrim.anchor_left = 0.0
+	scrim.anchor_right = 1.0
+	scrim.anchor_top = 0.36
+	scrim.anchor_bottom = 1.0
+	scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scrim.stretch_mode = TextureRect.STRETCH_SCALE
 	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.06, 0.12, 0.22, 0.0))
+	grad.set_color(1, Color(0.06, 0.12, 0.22, 0.28))
+	var gtex := GradientTexture2D.new()
+	gtex.gradient = grad
+	gtex.fill_from = Vector2(0.5, 0.0)
+	gtex.fill_to = Vector2(0.5, 1.0)
+	gtex.width = 4
+	gtex.height = 64
+	scrim.texture = gtex
 	add_child(scrim)
 
-	# 2. Illustrated Activity Cards Grid (3x2 layout ready; cleanly centers currently available activities)
+	# 2. Illustrated Activity Cards Grid
+	# At two choices, place cards cleanly in the lower half so Mira's smiling face & eyes
+	# on the title artwork stay completely visible and unobstructed!
 	var available := _get_available_activities()
 	var center := CenterContainer.new()
 	center.name = "ActivityMenuCenter"
-	center.anchor_left = 0.06
-	center.anchor_right = 0.94
-	center.anchor_top = 0.16
-	center.anchor_bottom = 0.88
+	center.anchor_left = 0.04
+	center.anchor_right = 0.96
+	center.anchor_top = 0.49 if available.size() <= 2 else 0.16
+	center.anchor_bottom = 0.96 if available.size() <= 2 else 0.88
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 
 	_cards_grid = GridContainer.new()
 	_cards_grid.name = "ActivityCardsGrid"
 	_cards_grid.columns = mini(3, maxi(1, available.size()))
-	_cards_grid.add_theme_constant_override("h_separation", 34)
-	_cards_grid.add_theme_constant_override("v_separation", 26)
+	_cards_grid.add_theme_constant_override("h_separation", 28)
+	_cards_grid.add_theme_constant_override("v_separation", 22)
 	center.add_child(_cards_grid)
 
-	var card_size := Vector2(440, 290) if available.size() <= 2 else Vector2(340, 224)
+	var card_size := _compute_card_size(available.size())
+	resized.connect(_on_menu_resized)
 	for i in range(available.size()):
 		var act: Dictionary = available[i]
 		var card_info := _create_activity_card(act, i, card_size)
@@ -275,20 +292,19 @@ func _create_activity_card(act: Dictionary, index: int, card_size: Vector2) -> D
 	btn.pivot_offset = card_size * 0.5
 
 	var normal_sb := StyleBoxFlat.new()
-	normal_sb.bg_color = act["bg"]
-	normal_sb.border_color = Color(1.0, 1.0, 1.0, 0.92)
+	normal_sb.bg_color = Color(0.98, 0.96, 0.90, 0.96)
+	normal_sb.border_color = Color(1.0, 1.0, 1.0, 0.94)
 	normal_sb.set_border_width_all(6)
-	normal_sb.set_corner_radius_all(30)
-	normal_sb.shadow_color = Color(0.08, 0.06, 0.18, 0.55)
+	normal_sb.set_corner_radius_all(28)
+	normal_sb.shadow_color = Color(0.06, 0.06, 0.16, 0.52)
 	normal_sb.shadow_size = 14
 	normal_sb.shadow_offset = Vector2(0, 7)
-	normal_sb.set_content_margin_all(10)
 
 	var selected_sb := normal_sb.duplicate() as StyleBoxFlat
 	selected_sb.border_color = act["border"]
 	selected_sb.set_border_width_all(9)
-	selected_sb.shadow_color = Color(1.0, 0.84, 0.24, 0.62)
-	selected_sb.shadow_size = 18
+	selected_sb.shadow_color = Color(1.0, 0.84, 0.24, 0.72)
+	selected_sb.shadow_size = 20
 
 	var pressed_sb := selected_sb.duplicate() as StyleBoxFlat
 	pressed_sb.shadow_size = 6
@@ -304,20 +320,30 @@ func _create_activity_card(act: Dictionary, index: int, card_size: Vector2) -> D
 	btn.add_theme_stylebox_override("focus", selected_sb)
 	btn.add_theme_stylebox_override("disabled", disabled_sb)
 
-	# Full-card crisp illustrated artwork (ZERO text or numerals!)
+	# Rounded-corner clip mask so the Nano Banana 3 storybook painting fills the card cleanly!
+	var art_clip := Panel.new()
+	art_clip.set_anchors_preset(Control.PRESET_FULL_RECT)
+	art_clip.offset_left = 8
+	art_clip.offset_right = -8
+	art_clip.offset_top = 8
+	art_clip.offset_bottom = -8
+	art_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art_clip.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	var clip_sb := StyleBoxFlat.new()
+	clip_sb.bg_color = Color.WHITE
+	clip_sb.set_corner_radius_all(20)
+	art_clip.add_theme_stylebox_override("panel", clip_sb)
+	btn.add_child(art_clip)
+
 	var art_rect := TextureRect.new()
 	art_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	art_rect.offset_left = 10
-	art_rect.offset_right = -10
-	art_rect.offset_top = 10
-	art_rect.offset_bottom = -10
 	art_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var art_path := str(act.get("art", ""))
 	if not art_path.is_empty() and ResourceLoader.exists(art_path):
 		art_rect.texture = load(art_path) as Texture2D
-	btn.add_child(art_rect)
+	art_clip.add_child(art_rect)
 
 	btn.mouse_entered.connect(func(): _update_card_selection(index))
 	btn.pressed.connect(func(): _launch_activity(str(act["id"])))
@@ -329,6 +355,28 @@ func _create_activity_card(act: Dictionary, index: int, card_size: Vector2) -> D
 		"selected_sb": selected_sb,
 		"accent": act["border"],
 	}
+
+func _compute_card_size(count: int) -> Vector2:
+	var vp := get_viewport_rect().size
+	if vp.x <= 1.0 or vp.y <= 1.0:
+		vp = Vector2(1280.0, 720.0)
+	var cols := mini(3, maxi(1, count))
+	var gap := 28.0 * float(cols - 1)
+	var max_w := (vp.x * 0.88 - gap) / float(cols)
+	var max_h := vp.y * (0.41 if count <= 2 else 0.34)
+	var cap_w := 448.0 if count <= 2 else 340.0
+	var w := minf(cap_w, minf(max_w, max_h * 1.5))
+	var h := w / 1.5
+	return Vector2(roundf(maxf(220.0, w)), roundf(maxf(148.0, h)))
+
+func _on_menu_resized() -> void:
+	if _activity_cards.is_empty():
+		return
+	var cs := _compute_card_size(_activity_cards.size())
+	for card in _activity_cards:
+		var b: Button = card["btn"]
+		b.custom_minimum_size = cs
+		b.pivot_offset = cs * 0.5
 
 func _set_cards_enabled(enabled: bool) -> void:
 	for card in _activity_cards:

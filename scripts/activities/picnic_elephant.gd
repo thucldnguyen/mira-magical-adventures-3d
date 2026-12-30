@@ -2,8 +2,10 @@ class_name PicnicElephant
 extends Node3D
 
 # Articulated 3D Storybook Elephant for Animal Picnic vertical slice.
-# - Favorite: "apple" -> lifts trunk sky-high, flaps ears, bounces, sprays sparkling rainbow water arc!
-# - Wrong food (e.g. "banana") -> leans trunk gently to sniff, shakes head warmly (nonverbal, blame-free!).
+# - Favorite: "apple" -> lifts trunk sky-high, flaps ears, bounces, sprays a narrow sparkling water jet
+#   that tapers into fine mist with a subtle sunlight rainbow & small landing splash!
+# - Wrong food (e.g. "banana") -> stages a slight side sniff so eyes, trunk & banana stay clearly visible,
+#   then shakes head warmly (nonverbal, blame-free!).
 
 enum AnimState {
 	IDLE,
@@ -45,24 +47,31 @@ var _time: float = 0.0
 var _state_time: float = 0.0
 var _base_body_y: float = 0.92
 var _spray_spawn_acc: float = 0.0
+var _splash_cooldown: float = 0.0
+var _refusal_side_yaw: float = -18.0
 
-# Pooled MultiMesh rainbow water droplets (zero per-frame allocations!)
+# Pooled MultiMesh narrow water jet + fine mist + landing splash droplets (zero per-frame allocations!)
 var _drop_mm: MultiMesh
 var _drop_mmi: MultiMeshInstance3D
 var _drops: Array[Dictionary] = []
+var _splash_rings: Array[Dictionary] = []
 var _rainbow_arc_root: Node3D
 var _rainbow_arc_mats: Array[StandardMaterial3D] = []
 var _rng := RandomNumberGenerator.new()
 
-const RAINBOW_WATER_COLORS := [
-	Color(1.0, 0.34, 0.44, 0.96),
-	Color(1.0, 0.72, 0.18, 0.96),
-	Color(0.98, 0.92, 0.24, 0.96),
-	Color(0.32, 0.92, 0.56, 0.96),
-	Color(0.18, 0.82, 1.0, 0.98),
-	Color(0.42, 0.62, 1.0, 0.96),
-	Color(0.76, 0.48, 1.0, 0.96),
-	Color(0.95, 0.99, 1.0, 0.98),
+const JET_WATER_COLORS := [
+	Color(0.86, 0.97, 1.0, 0.95),
+	Color(0.64, 0.92, 1.0, 0.94),
+	Color(0.46, 0.86, 1.0, 0.92),
+	Color(0.95, 0.99, 1.0, 0.96),
+]
+
+const MIST_RAINBOW_COLORS := [
+	Color(1.0, 0.66, 0.72, 0.76),
+	Color(1.0, 0.88, 0.56, 0.76),
+	Color(0.62, 0.96, 0.76, 0.76),
+	Color(0.56, 0.90, 1.0, 0.82),
+	Color(0.82, 0.72, 1.0, 0.74),
 ]
 
 func _ready() -> void:
@@ -103,6 +112,7 @@ func _build_model() -> void:
 	add_child(body_col)
 
 func _build_plate() -> void:
+	# Keep our high-contrast golden-rimmed ceramic plate (preferred per M23 table!)
 	var pscene := load("res://assets/models/picnic_plate.glb") as PackedScene
 	if pscene:
 		plate_node = pscene.instantiate() as Node3D
@@ -127,7 +137,7 @@ func _build_water_spray_pool() -> void:
 	_drop_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_drop_mm.use_colors = true
 	_drop_mm.mesh = sph
-	_drop_mm.instance_count = 96
+	_drop_mm.instance_count = 160
 	_drop_mm.visible_instance_count = 0
 
 	_drop_mmi = MultiMeshInstance3D.new()
@@ -137,25 +147,47 @@ func _build_water_spray_pool() -> void:
 	_drop_mmi.top_level = true
 	add_child(_drop_mmi)
 
-	# Shimmering 3D upper rainbow half-arch sprouting UP from the elephant's raised trunk!
+	# Pre-pooled landing splash rings on the grass where the spray lands!
+	var rmesh := TorusMesh.new()
+	rmesh.inner_radius = 0.78
+	rmesh.outer_radius = 1.0
+	rmesh.rings = 18
+	rmesh.ring_segments = 6
+	for _i in range(6):
+		var rmi := MeshInstance3D.new()
+		rmi.mesh = rmesh
+		rmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rmi.top_level = true
+		rmi.visible = false
+		var rmat := StandardMaterial3D.new()
+		rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		rmat.albedo_color = Color(0.76, 0.95, 1.0, 0.62)
+		rmat.emission_enabled = true
+		rmat.emission = Color(0.66, 0.92, 1.0)
+		rmat.emission_energy_multiplier = 0.9
+		rmi.material_override = rmat
+		add_child(rmi)
+		_splash_rings.append({"node": rmi, "mat": rmat, "active": false, "age": 0.0, "life": 0.45})
+
+	# Delicate translucent rainbow shimmer revealed gently through the mist (never a flat solid sticker!)
 	_rainbow_arc_root = Node3D.new()
-	_rainbow_arc_root.name = "RainbowMistArc"
-	# Anchored right at the raised trunk tip (~(0, 2.05, 1.05)) arching UP & LEFT over the clearing!
-	_rainbow_arc_root.position = Vector3(0.0, 2.05, 1.05)
-	_rainbow_arc_root.rotation_degrees = Vector3(0.0, 22.0, 0.0)
+	_rainbow_arc_root.name = "RainbowMistShimmer"
+	_rainbow_arc_root.position = Vector3(-0.15, 2.02, 1.15)
+	_rainbow_arc_root.rotation_degrees = Vector3(6.0, 26.0, 0.0)
 	_rainbow_arc_root.visible = false
 	add_child(_rainbow_arc_root)
 
 	var band_colors := [
-		Color(1.0, 0.36, 0.44, 0.80),
-		Color(1.0, 0.80, 0.22, 0.80),
-		Color(0.36, 0.92, 0.56, 0.80),
-		Color(0.24, 0.84, 1.0, 0.84),
-		Color(0.74, 0.50, 1.0, 0.78),
+		Color(1.0, 0.56, 0.62, 0.34),
+		Color(1.0, 0.86, 0.46, 0.34),
+		Color(0.56, 0.95, 0.72, 0.34),
+		Color(0.46, 0.88, 1.0, 0.38),
+		Color(0.78, 0.66, 1.0, 0.32),
 	]
 	for b_idx in range(band_colors.size()):
-		var r_inner := 1.45 - float(b_idx) * 0.14
-		var r_outer := r_inner + 0.125
+		var r_inner := 1.42 - float(b_idx) * 0.11
+		var r_outer := r_inner + 0.105
 		var mi := MeshInstance3D.new()
 		mi.mesh = _build_rainbow_half_arch_mesh(r_inner, r_outer, 24)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -166,10 +198,9 @@ func _build_water_spray_pool() -> void:
 		m.albedo_color = band_colors[b_idx]
 		m.emission_enabled = true
 		m.emission = band_colors[b_idx]
-		m.emission_energy_multiplier = 1.45
+		m.emission_energy_multiplier = 0.75
 		mi.material_override = m
-		# Shift so the right end of the arch starts right at the trunk tip (x=0, y=0)!
-		mi.position = Vector3(-1.45, -0.10, 0.0)
+		mi.position = Vector3(-1.38, -0.05, 0.0)
 		_rainbow_arc_root.add_child(mi)
 		_rainbow_arc_mats.append(m)
 
@@ -212,12 +243,19 @@ func reset_state() -> void:
 		_drop_mm.visible_instance_count = 0
 	if _rainbow_arc_root:
 		_rainbow_arc_root.visible = false
+	for sr in _splash_rings:
+		sr["active"] = false
+		(sr["node"] as MeshInstance3D).visible = false
 
-func play_gentle_refusal(food_id: String) -> void:
-	# Warm, nonverbal sniff + gentle head shake. Zero buzzer, blame, or speech!
+func play_gentle_refusal(food_id: String, mira_world_pos: Vector3 = Vector3.ZERO) -> void:
+	# Warm, nonverbal side-staged sniff + gentle head shake.
+	# Angling the head/trunk slightly to the side keeps the elephant's eyes, trunk & banana clearly readable!
 	refusal_count += 1
 	anim_state = AnimState.REFUSE_SNIFF
 	_state_time = 0.0
+	var local_mira := to_local(mira_world_pos)
+	# Always offset slightly to one side so the trunk never overlaps dead-center behind Mira's head
+	_refusal_side_yaw = -22.0 if local_mira.x <= 0.25 else 22.0
 	AudioManager.play_sfx("footstep_snow_000", 0.35, 0.85)
 	refusal_started.emit(food_id)
 
@@ -227,6 +265,7 @@ func play_happy_spray() -> void:
 	anim_state = AnimState.CELEBRATE_SPRAY
 	_state_time = 0.0
 	_spray_spawn_acc = 0.0
+	_splash_cooldown = 0.0
 	AudioManager.play_sfx("water_splash", 0.82, 1.08)
 	AudioManager.play_sfx("flower_bloom", 0.65, 1.15)
 	spray_started.emit()
@@ -240,8 +279,11 @@ func get_active_droplet_count() -> int:
 func _process(delta: float) -> void:
 	_time += delta
 	_state_time += delta
+	if _splash_cooldown > 0.0:
+		_splash_cooldown = maxf(0.0, _splash_cooldown - delta)
 	_animate_rig(delta)
 	_update_water_spray(delta)
+	_update_splash_rings(delta)
 
 func _animate_rig(delta: float) -> void:
 	if not is_instance_valid(body_pivot):
@@ -264,20 +306,20 @@ func _animate_rig(delta: float) -> void:
 			target_t2.x = 0.0 if calm else sin(_time * 1.7 - 1.2) * 8.0
 
 		AnimState.REFUSE_SNIFF:
-			# Phase 1 (0.0-0.45s): lean trunk gently forward to sniff
-			# Phase 2 (0.45-1.35s): warm gentle left-right head shake
-			if _state_time < 0.45:
-				target_head_rot = Vector3(9.0, 0.0, 0.0)
-				target_t0 = Vector3(14.0, 0.0, 0.0)
-				target_t1 = Vector3(10.0, 0.0, 0.0)
-				target_t2 = Vector3(-8.0, 0.0, 0.0)
-			elif _state_time < 1.40:
-				var p := (_state_time - 0.45) / 0.95
-				var shake_amp := 12.0 if calm else 22.0
+			# Phase 1 (0.0-0.48s): lean head & trunk slightly to the side to sniff clearly in view
+			# Phase 2 (0.48-1.45s): warm gentle left-right head shake
+			if _state_time < 0.48:
+				target_head_rot = Vector3(8.0, _refusal_side_yaw * 0.75, 0.0)
+				target_t0 = Vector3(12.0, _refusal_side_yaw * 0.95, 0.0)
+				target_t1 = Vector3(8.0, _refusal_side_yaw * 0.55, 0.0)
+				target_t2 = Vector3(-10.0, 0.0, 0.0)
+			elif _state_time < 1.45:
+				var p := (_state_time - 0.48) / 0.97
+				var shake_amp := 12.0 if calm else 24.0
 				var shake := sin(p * TAU * 2.0) * shake_amp * (1.0 - p * 0.25)
 				target_head_rot = Vector3(4.0, shake, 0.0)
-				target_t0 = Vector3(6.0, shake * 0.35, 0.0)
-				target_t1 = Vector3(4.0, shake * 0.25, 0.0)
+				target_t0 = Vector3(6.0, shake * 0.45, 0.0)
+				target_t1 = Vector3(4.0, shake * 0.30, 0.0)
 				target_ear_l_y = -10.0
 				target_ear_r_y = 10.0
 			else:
@@ -285,19 +327,18 @@ func _animate_rig(delta: float) -> void:
 				_state_time = 0.0
 
 		AnimState.CELEBRATE_SPRAY:
-			# Signature reward: trunk lifts sky-high, ears flap happily, bouncy joy, rainbow water arc!
-			if _state_time < 3.4:
-				var bounce := 0.04 if calm else absf(sin(_state_time * 5.8)) * 0.16
+			# Signature reward: trunk lifts sky-high, ears flap happily, bouncy joy, tapered water jet!
+			if _state_time < 3.5:
+				var bounce := 0.04 if calm else absf(sin(_state_time * 5.8)) * 0.14
 				target_body_y = _base_body_y + bounce
-				target_head_rot = Vector3(-14.0, 0.0, 0.0)
-				var flap := 12.0 if calm else sin(_state_time * 12.0) * 28.0
+				target_head_rot = Vector3(-14.0, -8.0, 0.0)
+				var flap := 12.0 if calm else sin(_state_time * 12.0) * 26.0
 				target_ear_l_y = 16.0 + flap
 				target_ear_r_y = -16.0 - flap
-				var sway := 0.0 if calm else sin(_state_time * 4.5) * 8.0
-				# Negative X rotation curls +Z trunk segments UPWARD toward the sky!
-				target_t0 = Vector3(-52.0, sway, 0.0)
-				target_t1 = Vector3(-48.0, sway * 0.6, 0.0)
-				target_t2 = Vector3(-30.0, 0.0, 0.0)
+				var sway := 0.0 if calm else sin(_state_time * 4.2) * 7.0
+				target_t0 = Vector3(-54.0, -10.0 + sway, 0.0)
+				target_t1 = Vector3(-48.0, sway * 0.5, 0.0)
+				target_t2 = Vector3(-28.0, 0.0, 0.0)
 				tail_z = 22.0 if calm else sin(_state_time * 11.0) * 32.0
 			else:
 				anim_state = AnimState.HAPPY_FED
@@ -331,26 +372,27 @@ func _animate_rig(delta: float) -> void:
 
 func _update_water_spray(delta: float) -> void:
 	var calm := GameState.reduced_motion
-	# Show and smoothly scale the translucent rainbow mist arc during CELEBRATE_SPRAY!
+	# Reveal soft translucent rainbow mist gently through the spray (NOT an opaque flat arc!)
 	if _rainbow_arc_root:
-		if anim_state == AnimState.CELEBRATE_SPRAY and _state_time >= 0.14 and _state_time <= 3.25:
+		if anim_state == AnimState.CELEBRATE_SPRAY and _state_time >= 0.32 and _state_time <= 3.35:
 			_rainbow_arc_root.visible = true
-			var grow := clampf((_state_time - 0.14) / 0.35, 0.0, 1.0)
-			var fade := clampf((3.25 - _state_time) / 0.55, 0.0, 1.0)
-			var vis_s := ease(grow, 0.45)
+			var grow := clampf((_state_time - 0.32) / 0.55, 0.0, 1.0)
+			var fade := clampf((3.35 - _state_time) / 0.65, 0.0, 1.0)
+			var vis_s := lerpf(0.75, 1.0, ease(grow, 0.45))
 			_rainbow_arc_root.scale = Vector3(vis_s, vis_s, vis_s)
+			var target_a := 0.24 if calm else 0.36
 			for m in _rainbow_arc_mats:
-				m.albedo_color.a = (0.52 if calm else 0.78) * grow * fade
+				m.albedo_color.a = target_a * grow * fade
 		else:
 			_rainbow_arc_root.visible = false
 
-	# Spawn shimmering rainbow water arc droplets from the trunk tip during CELEBRATE_SPRAY!
-	if anim_state == AnimState.CELEBRATE_SPRAY and _state_time >= 0.12 and _state_time <= 3.05 and is_instance_valid(water_origin):
-		var interval := 0.055 if calm else 0.016
+	# Emit narrow sparkling water jet tapering into fine mist spray directly from WaterSprayOrigin!
+	if anim_state == AnimState.CELEBRATE_SPRAY and _state_time >= 0.14 and _state_time <= 3.05 and is_instance_valid(water_origin):
+		var interval := 0.042 if calm else 0.012
 		_spray_spawn_acc += delta
 		while _spray_spawn_acc >= interval:
 			_spray_spawn_acc -= interval
-			_spawn_rainbow_droplet(calm)
+			_spawn_jet_droplet(calm)
 
 	if _drops.is_empty():
 		if _drop_mm:
@@ -367,39 +409,115 @@ func _update_water_spray(delta: float) -> void:
 		if t >= 1.0:
 			continue
 		var vel: Vector3 = d["vel"]
-		vel.y -= 6.4 * delta
+		vel.y -= 7.6 * delta
+		# Gentle aerodynamic mist spread after the initial tight water jet!
+		if not bool(d["is_splash"]) and t > 0.28:
+			vel.x += float(d["mist_drift_x"]) * delta
+			vel.z += float(d["mist_drift_z"]) * delta
 		d["vel"] = vel
 		var pos: Vector3 = d["pos"] + vel * delta
-		if pos.y < 0.06:
+		if pos.y <= 0.06 and not bool(d["landed"]):
 			pos.y = 0.06
-			vel.y = absf(vel.y) * 0.22
+			d["landed"] = true
+			if not bool(d["is_splash"]):
+				_trigger_landing_splash(pos, calm)
+			vel.y = absf(vel.y) * 0.24
+			vel.x *= 0.45
+			vel.z *= 0.45
 			d["vel"] = vel
 		d["pos"] = pos
-		var rad: float = float(d["radius"]) * (0.55 + sin(t * PI) * 0.65)
+
+		# Start as a tight narrow water jet droplet, then taper into fine shimmering mist!
+		var base_r: float = float(d["radius"])
+		var rad := base_r * (0.72 + t * 0.45) * (1.0 - t * 0.55)
 		var col: Color = d["color"]
+		if not bool(d["is_splash"]) and t > 0.28:
+			var mist_blend := clampf((t - 0.28) / 0.40, 0.0, 1.0)
+			col = col.lerp(d["mist_color"], mist_blend * 0.72)
 		col.a *= (1.0 - t * 0.85)
-		_drop_mm.set_instance_transform(live, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * rad), pos))
+
+		# Elongate fast jet droplets along their velocity slightly so the stream reads like real water!
+		var sx := rad
+		var sy := rad * (1.45 if (not bool(d["is_splash"]) and t < 0.32) else 1.0)
+		var sz := rad
+		_drop_mm.set_instance_transform(live, Transform3D(Basis.IDENTITY.scaled(Vector3(sx, sy, sz)), pos))
 		_drop_mm.set_instance_color(live, col)
 		_drops[live] = d
 		live += 1
 	_drops.resize(live)
 	_drop_mm.visible_instance_count = live
 
-func _spawn_rainbow_droplet(calm: bool) -> void:
+func _spawn_jet_droplet(calm: bool) -> void:
 	var origin := water_origin.global_position
-	var fwd := global_basis.z.normalized()
+	# Aim graceful water arc slightly left/forward across the sunny clearing from the lifted trunk!
+	var jet_dir := (global_basis.z * 0.36 - global_basis.x * 0.62 + Vector3.UP * 1.15).normalized()
 	var right := global_basis.x.normalized()
-	var band := _rng.randi() % RAINBOW_WATER_COLORS.size()
-	var spread := 0.45 if calm else 1.05
-	var side_off := (float(band) - 3.5) * 0.22 + _rng.randf_range(-0.14, 0.14)
-	var up_spd := _rng.randf_range(4.2, 5.2) if calm else _rng.randf_range(5.2, 6.8)
-	var fwd_spd := _rng.randf_range(2.2, 3.0) if calm else _rng.randf_range(2.6, 4.2)
-	var vel := fwd * fwd_spd + Vector3.UP * up_spd + right * (side_off * spread)
+	var fwd := global_basis.z.normalized()
+	var cone := 0.08 if calm else 0.14
+	var spd := _rng.randf_range(4.4, 5.2) if calm else _rng.randf_range(5.0, 6.2)
+	var vel := (jet_dir + right * _rng.randf_range(-cone, cone) + fwd * _rng.randf_range(-cone, cone)).normalized() * spd
+	var jet_col: Color = JET_WATER_COLORS[_rng.randi() % JET_WATER_COLORS.size()]
+	var mist_col: Color = MIST_RAINBOW_COLORS[_rng.randi() % MIST_RAINBOW_COLORS.size()]
 	_drops.append({
-		"pos": origin + Vector3(_rng.randf_range(-0.05, 0.05), 0.04, _rng.randf_range(-0.05, 0.05)),
+		"pos": origin + Vector3(_rng.randf_range(-0.02, 0.02), 0.02, _rng.randf_range(-0.02, 0.02)),
 		"vel": vel,
-		"radius": _rng.randf_range(0.11, 0.19),
-		"color": RAINBOW_WATER_COLORS[band],
+		"radius": _rng.randf_range(0.052, 0.078),
+		"color": jet_col,
+		"mist_color": mist_col,
+		"mist_drift_x": _rng.randf_range(-0.9, 0.9),
+		"mist_drift_z": _rng.randf_range(-0.6, 0.6),
 		"age": 0.0,
-		"life": _rng.randf_range(1.05, 1.45),
+		"life": _rng.randf_range(0.95, 1.32),
+		"landed": false,
+		"is_splash": false,
 	})
+
+func _trigger_landing_splash(pos: Vector3, calm: bool) -> void:
+	if _splash_cooldown > 0.0:
+		return
+	_splash_cooldown = 0.28 if calm else 0.14
+	# Spawn 1 small water splash ring on the grass
+	for sr in _splash_rings:
+		if not bool(sr["active"]):
+			sr["active"] = true
+			sr["age"] = 0.0
+			sr["life"] = 0.42
+			var node: MeshInstance3D = sr["node"]
+			node.visible = true
+			node.global_position = Vector3(pos.x, 0.05, pos.z)
+			node.scale = Vector3(0.12, 0.22, 0.12)
+			break
+	# And 3 tiny upward splash droplets!
+	var count := 2 if calm else 3
+	for _k in range(count):
+		var a := _rng.randf_range(0.0, TAU)
+		var sp := _rng.randf_range(0.7, 1.4)
+		_drops.append({
+			"pos": Vector3(pos.x, 0.08, pos.z),
+			"vel": Vector3(cos(a) * sp, _rng.randf_range(1.2, 2.0), sin(a) * sp),
+			"radius": _rng.randf_range(0.032, 0.048),
+			"color": Color(0.84, 0.96, 1.0, 0.90),
+			"mist_color": Color(0.95, 0.99, 1.0, 0.75),
+			"mist_drift_x": 0.0,
+			"mist_drift_z": 0.0,
+			"age": 0.0,
+			"life": 0.34,
+			"landed": true,
+			"is_splash": true,
+		})
+
+func _update_splash_rings(delta: float) -> void:
+	for sr in _splash_rings:
+		if not bool(sr["active"]):
+			continue
+		sr["age"] = float(sr["age"]) + delta
+		var t := float(sr["age"]) / float(sr["life"])
+		var node: MeshInstance3D = sr["node"]
+		var mat: StandardMaterial3D = sr["mat"]
+		if t >= 1.0:
+			sr["active"] = false
+			node.visible = false
+		else:
+			var r := lerpf(0.12, 0.58, ease(t, 0.45))
+			node.scale = Vector3(r, 0.20, r)
+			mat.albedo_color.a = 0.58 * (1.0 - t)
