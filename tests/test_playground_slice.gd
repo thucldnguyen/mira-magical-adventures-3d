@@ -157,7 +157,7 @@ func _run() -> void:
 	_check(picnic.carried_food != null and picnic.carried_food.food_id == "banana", "Auto-picked up Banana on approach")
 
 	var reqs_before_refusal := AudioManager.total_dialogue_requests
-	await _walk_mira_to(mira, PicnicActivity.ELEPHANT_POS + Vector3(-1.3, 0.0, 1.3), 0.75)
+	await _walk_mira_to(mira, PicnicActivity.ELEPHANT_POS + Vector3(0.0, 0.0, 1.75), 0.75)
 	await _wait_frames(18)
 	_check(picnic.elephant.refusal_count == 1, "Elephant triggers warm nonverbal sniff/head-shake refusal on Banana")
 	_check(picnic.carried_food != null and picnic.carried_food.food_id == "banana", "Mira keeps carrying Banana after refusal")
@@ -251,13 +251,13 @@ func _run() -> void:
 
 	await _walk_mira_to(picnic2.mira, PicnicActivity.APPLE_SPOT, 0.75)
 	_check(picnic2.carried_food != null and picnic2.carried_food.food_id == "apple", "Picked up Apple for Elephant")
-	await _walk_mira_to(picnic2.mira, PicnicActivity.ELEPHANT_POS + Vector3(-1.3, 0.0, 1.3), 0.75)
+	await _walk_mira_to(picnic2.mira, PicnicActivity.ELEPHANT_POS + Vector3(0.0, 0.0, 1.75), 0.75)
 	await get_tree().create_timer(0.75).timeout
 
 	_check(GameState.get_picnic_delivery_count("elephant") == 1, "Elephant apple delivery counted exactly once")
 	_check(picnic2.elephant.is_spraying(), "Elephant lifts trunk and enters rainbow water spray celebration")
 	_check(picnic2.elephant.get_active_droplet_count() > 0, "Sparkling rainbow water arc droplets emitted from trunk tip")
-	_check(picnic2.replay_btn.visible, "Pictorial Replay button shown after delivery")
+	_check(not picnic2.replay_btn.visible, "Picnic remains open for three hungry friends")
 	await _shot("05_elephant_rainbow_spray")
 
 	# Mid-spray Esc switch back Home!
@@ -271,7 +271,7 @@ func _run() -> void:
 	menu4.call("_launch_activity", "picnic")
 	await _wait_frames(8)
 	var picnic3 := get_tree().current_scene as PicnicActivity
-	_check(picnic3 != null and picnic3.elephant.is_fed and picnic3.replay_btn.visible, "Completed Elephant delivery persists across Home switches with Replay ready")
+	_check(picnic3 != null and picnic3.elephant.is_fed and not picnic3.replay_btn.visible, "Elephant delivery persists while the other plates remain open")
 
 	GameState.set_rabbit_state("white", GameState.RabbitState.HOME)
 	picnic3.replay_picnic()

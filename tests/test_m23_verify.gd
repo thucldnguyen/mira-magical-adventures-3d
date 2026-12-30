@@ -148,7 +148,7 @@ func _test_visual_integration_and_layouts() -> void:
 	_check(picnic.carried_food != null and picnic.carried_food.food_id == "banana", "Picked up Kenney Banana")
 	await _shot("03_banana_carry.png")
 
-	await _walk_mira_to(picnic.mira, PicnicActivity.ELEPHANT_POS + Vector3(-1.3, 0.0, 1.3), 0.75)
+	await _walk_mira_to(picnic.mira, PicnicActivity.ELEPHANT_POS + Vector3(0.0, 0.0, 1.75), 0.75)
 	await _wait_frames(18)
 	_check(picnic.elephant.refusal_count == 1, "Elephant played side-staged nonverbal sniff/refusal")
 	await _shot("03b_banana_refusal.png")
@@ -171,7 +171,7 @@ func _test_visual_integration_and_layouts() -> void:
 	_check(picnic.carried_food != null and picnic.carried_food.food_id == "apple", "Picked up tinted Kenney Apple")
 	await _shot("05_apple_carry.png")
 
-	await _walk_mira_to(picnic.mira, PicnicActivity.ELEPHANT_POS + Vector3(-1.3, 0.0, 1.3), 0.75)
+	await _walk_mira_to(picnic.mira, PicnicActivity.ELEPHANT_POS + Vector3(0.0, 0.0, 1.75), 0.75)
 	await get_tree().create_timer(1.10).timeout
 	_check(picnic.elephant.is_spraying() and picnic.elephant.get_active_droplet_count() > 0, "Elephant spraying tapered water jet + mist rainbow + landing splash")
 	await _shot("06_elephant_water_jet_spray.png")

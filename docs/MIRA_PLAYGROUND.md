@@ -4,7 +4,11 @@
 
 Mira is Thuc’s daughter, three years old, and the only player. She loved her first playthrough. She also made it very clear when the guide repeated himself too often. Remember both pieces of feedback.
 
-**Status — design handoff only.** Thuc decides when to start implementation. Receiving this file alone does not authorize edits, purchases, voice generation or publishing. Once asked to build, read AGENTS.md, run `bash tools/handoff.sh`, inspect changes and reserve the work in BACKLOG.md. Keep the sibling Phaser project read-only. Use the same local checkout as Astra.
+**M24 local build.** Rescue and the four-friend picnic are playable. Counting and the other activities remain proposals requiring Thuc’s approval. Follow AGENTS.md and BACKLOG.md before starting work. No paid generation or publishing without authorization.
+
+**Asset rule for all activities.** Reuse approved characters. Choose new species by testing licensed pre-rigged assets with supplied animations. Change the species or food when clips are unsuitable. Never sculpt, rig or animate an animal yourself.
+
+**Navigation.** Keep picnic screen directions fixed. Both picnic and rescue show a permanent perimeter and an inward arrow with a soft sound on contact. Turn back to dismiss it. Obscuring trees and rocks keep their silhouettes.
 
 ## What Mira should experience
 
@@ -35,14 +39,14 @@ Use large illustrated scenes with distinct silhouettes, no written instructions,
 
 Mother Rabbit invites Mira and her friends. Food is scattered across the blanket. Nobody caused a problem. The fun is discovering what each friend enjoys.
 
-**Replace the M19 card quiz when authorized.** The current `scripts/ui/picnic.gd` is a rejected interaction prototype, not a specification. Do not extend its multiple-choice flow. Reuse useful menu and audio work. Start with the four friends already visible around a clearing near the cottage. Keep their feet, food and walking space clear of scenery and controls.
+**Keep the walking picnic.** The current `scripts/ui/picnic.gd` is a rejected interaction prototype, not a specification. Do not extend its multiple-choice flow. Reuse useful menu and audio work. Start with the four friends already visible around a clearing near the cottage. Keep their feet, food and walking space clear of scenery and controls.
 
 | Friend | Favorite | Reward on receiving it |
 |---|---|---|
-| Rabbit | Carrot | Ears wiggle, then a happy hop |
-| Monkey | Banana | Claps and does a little somersault |
+| Rabbit | Carrot | Existing KayKit cheer |
+| Pig | Banana or watermelon on alternate rounds | Eats |
 | Elephant | Apple | Trunk rises and sprays a sparkling arc of water |
-| Panda | Bamboo | Rolls back and munches contentedly |
+| Chicken | Corn | Dances |
 
 **First visit.** Mira knows these associations. No thought bubbles, drawn answers, highlighted correct destinations or automatic solving. Place four recognizable foods on the ground with clear paths. Show the pickup through movement and animation. Let her choose any food first.
 
@@ -52,7 +56,7 @@ Mother Rabbit invites Mira and her friends. Food is scattered across the blanket
 4. On acceptance, count exactly once, show the food moving into the animal’s possession and play its signature response. Let Mira move away or go Home immediately. No camera cut. Reduced motion keeps the recognizable gesture with gentler effects.
 5. When everyone has eaten, let the friends celebrate together. Mira can replay for the reactions, try counting or leave. No mandatory next round.
 
-**Counting is available from the start.** At the picnic offer two illustrated places to play, a blanket with single portions and a basket with clusters of food. Let Mira switch either way without completing a round. Keep the first interaction simple. In counting play the rabbit wants two carrots and the monkey wants three bananas. Keep trips short. Use two and three empty spaces on real plates, no printed digits. Fill one space per accepted portion. Count separately for each friend, even if she alternates. Play a small happy reaction each time and the big animation at the final portion. No ten-trip chores. Never count pickups, wrong offers or already filled plates.
+**Future counting mode, freely selectable once built.** At the picnic offer two illustrated places to play, a blanket with single portions and a basket with clusters of food. Let Mira switch either way without completing a round. Keep the first interaction simple. In counting play the rabbit wants two carrots and the pig wants three bananas. Keep trips short. Use two and three empty spaces on real plates, no printed digits. Fill one space per accepted portion. Count separately for each friend, even if she alternates. Play a small happy reaction each time and the big animation at the final portion. No ten-trip chores. Never count pickups, wrong offers or already filled plates.
 
 ## 3 · Mira’s little garden
 
@@ -96,7 +100,7 @@ Labrador the police chief is Mira’s trusted partner and the male voice across 
 | picnic.carry | Help while carrying food | “Bạn nào thích món này nhỉ? Con mang đến cho bạn ấy nhé!” |
 | picnic.return | Help at the basket while carrying | “Con đến gần giỏ để đặt món ăn xuống nhé!” |
 | picnic.rabbit | Choose carrot counting | “Mình mang cho bạn Thỏ hai củ cà rốt nhé!” |
-| picnic.monkey | Choose banana counting | “Mình mang cho bạn Khỉ ba quả chuối nhé!” |
+| picnic.pig | Choose banana counting | “Mình mang cho bạn Heo ba quả chuối nhé!” |
 | count.carrot.1 | First carrot accepted | “Một củ cà rốt!” |
 | count.carrot.2 | Second carrot accepted | “Hai củ cà rốt!” |
 | count.banana.1 | First banana accepted | “Một quả chuối!” |
@@ -146,6 +150,6 @@ For sustained movement, use “nhấn giữ” or “chạm và giữ” only af
 - A fresh save can enter every available game directly. Switch picnic → garden → picnic midway, including while speaking. Confirm no stale audio, duplicate rewards, stuck controls or lost progress. Repeat from every activity and during celebration.
 - Hide text and numbers. Verify the picture menu, physical arrows and real phone controls. Check hands, feet, targets and Home remain visible on wide and narrow screens. Confirm every spoken direction against visible displacement.
 - Leave Mira idle for two minutes, hold an arrow against a target and repeat a wrong offer. Expect zero recurring instructions. A deliberate help request produces one useful cue. Leave during that cue and verify immediate silence.
-- Deliver a banana to the elephant, then to the monkey, then an apple to the elephant. Verify the sniff, retained banana, successful delivery and trunk spray. Alternate carrot and banana deliveries. Confirm separate spoken counts and no count on a rejected or repeated contact.
+- Deliver a banana to the elephant, then to the pig, then an apple to the elephant. Verify the sniff, retained banana, successful delivery and trunk spray. Alternate carrot and banana deliveries. Confirm separate spoken counts and no count on a rejected or repeated contact.
 - Check offline Mac and Web builds, reduced motion, save recovery, repeated switching, first-use stalls and memory. Record device and actual results separately. Protect Gemini’s manual lightning, flowers staying open and quiet hammer behavior. Do not rewrite these behaviors to satisfy legacy tests.
 - Record changed files, evidence, remaining risks, next owner and exact next check. No public deployment without Thuc’s permission.

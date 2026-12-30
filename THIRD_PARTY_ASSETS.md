@@ -4,6 +4,8 @@ All assets used in **Mira’s Magical Adventures 3D** are stored locally inside 
 
 | Asset / Dependency | Creator / Source | License | Usage & Modifications |
 |---|---|---|---|
+| **Picnic guests** | Quaternius via Poly Pizza [Pig](https://poly.pizza/m/u35l6uP5vj) and [Chicken](https://poly.pizza/m/ineV9pU5VL) | CC0 1.0 | Imported GLBs and pig texture. Runtime sizing and orientation only. Play supplied Idle, Idle_Eating, Dance and No clips. White rabbit reuses the existing family model and baked KayKit Cheer below. |
+| **Corn and watermelon** | [Kenney Food Kit](https://kenney.nl/assets/food-kit) | CC0 1.0 | Original GLBs using the existing shared texture. See [archive provenance](assets/models/picnic_m23/ATTRIBUTION.md). |
 | **Godot Engine 4.8-stable** | Godot Engine contributors (`godotengine.org`) | MIT | Core 3D game engine (`gl_compatibility` renderer + integrated Jolt Physics). |
 | **EffekseerForGodot4 1.80.5.1** | Effekseer contributors (`github.com/effekseer/EffekseerForGodot4`) | MIT | Installed in `addons/effekseer/` and verified loading on Godot 4.8 macOS x86_64. Supplies electrical, wind and firework layers alongside the procedural bolt. |
 | **Spell effects** | [Effekseer demo at 8706d29](https://github.com/effekseer/EffekseerForGodot4/tree/8706d2917c2487efac3a4943c16a10dfcfc5b127/Demo/effects) | [MIT](assets/spells/LICENSE) | Unmodified ef_lightning01, ef_parts_hit01 and ef_wind01 from effect-materials, Simple_Turbulence_Fireworks from samples, with their meshes, materials and textures. Scaled, timed and tinted in Godot. |

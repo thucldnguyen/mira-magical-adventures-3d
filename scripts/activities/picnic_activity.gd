@@ -1,28 +1,28 @@
 class_name PicnicActivity
 extends Node3D
 
-# Immersive 3D Animal Picnic in Rainbow Valley (Elephant Vertical Slice).
+# Immersive 3D Animal Picnic in Rainbow Valley.
 # - Fixed, slightly elevated 3D camera (no steering, no cuts).
 # - Screen-aligned 4-direction movement (Up=-Z, Down=+Z, Left=-X, Right=+X).
-# - Auto-pickup of Apple or Banana on approach (hands hold 1 item clearly below Mira's face).
+# - Auto-pickup of one food on approach (hands hold 1 item clearly below Mira's face).
 # - Return basket puts carried item back in reach if Mira changes her mind.
 # - Elephant accepts Apple (counted once, trunk lifts & sprays rainbow water arc, non-blocking!)
 #   and warmly refuses Banana (nonverbal sniff + gentle head shake, Mira retains banana, quiet!).
 # - Always-reachable Home (top-left + Esc) & Labrador 2D guide (top-right + H), zero child text!
 
-const PLAY_MIN := Vector2(-5.8, -2.6)
-const PLAY_MAX := Vector2(5.8, 4.2)
+const PLAY_MIN := Vector2(-6.85, -0.55)
+const PLAY_MAX := Vector2(6.85, 4.55)
 
 const BLANKET_POS := Vector3(0.0, 0.0, 1.35)
 const MIRA_SPAWN := Vector3(0.0, 0.0, 3.45)
 const APPLE_SPOT := Vector3(-1.65, 0.0, 1.25)
 const BANANA_SPOT := Vector3(1.65, 0.0, 1.25)
-const BASKET_POS := Vector3(-4.45, 0.0, 1.75)
+const BASKET_POS := Vector3(-5.98, 0.0, 2.9)
 const ELEPHANT_POS := Vector3(2.05, 0.0, -2.15)
 
-const PICKUP_RADIUS := 1.25
-const BASKET_ENTRY_RADIUS := 1.65
-const BASKET_EXIT_RADIUS := 2.45
+const PICKUP_RADIUS := 0.98
+const BASKET_ENTRY_RADIUS := 1.25
+const BASKET_EXIT_RADIUS := 1.75
 
 const BASKET_MODEL := "res://assets/models/picnic_m23/basket.glb"
 const BASKET_SCALE := 0.36
@@ -31,6 +31,10 @@ const BASKET_YAW_DEG := -14.0
 var vfx: VFXManager
 var mira: MiraController
 var camera: Camera3D
+const Guest = preload("res://scripts/activities/picnic_guest.gd")
+var menu := {"elephant":"apple", "chicken":"corn", "bunny":"carrot", "pig":"banana"}
+var guests := {}
+var _last_offer := ""
 var elephant: PicnicElephant
 var foods: Dictionary = {} # food_id -> PicnicFood
 var carried_food: PicnicFood = null
@@ -149,7 +153,7 @@ func _build_lighting_and_clearing() -> void:
 	_spawn_scenery("res://assets/quaternius/CommonTree_5.gltf", Vector3(9.4, 0.0, -0.4), 1.6, 1.1)
 	_spawn_scenery("res://assets/quaternius/Bush_Common_Flowers.gltf", Vector3(-7.6, 0.0, -2.0), 1.35, 0.3)
 	_spawn_scenery("res://assets/quaternius/Bush_Common_Flowers.gltf", Vector3(7.4, 0.0, -2.6), 1.35, 1.8)
-	for fp in [Vector3(-6.4, 0.0, 2.6), Vector3(-5.8, 0.0, -3.6), Vector3(6.8, 0.0, 1.2), Vector3(0.4, 0.0, -5.0)]:
+	for fp in [Vector3(-7.8, 0.0, 3.5), Vector3(-6.8, 0.0, -4.6), Vector3(7.8, 0.0, 1.2), Vector3(0.4, 0.0, -5.0)]:
 		_spawn_scenery("res://assets/quaternius/Flower_3_Group.gltf", fp, 1.4, fp.x)
 
 	# Distant valley hills framing the horizon cleanly
@@ -197,14 +201,19 @@ func _build_camera() -> void:
 	# Up key moves -Z (visibly toward top of screen), Down +Z, Left -X, Right +X.
 	camera = Camera3D.new()
 	camera.name = "PicnicFixedCamera"
-	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
-	camera.fov = 38.0
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_fit_camera()
+	get_viewport().size_changed.connect(_fit_camera)
 	camera.near = 0.3
 	camera.far = 110.0
 	add_child(camera)
-	camera.global_position = Vector3(0.0, 9.8, 12.6)
-	camera.look_at(Vector3(0.0, 0.75, 0.25), Vector3.UP)
+	camera.global_position = Vector3(0.0, 10.9, 13.5)
+	camera.look_at(Vector3(0.0, 0.75, 1.15), Vector3.UP)
 	camera.current = true
+
+func _fit_camera() -> void:
+	var viewport := get_viewport().get_visible_rect().size
+	camera.size = maxf(10.2,18.8*viewport.y/viewport.x)
 
 func _build_picnic_props_and_elephant() -> void:
 	# Cozy red-and-cream gingham picnic blanket
@@ -213,6 +222,7 @@ func _build_picnic_props_and_elephant() -> void:
 		var blanket := b_scene.instantiate() as Node3D
 		blanket.name = "PicnicBlanket"
 		blanket.position = BLANKET_POS
+		blanket.scale.x = 1.88
 		add_child(blanket)
 
 	# Handled woven return basket (Poly by Google CC BY 3.0 — high handle reads clearly!)
@@ -231,28 +241,58 @@ func _build_picnic_props_and_elephant() -> void:
 	elephant.rotation.y = -0.38 # Angled gently toward the blanket & Mira
 	add_child(elephant)
 
-	# Collectible foods on the blanket (Apple = Elephant's favorite, Banana = gentle refusal!)
+	guests["elephant"] = elephant
+	for info in [
+		["pig","critters/Pig",-5.48,1.17,0.36,"Idle_Eating"],
+		["bunny","models/rabbit_white",-1.82,0.96,0.12,"Cheer"],
+		["chicken","critters/Chicken",5.56,0.78,-0.26,"Dance"],
+	]:
+		var guest := Guest.new()
+		guest.name = info[0]
+		add_child(guest)
+		guest.position = Vector3(info[2],0,ELEPHANT_POS.z)
+		guest.setup(info[1],info[3],info[4],info[5])
+		guests[info[0]] = guest
+
+	_set_fruit()
 	for def in [
 		{"id": "apple", "pos": APPLE_SPOT},
 		{"id": "banana", "pos": BANANA_SPOT},
+		{"id":"carrot", "pos": Vector3(3.45,0,0.75)},
+		{"id":"corn", "pos": Vector3(-3.45,0,0.75)},
+		{"id":"watermelon","pos": BANANA_SPOT},
 	]:
 		var food := PicnicFood.new()
 		food.setup(def["id"], def["pos"])
 		add_child(food)
 		foods[def["id"]] = food
+		food.visible = menu.values().has(food.food_id)
+
+func _set_fruit() -> void:
+	menu.pig = "watermelon" if GameState.picnic_state.mode == "melon" else "banana"
+
+func _plate(id: String) -> Vector3:
+	return elephant.get_plate_world_pos() if id == "elephant" else guests[id].plate_position()
 
 func _restore_saved_state() -> void:
-	var already_fed := GameState.is_picnic_friend_fed("elephant")
-	elephant.set_fed_restored(already_fed)
-	if already_fed:
-		var apple: PicnicFood = foods.get("apple")
-		if apple:
-			apple.place_delivered_instant(elephant.get_plate_world_pos())
+	for id in guests:
+		var done := GameState.is_picnic_friend_fed(id)
+		if id == "elephant":
+			elephant.set_fed_restored(done)
+		else:
+			guests[id].reset_guest()
+		if done:
+			foods[menu[id]].place_delivered_instant(_plate(id))
 	_refresh_replay_visibility()
 
+func _all_fed() -> bool:
+	for id in guests:
+		if not GameState.is_picnic_friend_fed(id):
+			return false
+	return true
+
 func _refresh_replay_visibility() -> void:
-	if is_instance_valid(replay_btn):
-		replay_btn.visible = GameState.is_picnic_friend_fed("elephant")
+	replay_btn.visible = _all_fed()
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(mira):
@@ -266,16 +306,16 @@ func _physics_process(delta: float) -> void:
 
 	_check_food_pickup()
 	_check_return_basket()
-	_check_elephant_interaction()
+	_check_guest_offer()
 
 func _check_food_pickup() -> void:
-	if carried_food != null or _post_drop_cooldown > 0.0:
+	if mira.position.z <= 0.45 or carried_food != null or _post_drop_cooldown > 0.0:
 		return # Ignore other pickups while Mira's hands are full or right after putting down!
 	var best: PicnicFood = null
 	var best_d := PICKUP_RADIUS
 	for food in foods.values():
 		var f: PicnicFood = food
-		if not f.can_be_picked_up():
+		if not f.visible or not f.can_be_picked_up():
 			continue
 		var d := _dist_xz(mira.global_position, f.global_position)
 		if d < best_d:
@@ -315,49 +355,50 @@ func _check_return_basket() -> void:
 		AudioManager.cancel_line("picnic.carry")
 		AudioManager.cancel_line("picnic.return")
 
-func _check_elephant_interaction() -> void:
-	if not is_instance_valid(elephant):
+func _check_guest_offer() -> void:
+	if carried_food == null or mira.position.z > 0.6:
+		_last_offer = ""
 		return
-	var d := _dist_xz(mira.global_position, elephant.global_position)
-	if elephant.mira_in_zone:
-		if d > PicnicElephant.EXIT_RADIUS:
-			elephant.mira_in_zone = false
-		return
-	if d > PicnicElephant.ENTRY_RADIUS:
-		return
-	if carried_food == null or elephant.is_fed:
-		return
-
-	elephant.mira_in_zone = true
-	var offered := carried_food
-
-	if offered.food_id == PicnicElephant.FAVORITE_FOOD:
-		# Accepted! Count strictly ONCE, fly apple into elephant's possession, trigger rainbow spray!
-		var count := GameState.record_picnic_delivery(PicnicElephant.FRIEND_ID, 1)
-		if count <= 0:
+	# A separate approach lane for each plate. Never trigger the neighbouring guest.
+	for id in guests:
+		var guest: Node3D = guests[id]
+		if absf(mira.position.x - guest.position.x) > 1.54 or mira.position.z > 0.45:
+			continue
+		if _last_offer == id or GameState.is_picnic_friend_fed(id):
+			return
+		_last_offer = id
+		var item := carried_food
+		if item.food_id != menu[id]:
+			_refused_food_id = item.food_id
+			if guest == elephant:
+				elephant.play_gentle_refusal(item.food_id,mira.global_position)
+			else:
+				guests[id].respond(false)
+				vfx.spawn_ring(_plate(id),Color("ffe593"),0.3,0.72,0.4)
+			return
+		if GameState.record_picnic_delivery(id) == 0:
 			return
 		carried_food = null
 		_refused_food_id = ""
 		AudioManager.cancel_line("picnic.carry")
 		AudioManager.cancel_line("picnic.return")
-		var plate_pos := elephant.get_plate_world_pos()
-		offered.fly_to_plate(plate_pos, func():
-			if is_instance_valid(elephant):
-				elephant.play_happy_spray()
-			if is_instance_valid(vfx):
-				vfx.spawn_burst(plate_pos + Vector3(0, 0.4, 0), [
-					Color(1.0, 0.88, 0.30), Color(0.45, 0.92, 1.0), Color(1.0, 0.54, 0.72)
-				], 18, 3.6, 0.75, 0.08, 3.0)
-		)
+		item.fly_to_plate(_plate(id),_reward.bind(id))
 		if mira.animator:
 			mira.animator.trigger_celebrate(1.2)
-		_refresh_replay_visibility()
+		return
+
+func _reward(id: String) -> void:
+	if id == "elephant":
+		elephant.play_happy_spray()
 	else:
-		# Warm nonverbal refusal: side-staged sniff + gentle head shake, Mira KEEPS carrying the banana!
-		# Zero buzzer, zero blame, zero automatic voice explanation!
-		if _refused_food_id != offered.food_id:
-			_refused_food_id = offered.food_id
-			elephant.play_gentle_refusal(offered.food_id, mira.global_position)
+		guests[id].respond(true)
+		AudioManager.play_sfx("flower_bloom",0.65)
+	var pos := _plate(id) + Vector3.UP * 0.4
+	if vfx:
+		vfx.spawn_burst(pos,[Color.GOLD,Color.WHITE,Color.PINK],18,3.6,0.75,0.08,3.0)
+	if _all_fed():
+		AudioManager.play_sfx("cheer",0.52)
+	_refresh_replay_visibility()
 
 func _dist_xz(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
@@ -368,16 +409,24 @@ func replay_picnic() -> void:
 		labrador.stop_speech()
 	else:
 		AudioManager.clear_dialogue_queue()
+	GameState.picnic_state.mode = "melon" if menu.pig == "banana" else "blanket"
 	GameState.reset_picnic_progress()
+	_set_fruit()
 	carried_food = null
 	_refused_food_id = ""
 	_mira_in_basket = false
+	_last_offer = ""
 	elephant.reset_state()
+	for id in guests:
+		if id != "elephant":
+			guests[id].reset_guest()
 	for f in foods.values():
+		f.visible = menu.values().has(f.food_id)
 		(f as PicnicFood).return_to_ground(0.25)
 	if is_instance_valid(mira):
 		mira.global_position = MIRA_SPAWN
 		mira.velocity = Vector3.ZERO
+		mira.boundary.clear_contact()
 	_refresh_replay_visibility()
 	AudioManager.play_sfx("flower_bloom", 0.65, 1.15)
 
@@ -390,7 +439,7 @@ func go_home() -> void:
 	GameState.return_to_home(get_tree())
 
 func _get_picnic_help_cue() -> String:
-	if GameState.is_picnic_friend_fed("elephant"):
+	if _all_fed():
 		return "home.exit"
 	if carried_food != null:
 		if _refused_food_id == carried_food.food_id:
@@ -428,7 +477,7 @@ func _build_hud() -> void:
 	home_btn.pressed.connect(go_home)
 	hud_layer.add_child(home_btn)
 
-	# 2. Top-Left beside Home: Pictorial Replay button (shown once elephant is fed; resets picnic only!)
+	# 2. Top-Left beside Home: Pictorial Replay button (shown after all four deliveries, resets picnic only)
 	replay_btn = Button.new()
 	replay_btn.name = "ReplayButton"
 	replay_btn.icon = load("res://assets/ui/replay_icon.svg") as Texture2D

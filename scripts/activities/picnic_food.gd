@@ -12,10 +12,7 @@ enum State {
 	DELIVERED,
 }
 
-const APPLE_MODEL := "res://assets/models/picnic_m23/apple.glb"
-const BANANA_MODEL := "res://assets/models/picnic_m23/banana.glb"
-const APPLE_SCALE := 4.05
-const BANANA_SCALE := 2.12
+const SIZES := {"apple":4.05,"banana":2.12,"corn":2.7,"watermelon":1.88,"carrot":1.9}
 const APPLE_TINT := Color(0.97, 0.37, 0.56)
 
 var food_id: String = "apple"
@@ -53,8 +50,8 @@ func setup(p_food_id: String, p_home_pos: Vector3) -> void:
 	_visual.name = "FoodWrapper"
 	add_child(_visual)
 
-	var model_path := APPLE_MODEL if food_id == "apple" else BANANA_MODEL
-	var scl := APPLE_SCALE if food_id == "apple" else BANANA_SCALE
+	var model_path := "res://assets/models/picnic_m23/%s.glb" % food_id
+	var scl: float = SIZES[food_id]
 	var packed := load(model_path) as PackedScene
 	if packed:
 		_prop = packed.instantiate() as Node3D
@@ -62,7 +59,10 @@ func setup(p_food_id: String, p_home_pos: Vector3) -> void:
 		if food_id == "banana":
 			# Keep curved crescent broadside toward the elevated camera!
 			_prop.rotation_degrees.y = 90.0
-		else:
+		elif food_id == "carrot":
+			_prop.rotation_degrees.z = -65
+			_prop.position = Vector3(-0.60,0.10,0)
+		elif food_id == "apple":
 			# Local tint on duplicated material so the apple reads rich crimson under the sun
 			# without modifying any shared Valley apple material!
 			for mesh in _prop.find_children("*", "MeshInstance3D", true, false):
@@ -120,6 +120,8 @@ func dip_into_basket_and_return(p_basket_pos: Vector3, on_dip_peak: Callable = C
 
 func return_to_ground(lockout_sec: float = 0.85) -> void:
 	state = State.ON_GROUND
+	_deliver_callback = Callable()
+	_basket_dip_callback = Callable()
 	_carry_anchor = null
 	_carrier = null
 	_pickup_lockout = lockout_sec

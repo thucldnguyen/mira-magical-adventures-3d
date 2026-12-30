@@ -1,7 +1,12 @@
 # Shared Mira playground backlog
 
 ## Current
-M23 • Astra reviewed c9bbe8a on Mac, awaiting Thuc’s verdict. First action on approval OR rejection: delete `build/review-m23.DeA30g5Y/Mira-M23.mp4` and its empty review directory. For all future demos discard intermediate captures immediately, retain only one review copy until the verdict and delete it on either verdict. No ElevenLabs call yet. On approval only consider picnic.return after authentication. No batch.
+M24 • Astra completed local Mac implementation and visual checks. [Four guests](docs/handoff/M24/picnic.jpg) and [rescue boundary](docs/handoff/M24/edge.jpg). M23 demo deleted after verdict. No paid generation or publishing.
+- Fixed camera. Walk to deliver apple to elephant, carrot to rabbit, corn to chicken and banana to pig. Replay rotates banana and watermelon. Use supplied animal animations only. See AGENTS.md. Both modes keep fences visible and signal inward turns. Occluders retain their shape.
+- Godot 4.8 Mac passed PicnicFriends 26/26, PlaygroundSlice 48/48 and M23Verify 18/18. The last two report three objects each at shutdown. Rendered all five deliveries locally. Run each scene with Godot --headless --fixed-fps 60 --path . res://tests/PicnicFriends.tscn or substitute its suite name.
+- bash tools/check.sh still passes 31 and fails 14 with identical failures to build/m22-rescue.log. Next reconcile legacy automatic lightning and dependent rescue assertions with approved manual controls. Keep manual lightning. Verify Web and physical phone before claiming mobile parity. No new counting or voice work authorized. Avoid the obsolete monkey cue. Basket cue remains pending approval.
+
+## M23 review history
 - 48/48 + 18/18 passed independently with isolated captures. Replay restore, basket help, existing voice playback, returns Home and new menu art verified. Rescue suite unchanged 31/14, four shutdown leaks in both M23 suites. Demo recorder reported six objects and one resource on shutdown. Physical phone and Web still pending.
 - Minor polish: intro_mother recording includes “Nhấn phím mũi tên để di chuyển.” missing from optional caption. Avoid keyboard-specific instructions on touch. Mira partially hides the banana approaching head-on. Review against actual child feedback before further changes.
 

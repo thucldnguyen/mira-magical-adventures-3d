@@ -94,7 +94,15 @@ func _ready() -> void:
 
 	_prev_pos = global_position
 
+var boundary: Node3D
+
 func setup_world_refs(p_vfx: VFXManager) -> void:
+	boundary = preload("res://scripts/world/play_boundary.gd").new()
+	boundary.name = "PlayBoundary"
+	add_child(boundary)
+	boundary.top_level = true
+	boundary.global_transform = Transform3D.IDENTITY
+	boundary.setup(self,world_min,world_max,not allow_powers)
 	vfx = p_vfx
 	hammer.setup(self, animator, vfx)
 
@@ -207,6 +215,11 @@ func _physics_process(delta: float) -> void:
 
 	var raw_2d := _get_raw_input_vec()
 	var raw_dir := Vector3(raw_2d.x, 0.0, raw_2d.y)
+	# A held key against a limit must not keep walking or start a tree detour.
+	if (position.x <= world_min.x and raw_dir.x < 0) or (position.x >= world_max.x and raw_dir.x > 0):
+		raw_dir.x = 0
+	if (position.z <= world_min.y and raw_dir.z < 0) or (position.z >= world_max.y and raw_dir.z > 0):
+		raw_dir.z = 0
 	if raw_dir.length_squared() > 0.01:
 		raw_dir = raw_dir.normalized()
 		if not GameState.has_started_move:
@@ -232,6 +245,8 @@ func _physics_process(delta: float) -> void:
 	global_position.x = clampf(global_position.x, world_min.x, world_max.x)
 	global_position.z = clampf(global_position.z, world_min.y, world_max.y)
 
+	if boundary:
+		boundary.contact(global_position, world_min, world_max, raw_2d)
 	# Update ground shadow blob
 	_update_shadow()
 	# Update animator flags

@@ -14,6 +14,12 @@ Read [Mira’s playground plan](docs/MIRA_PLAYGROUND.md) before changing gamepla
 - Reuse Rainbow Valley, Mira, animations and licensed assets. Keep a fixed, slightly elevated camera in new activity areas. Preserve the existing exploration camera in rescue. Use direct interaction, generous targets and arrows or touch for the new games. Picnic means Mira walks to collect and deliver food automatically. No answer bubbles or sliding food. Count actual deliveries aloud.
 - Keep this file, the plan and BACKLOG.md aligned when Thuc changes a rule. Gemini and Cursor already point here. Keep project memory local and share the same checkout.
 
+## Never reinvent the wheel
+
+- Thuc requires prebuilt animal assets. Reuse approved existing characters first. For a new animal, use an already rigged model with usable authored clips. Never sculpt, rig, pose, keyframe or procedurally animate a replacement animal. Select and play its supplied idle, celebration, eating or gentle response clips. Preserve existing approved characters and their effects. No frightening or violent clips.
+- If a suitable model or action is unavailable, change the species and food pairing. Do not force a particular animal. Verify the actual silhouette, clip playback and handoff on this Mac at gameplay scale. Record origin, license, changes and attribution. Prefer downloaded reusable props over re-creating common objects. No placeholders, paid purchases or untested asset recommendations.
+- Keep picnic movement screen-aligned with a stationary camera. Make every limit permanently visible with immediate inward feedback. Never hide an entire tree, rock or boundary when Mira approaches. Keep the silhouette readable through any partial fade. Keep demo videos temporary and delete on either verdict.
+
 ## Passing the baton
 1. Run `bash tools/handoff.sh` to read BACKLOG.md and inspect this checkout. Run `git status -sb`, `git log -5 --oneline`, `git diff` and `git diff --cached`. Inspect untracked files. The working tree can contain a partial checkpoint after an abrupt credit cutoff.
 2. Use this same local checkout across Antigravity, Cursor and Codex. Keep one writer per task and file. Reserve overlapping files in the backlog. On an explicit switch, take over the active item, preserving unfinished edits. If a writer may still be running, coordinate before overlapping changes.

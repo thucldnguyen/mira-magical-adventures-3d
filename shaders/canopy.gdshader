@@ -16,7 +16,7 @@ void fragment() {
 	vec3 ray = normalize(eye-hero);
 	float along = dot(world-hero,ray);
 	float gap = length(world-hero-along*ray);
-	if(along > -0.2 && gap < 1.25) discard;
+	if (along > -0.2 && gap < 0.69) discard;
 	ALBEDO = tex.rgb;
 	ALPHA = tex.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.39;
