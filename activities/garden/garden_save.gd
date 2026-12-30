@@ -8,7 +8,7 @@ const DEFAULT_SAVE_PATH := "user://mira_garden_v1.json"
 const BED_IDS := ["bed_left", "bed_center", "bed_right"]
 const VALID_STATES := ["empty", "dry", "ripe"]
 const VALID_CROPS := ["", "carrot", "corn"]
-const MAX_BASKET_VISIBLE := 12
+const MAX_BASKET_VISIBLE := 999 # Unlimited harvest storage!
 
 var save_path_override: String = ""
 
@@ -18,7 +18,7 @@ func get_effective_path() -> String:
 static func make_default_state() -> Dictionary:
 	var beds := {}
 	for bid in BED_IDS:
-		beds[bid] = {"state": "empty", "crop": ""}
+		beds[bid] = {"state": "empty", "crop": "", "water_count": 0}
 	return {
 		"version": 1,
 		"beds": beds,
@@ -60,6 +60,7 @@ static func sanitize_state(raw: Dictionary) -> Dictionary:
 			if typeof(entry) == TYPE_DICTIONARY:
 				var st := str(entry.get("state", "empty"))
 				var cr := str(entry.get("crop", ""))
+				var wc := int(entry.get("water_count", 3 if st == "ripe" else 0))
 				if not VALID_STATES.has(st):
 					st = "empty"
 				if not VALID_CROPS.has(cr):
@@ -67,7 +68,12 @@ static func sanitize_state(raw: Dictionary) -> Dictionary:
 				if st == "empty" or cr.is_empty():
 					st = "empty"
 					cr = ""
-				out["beds"][bid] = {"state": st, "crop": cr}
+					wc = 0
+				elif st == "ripe":
+					wc = 3
+				else:
+					wc = clampi(wc, 0, 2)
+				out["beds"][bid] = {"state": st, "crop": cr, "water_count": wc}
 	var raw_basket = raw.get("basket_crops", [])
 	if typeof(raw_basket) == TYPE_ARRAY:
 		var clean_basket: Array[String] = []

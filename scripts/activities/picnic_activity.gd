@@ -10,15 +10,15 @@ extends Node3D
 #   and warmly refuses Banana (nonverbal sniff + gentle head shake, Mira retains banana, quiet!).
 # - Always-reachable Home (top-left + Esc) & Labrador 2D guide (top-right + H), zero child text!
 
-const PLAY_MIN := Vector2(-8.55, -5.75)
-const PLAY_MAX := Vector2(8.55, 6.65)
+const PLAY_MIN := Vector2(-8.6, -6.2)
+const PLAY_MAX := Vector2(8.6, 6.8)
 
-const BLANKET_POS := Vector3(0.0, 0.0, 1.35)
-const MIRA_SPAWN := Vector3(0.0, 0.0, 3.45)
-const APPLE_SPOT := Vector3(0.00, 0.0, 1.25)
-const BANANA_SPOT := Vector3(2.10, 0.0, 1.25)
-const BASKET_POS := Vector3(-6.25, 0.0, 2.95)
-const ELEPHANT_POS := Vector3(0.0, 0.0, -2.15)
+const BLANKET_POS := Vector3(0.0, 0.0, 2.85)
+const MIRA_SPAWN := Vector3(0.0, 0.0, 4.95)
+const APPLE_SPOT := Vector3(0.00, 0.0, 2.95)
+const BANANA_SPOT := Vector3(2.05, 0.0, 2.95)
+const BASKET_POS := Vector3(-6.85, 0.0, 4.35)
+const ELEPHANT_POS := Vector3(0.0, 0.0, -3.10)
 
 const PICKUP_RADIUS := 0.80
 const BASKET_ENTRY_RADIUS := 1.25
@@ -209,24 +209,23 @@ func _build_camera() -> void:
 	camera.near = 0.3
 	camera.far = 110.0
 	add_child(camera)
-	camera.global_position = Vector3(0.0, 10.9, 13.5)
-	camera.look_at(Vector3(0.0, 0.75, 0.45), Vector3.UP)
+	camera.global_position = Vector3(0.0, 12.2, 14.8)
+	camera.look_at(Vector3(0.0, 0.65, 0.55), Vector3.UP)
 	camera.current = true
 
 func _fit_camera() -> void:
 	var viewport := get_viewport().get_visible_rect().size
-	camera.size = maxf(11.7,20.8*viewport.y/viewport.x)
+	camera.size = maxf(13.0, 22.6 * viewport.y / viewport.x)
 
 func _build_picnic_props_and_elephant() -> void:
-	# Cozy red-and-warm-cream gingham picnic blanket (softened so white checks never blow out on Web!)
+	# Cozy quilted red-and-warm-cream gingham picnic blanket down in the lower clearing
 	var b_scene := load("res://assets/models/picnic_blanket.glb") as PackedScene
 	if b_scene:
 		var blanket := b_scene.instantiate() as Node3D
 		blanket.name = "PicnicBlanket"
 		blanket.position = BLANKET_POS
-		blanket.scale.x = 2.08
+		blanket.scale = Vector3(1.85, 1.0, 0.96)
 		add_child(blanket)
-		_soften_bright_materials(blanket, 0.78)
 
 	# Handled woven return basket (Poly by Google CC BY 3.0 — high handle reads clearly!)
 	var bk_scene := load(BASKET_MODEL) as PackedScene
@@ -247,7 +246,7 @@ func _build_picnic_props_and_elephant() -> void:
 
 	guests["elephant"] = elephant
 	for info in [
-		["pig","critters/Pig",-5.85,1.14,0.36,"Idle_Eating"],
+		["pig","models/picnic_pig",-5.85,1.15,0.34,"Idle_Eating"],
 		["bunny","models/rabbit_white",-2.95,0.96,0.16,"Cheer"],
 		["monkey","models/picnic_monkey",2.95,1.12,-0.16,"Cheer"],
 		["chicken","critters/Chicken",5.85,0.78,-0.30,"Dance"],
@@ -272,11 +271,11 @@ func _build_picnic_props_and_elephant() -> void:
 		add_child(body)
 	_set_fruit()
 	for def in [
-		{"id": "watermelon", "pos": Vector3(-4.20, 0, 0.85)},
-		{"id": "corn",       "pos": Vector3(-2.10, 0, 0.85)},
+		{"id": "watermelon", "pos": Vector3(-4.05, 0, 2.55)},
+		{"id": "corn",       "pos": Vector3(-2.05, 0, 2.55)},
 		{"id": "apple",      "pos": APPLE_SPOT},
 		{"id": "banana",     "pos": BANANA_SPOT},
-		{"id": "carrot",     "pos": Vector3(4.20, 0, 0.85)},
+		{"id": "carrot",     "pos": Vector3(4.05, 0, 2.55)},
 	]:
 		var food := PicnicFood.new()
 		food.setup(def["id"], def["pos"])
@@ -349,7 +348,7 @@ func _physics_process(delta: float) -> void:
 	_check_guest_offer()
 
 func _check_food_pickup() -> void:
-	if mira.position.z <= 0.45 or carried_food != null or _post_drop_cooldown > 0.0:
+	if mira.position.z <= 1.50 or carried_food != null or _post_drop_cooldown > 0.0:
 		return # Ignore other pickups while Mira's hands are full or right after putting down!
 	var best: PicnicFood = null
 	var best_d := PICKUP_RADIUS
@@ -396,13 +395,13 @@ func _check_return_basket() -> void:
 		AudioManager.cancel_line("picnic.return")
 
 func _check_guest_offer() -> void:
-	if carried_food == null or mira.position.z > 0.6 or mira.position.z < ELEPHANT_POS.z:
+	if carried_food == null or mira.position.z > -0.35 or mira.position.z < ELEPHANT_POS.z:
 		_last_offer = ""
 		return
 	# A separate approach lane for each plate. Never trigger the neighbouring guest.
 	for id in guests:
 		var guest: Node3D = guests[id]
-		if absf(mira.position.x - guest.position.x) > 1.28 or mira.position.z > 0.45:
+		if absf(mira.position.x - guest.position.x) > 1.28 or mira.position.z > -0.50:
 			continue
 		if _last_offer == id or GameState.is_picnic_friend_fed(id):
 			return

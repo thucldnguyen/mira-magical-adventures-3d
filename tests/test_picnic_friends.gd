@@ -20,12 +20,12 @@ func walk(axis: int, destination: float) -> void:
 	await get_tree().physics_frame
 
 func deliver(id: String, food: String, clip: String) -> void:
-	await walk(2, 3.45)
+	await walk(2, 4.65)
 	await walk(0, picnic.foods[food].home_pos.x)
-	await walk(2, 0.58)
+	await walk(2, picnic.foods[food].home_pos.z - 0.15)
 	check(picnic.carried_food == picnic.foods[food], "Picked up " + food)
 	await walk(0, picnic.guests[id].position.x)
-	await walk(2, 0.15)
+	await walk(2, -0.95)
 	await get_tree().create_timer(0.45).timeout
 	check(GameState.get_picnic_delivery_count(id) == 1, id + " received " + food)
 	if not clip.is_empty():
@@ -49,14 +49,14 @@ func _ready() -> void:
 	await deliver("elephant","apple","")
 	check(picnic.replay_btn.visible, "All five plates full")
 	await walk(0, 0.0)
-	await walk(2, -4.7)
-	await walk(0, -5.5)
-	check(hero.position.z < -4.0 and hero.position.x < -5.3, "Walk behind the pig")
-	await walk(0, 5.5)
-	check(hero.position.z < -4.0 and hero.position.x > 5.3, "Cross behind all four friends")
+	await walk(2, -5.45)
+	await walk(0, -5.85)
+	check(hero.position.z < -4.8 and hero.position.x < -5.3, "Walk behind the pig")
+	await walk(0, 5.85)
+	check(hero.position.z < -4.8 and hero.position.x > 5.3, "Cross behind all five friends")
 	await walk(0, 0.0)
-	await walk(2, 3.5)
-	check(hero.position.z > 3.3, "Walk back through the guests to the blanket")
+	await walk(2, 4.65)
+	check(hero.position.z > 4.2, "Walk back through the guests to the blanket")
 	for dir in [Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT,Vector2.UP]:
 		hero.test_input_override = dir
 		for tick in 180:

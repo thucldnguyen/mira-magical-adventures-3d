@@ -203,22 +203,34 @@ func _run() -> void:
 	_check(beds["bed_center"].growth_state == "dry" and beds["bed_center"].crop_id == "carrot", "Seed on occupied bed does not overwrite existing sprout")
 	_check(g.get("carried_item") == "seed_corn", "Seed stays in Mira's hands on occupied bed")
 
-	# 6. Water middle bed + touch release during pour + HOLD STILL -> confirm NO auto-harvest!
+	# 6. Water middle bed 3 times with 3-second soak cooldown + touch release + NO auto-harvest!
 	await _walk_to(mira, g.CAN_STAND_POS, 0.55)
 	_check(g.get("carried_item") == "watering_can", "Swapped seed for Watering Can cleanly")
-	# Simulate touch D-pad press & release during watering!
+	# Simulate touch D-pad press & release during watering #1!
 	g.call("_set_dir_hold", "move_up", 7, true)
-	await _walk_to(mira, beds["bed_center"].global_position + Vector3(0, 0, 0.95), 0.55)
+	await _walk_to(mira, beds["bed_center"].global_position + Vector3(0, 0, 0.85), 0.45)
 	await _wait_physics(16)
+	_check(beds["bed_center"].water_count == 1 and beds["bed_center"].growth_state == "dry", "Watering #1 advances sprout stage (1/3) and stays dry")
+	_check(beds["bed_center"].water_cooldown > 1.5, "Watering #1 starts 3-second soak cooldown")
 	_check(g.get("watering_can").is_pouring() and g.get("watering_can").get_active_droplets() > 0, "Watering can tips and emits droplets from spout")
 	await _shot_jpg("res://docs/parallel/garden/02_watering_action.jpg")
 	g.call("_set_dir_hold", "move_up", 7, false)
 	_check(not Input.is_action_pressed("move_up"), "Touch release during pour cleanly releases move_up")
 
-	# Hold completely still while bed finishes ripening (1.6s = 96 physics frames)!
-	await _wait_physics(96)
-	_check(beds["bed_center"].is_ready_to_harvest(), "Middle bed ripens into visible Carrot")
-	_check((g.get("_state")["basket_crops"] as Array).is_empty(), "Holding still after watering does NOT auto-harvest")
+	# Standing at bed during 3s cooldown does NOT trigger watering #2 early!
+	await _wait_physics(60)
+	_check(beds["bed_center"].water_count == 1, "3-second soak cooldown blocks premature second watering")
+
+	# Wait out remainder of 3-second cooldown -> triggers watering #2 automatically when ready!
+	await _wait_physics(135)
+	_check(beds["bed_center"].water_count == 2 and beds["bed_center"].growth_state == "dry", "Watering #2 triggers after 3-second cooldown (2/3)")
+	_check(beds["bed_center"].water_cooldown > 1.5, "Watering #2 starts second 3-second soak cooldown")
+
+	# Wait out second 3-second cooldown -> triggers watering #3 -> ripens into Carrot!
+	await _wait_physics(195)
+	await _wait_physics(75)
+	_check(beds["bed_center"].water_count == 3 and beds["bed_center"].is_ready_to_harvest(), "Watering #3 ripens middle bed into visible Carrot")
+	_check((g.get("_state")["basket_crops"] as Array).is_empty(), "Holding still after 3rd watering does NOT auto-harvest")
 
 	# 7. Leave middle bed and return (while still carrying can!) -> fresh approach parks can & harvests ONCE!
 	await _walk_to(mira, Vector3(0.0, 0.0, 2.5), 0.45)
@@ -240,12 +252,20 @@ func _run() -> void:
 	await _walk_to(mira, beds["bed_left"].global_position + Vector3(0, 0, 0.9), 0.55)
 	_check(beds["bed_right"].growth_state == "dry" and beds["bed_left"].growth_state == "dry", "Two beds planted (Corn right, Carrot left)")
 
-	# Water in reverse order: bed_right then bed_left!
+	# Water in reverse order: bed_right then bed_left (3 waterings each)!
 	await _walk_to(mira, g.CAN_STAND_POS, 0.55)
-	await _walk_to(mira, beds["bed_right"].global_position + Vector3(0, 0, 0.9), 0.55)
-	await _walk_to(mira, beds["bed_left"].global_position + Vector3(0, 0, 0.9), 0.55)
-	await _wait_physics(96)
-	_check(beds["bed_right"].is_ready_to_harvest() and beds["bed_left"].is_ready_to_harvest(), "Both beds ripened after reverse-order watering")
+	await _walk_to(mira, beds["bed_right"].global_position + Vector3(0, 0, 0.85), 0.45)
+	for _w in range(2):
+		beds["bed_right"].water_cooldown = 0.0
+		beds["bed_right"].is_watering_visual = false
+		await _wait_physics(4)
+	await _walk_to(mira, beds["bed_left"].global_position + Vector3(0, 0, 0.85), 0.45)
+	for _w in range(2):
+		beds["bed_left"].water_cooldown = 0.0
+		beds["bed_left"].is_watering_visual = false
+		await _wait_physics(4)
+	await _wait_physics(80)
+	_check(beds["bed_right"].is_ready_to_harvest() and beds["bed_left"].is_ready_to_harvest(), "Both beds ripened after reverse-order 3x watering")
 
 	# 9. Test persistence of BOTH ripe plants (Carrot + Corn) and harvest basket after
 	#    accidental non-destructive replay, unconfirmed parent reset tap, and full re-entry!
@@ -337,6 +357,20 @@ func _run() -> void:
 		bad_f.close()
 	var recovered := saver.load_state()
 	_check((recovered["basket_crops"] as Array) == ["carrot", "carrot"], "Corrupt primary garden save recovers cleanly from .bak")
+
+	# 10b. Verify 10-harvest Grand Celebration (rainbows, balloons & fireworks!) + large storage!
+	var st10: Dictionary = g2.get("_state")
+	var bc10: Array = st10["basket_crops"]
+	while bc10.size() < 9:
+		bc10.append("carrot" if bc10.size() % 2 == 0 else "corn")
+	st10["basket_crops"] = bc10
+	beds2["bed_center"].apply_state_instant("ripe", "corn", 3)
+	beds2["bed_center"].mira_in_zone = false
+	var mira2: MiraController = g2.get("mira")
+	await _walk_to(mira2, beds2["bed_center"].global_position + Vector3(0, 0, 0.85), 0.45)
+	await _wait_physics(16)
+	_check((g2.get("_state")["basket_crops"] as Array).size() == 10, "Storage basket holds 10+ produce cleanly")
+	_check(bool(g2.get("_celebration_active")) and int(g2.get("_celebration_count")) == 1, "10th harvest triggers grand rainbow + balloons + fireworks celebration")
 
 	# 11. Adult-confirmed full reset inside Parent Controls wipes garden & save cleanly!
 	g2.call("_toggle_parent_menu")

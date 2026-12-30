@@ -198,17 +198,17 @@ class HarvestBasketProp extends Node3D:
 	var _flying_crops: Array[Dictionary] = []
 	var _wiggle_timer: float = 0.0
 	var _stored_crops: Array[String] = []
-	const BASKET_SCALE := 1.28
+	const BASKET_SCALE := 1.72
 
 	const PRODUCE_SLOTS := [
-		Vector3(-0.22, 0.52,  0.08),
-		Vector3( 0.22, 0.54,  0.06),
-		Vector3( 0.00, 0.56, -0.14),
-		Vector3(-0.26, 0.60, -0.12),
-		Vector3( 0.26, 0.60, -0.10),
-		Vector3(-0.04, 0.64,  0.18),
-		Vector3(-0.14, 0.68,  0.00),
-		Vector3( 0.16, 0.68,  0.02),
+		Vector3(-0.34, 0.58,  0.14), Vector3( 0.34, 0.60,  0.12), Vector3( 0.00, 0.60, -0.22),
+		Vector3(-0.38, 0.64, -0.18), Vector3( 0.38, 0.64, -0.16), Vector3(-0.04, 0.66,  0.28),
+		Vector3(-0.22, 0.72,  0.00), Vector3( 0.22, 0.72,  0.02), Vector3( 0.00, 0.76,  0.04),
+		Vector3(-0.42, 0.78,  0.04), Vector3( 0.42, 0.78,  0.02), Vector3(-0.18, 0.80, -0.24),
+		Vector3( 0.18, 0.80, -0.22), Vector3(-0.20, 0.82,  0.24), Vector3( 0.20, 0.82,  0.22),
+		Vector3( 0.00, 0.88, -0.06), Vector3(-0.30, 0.90, -0.04), Vector3( 0.30, 0.90, -0.02),
+		Vector3(-0.12, 0.94,  0.14), Vector3( 0.14, 0.94,  0.12), Vector3( 0.02, 0.98, -0.16),
+		Vector3(-0.22, 1.00,  0.04), Vector3( 0.22, 1.00,  0.02), Vector3( 0.00, 1.06,  0.00),
 	]
 
 	func setup(p_pos: Vector3) -> void:

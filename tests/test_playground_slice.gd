@@ -207,7 +207,8 @@ func _run() -> void:
 	await get_tree().create_timer(0.70).timeout
 
 	# 6. Mid-carry switch to Home -> Rescue (verify REAL Labrador MP3 playback & Esc cancellation!) -> back to Picnic!
-	await _walk_mira_to(mira, PicnicActivity.APPLE_SPOT, 0.75)
+	await _walk_mira_to(mira, Vector3(-2.0, 0.0, 4.55), 0.55)
+	await _walk_mira_to(mira, PicnicActivity.APPLE_SPOT, 0.65)
 	_check(picnic.carried_food != null and picnic.carried_food.food_id == "apple", "Auto-picked up Red Apple on approach")
 	picnic.labrador.request_help()
 	await _wait_frames(2)

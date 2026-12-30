@@ -9,20 +9,20 @@ const GardenSave := preload("res://activities/garden/garden_save.gd")
 const GardenBed := preload("res://activities/garden/garden_bed.gd")
 const GardenProps := preload("res://activities/garden/garden_props.gd")
 
-const PLAY_MIN := Vector2(-8.4, -5.2)
-const PLAY_MAX := Vector2(8.4, 5.8)
+const PLAY_MIN := Vector2(-8.8, -6.0)
+const PLAY_MAX := Vector2(8.8, 6.4)
 
-const MIRA_SPAWN := Vector3(-0.9, 0.0, 3.15)
-const SEED_STAND_POS := Vector3(-5.35, 0.0, 2.30)
-const CARROT_SEED_POS := Vector3(-5.35, 0.0, 1.15)
-const CORN_SEED_POS := Vector3(-5.35, 0.0, 3.45)
-const CAN_STAND_POS := Vector3(1.85, 0.0, 2.55)
-const BASKET_POS := Vector3(5.15, 0.0, 2.15)
+const MIRA_SPAWN := Vector3(-0.6, 0.0, 4.15)
+const SEED_STAND_POS := Vector3(-6.75, 0.0, 2.65)
+const CARROT_SEED_POS := Vector3(-6.75, 0.0, 1.35)
+const CORN_SEED_POS := Vector3(-6.75, 0.0, 3.95)
+const CAN_STAND_POS := Vector3(5.65, 0.0, 3.95)
+const BASKET_POS := Vector3(6.85, 0.0, 0.65)
 
 const BED_LAYOUT := [
-	{"id": "bed_left",   "pos": Vector3(-3.2, 0.0, -0.95)},
-	{"id": "bed_center", "pos": Vector3( 0.0, 0.0, -1.75)},
-	{"id": "bed_right",  "pos": Vector3( 3.2, 0.0, -0.95)},
+	{"id": "bed_left",   "pos": Vector3(-3.35, 0.0, -2.25)},
+	{"id": "bed_center", "pos": Vector3( 0.00, 0.0, -3.05)},
+	{"id": "bed_right",  "pos": Vector3( 3.35, 0.0, -2.25)},
 ]
 
 const SEED_ENTRY_RADIUS := 1.02
@@ -59,6 +59,14 @@ var _corn_stand_node: Node3D
 var _time: float = 0.0
 var _stand_pulse_timer: float = 0.0
 var _can_pulse_timer: float = 0.0
+
+# Grand 10-produce celebration (rainbow arch + rising balloons + fireworks!)
+var _celebration_root: Node3D
+var _celebration_t: float = 0.0
+var _celebration_active: bool = false
+var _celebration_balloons: Array[Dictionary] = []
+var _celebration_firework_times: Array[float] = []
+var _celebration_count: int = 0
 
 # HUD (100% word-free & numeral-free in child mode; no destructive replay in child HUD!)
 var hud_layer: CanvasLayer
@@ -268,8 +276,8 @@ func _build_camera() -> void:
 	camera.near = 0.3
 	camera.far = 110.0
 	add_child(camera)
-	camera.global_position = Vector3(0.0, 10.9, 13.5)
-	camera.look_at(Vector3(0.0, 0.75, 0.35), Vector3.UP)
+	camera.global_position = Vector3(0.0, 12.2, 14.8)
+	camera.look_at(Vector3(0.0, 0.65, 0.55), Vector3.UP)
 	camera.current = true
 
 func _fit_camera() -> void:
@@ -277,12 +285,16 @@ func _fit_camera() -> void:
 		return
 	var viewport := get_viewport().get_visible_rect().size
 	if viewport.x <= 1.0 or viewport.y <= 1.0:
-		camera.size = 11.7
+		camera.size = 13.0
 		return
-	camera.size = maxf(11.7, 20.8 * viewport.y / viewport.x)
+	camera.size = maxf(13.0, 22.8 * viewport.y / viewport.x)
 
 func _build_garden_stations_and_beds() -> void:
-	# 1. Three staggered raised soil beds with generous loop behind them
+	# 0. Dedicated earthy mulch garden patch under the 3 soil beds & rustic seed patch on the far left
+	_spawn_ground_patch(Vector3(0.0, 0.014, -2.55), Vector2(9.4, 3.65), Color(0.32, 0.25, 0.16))
+	_spawn_ground_patch(Vector3(-6.75, 0.014, 2.65), Vector2(2.35, 4.45), Color(0.38, 0.31, 0.21))
+
+	# 1. Three staggered raised tilled soil beds with generous loop behind them
 	for entry in BED_LAYOUT:
 		var bed := GardenBed.new()
 		bed.setup(entry["id"], entry["pos"])
@@ -358,19 +370,38 @@ func _build_garden_stations_and_beds() -> void:
 	_held_seed_node.visible = false
 	add_child(_held_seed_node)
 
+func _spawn_ground_patch(pos: Vector3, sz: Vector2, col: Color) -> void:
+	var patch := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 1.0
+	cyl.bottom_radius = 1.05
+	cyl.height = 0.025
+	cyl.radial_segments = 32
+	patch.mesh = cyl
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.roughness = 0.96
+	mat.metallic = 0.0
+	mat.metallic_specular = 0.04
+	patch.material_override = mat
+	patch.position = pos
+	patch.scale = Vector3(sz.x * 0.54, 1.0, sz.y * 0.54)
+	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(patch)
+
 func _restore_from_state() -> void:
 	var bed_map: Dictionary = _state.get("beds", {})
 	for bid in beds.keys():
 		var b: GardenBed = beds[bid]
-		var entry: Dictionary = bed_map.get(bid, {"state": "empty", "crop": ""})
-		b.apply_state_instant(str(entry.get("state", "empty")), str(entry.get("crop", "")))
+		var entry: Dictionary = bed_map.get(bid, {"state": "empty", "crop": "", "water_count": 0})
+		b.apply_state_instant(str(entry.get("state", "empty")), str(entry.get("crop", "")), int(entry.get("water_count", -1)))
 	harvest_basket.sync_contents(_state.get("basket_crops", []))
 
 func _persist_current_state() -> void:
 	var bed_map := {}
 	for bid in beds.keys():
 		var b: GardenBed = beds[bid]
-		bed_map[bid] = {"state": b.growth_state, "crop": b.crop_id}
+		bed_map[bid] = {"state": b.growth_state, "crop": b.crop_id, "water_count": b.water_count}
 	_state["beds"] = bed_map
 	_save.save_state(_state)
 
@@ -486,6 +517,9 @@ func _check_soil_beds() -> void:
 	for b in beds.values():
 		var bed: GardenBed = b
 		var d := _dist_xz(mira.global_position, bed.global_position)
+		# Allow next watering after 3-second soak cooldown while bed is still dry!
+		if bed.mira_in_zone and bed.growth_state == "dry" and bed.can_water():
+			bed.mira_in_zone = false
 		if bed.mira_in_zone:
 			if d > GardenBed.EXIT_RADIUS:
 				bed.mira_in_zone = false
@@ -513,18 +547,18 @@ func _check_soil_beds() -> void:
 		# Water on empty ground -> calm no-op!
 		return
 
-	# 2. Dry sprout + watering can -> pour droplets, darken soil, unfurl leaves -> ripe!
+	# 2. Dry sprout + watering can -> 3 waterings (with 3-second soak cooldown) -> ripe!
 	if nearest_bed.growth_state == "dry":
-		if carried_item == "watering_can":
+		if carried_item == "watering_can" and nearest_bed.can_water():
 			nearest_bed.mira_in_zone = true
-			nearest_bed.start_watering_to_ripe()
+			nearest_bed.apply_watering()
 			AudioManager.cancel_line("garden.water")
-			# Persist durable state IMMEDIATELY before visual finishes so reload resumes ripe!
+			# Persist durable water_count/ripe state IMMEDIATELY before visual finishes!
 			_persist_current_state()
 			watering_can.start_pour(nearest_bed.global_position)
-			AudioManager.play_sfx("water_splash", 0.72, 1.10)
-			AudioManager.play_sfx("flower_bloom", 0.52, 1.22)
-		# Seed on occupied soil -> calm no-op!
+			AudioManager.play_sfx("water_splash", 0.72, 1.05 + 0.08 * float(nearest_bed.water_count))
+			AudioManager.play_sfx("flower_bloom", 0.52, 1.12 + 0.08 * float(nearest_bed.water_count))
+		# Seed on occupied soil or watering during 3s cooldown -> calm no-op!
 		return
 
 	# 3. Ripe crop + fresh approach (even while carrying watering can -> park can for Mira!)
@@ -539,8 +573,6 @@ func _check_soil_beds() -> void:
 		AudioManager.cancel_line("garden.harvest")
 		var basket_list: Array = _state.get("basket_crops", [])
 		basket_list.append(harvested_crop)
-		if basket_list.size() > GardenSave.MAX_BASKET_VISIBLE:
-			basket_list = basket_list.slice(basket_list.size() - GardenSave.MAX_BASKET_VISIBLE)
 		_state["basket_crops"] = basket_list
 		_persist_current_state()
 		labrador.offer_once("garden.picked")
@@ -558,6 +590,9 @@ func _check_soil_beds() -> void:
 			if is_instance_valid(harvest_basket):
 				harvest_basket.sync_contents(_state.get("basket_crops", []))
 		)
+		# Big milestone celebration at every 10 harvested produce (10, 20, 30...): rainbows, balloons & fireworks!
+		if basket_list.size() > 0 and basket_list.size() % 10 == 0:
+			_trigger_grand_celebration()
 
 func _update_held_seed_position(delta: float) -> void:
 	if not _held_seed_node.visible or not is_instance_valid(mira):
@@ -602,6 +637,7 @@ func reset_garden_confirmed() -> void:
 	watering_can.cancel_effects()
 	watering_can.park_on_stand(true)
 	harvest_basket.cancel_flying()
+	_clear_grand_celebration()
 	carried_item = ""
 	_held_seed_node.visible = false
 	_in_carrot_station = false
@@ -628,7 +664,137 @@ func go_home() -> void:
 		watering_can.cancel_effects()
 	if is_instance_valid(harvest_basket):
 		harvest_basket.cancel_flying()
+	_clear_grand_celebration()
 	GameState.return_to_home(get_tree())
+
+func _trigger_grand_celebration() -> void:
+	# Grand 10-produce celebration: giant 3D rainbow arch + 14 rising balloons + multi-wave sky fireworks!
+	_clear_grand_celebration()
+	_celebration_count += 1
+	_celebration_active = true
+	_celebration_t = 0.0
+	_celebration_balloons.clear()
+	_celebration_firework_times = [0.15, 0.85, 1.55, 2.35, 3.20, 4.10]
+
+	_celebration_root = Node3D.new()
+	_celebration_root.name = "GrandCelebration"
+	add_child(_celebration_root)
+
+	# 1. Giant 7-band glowing 3D Rainbow Arch spanning high across Sunflower Hill!
+	var rainbow_colors := [
+		Color(1.00, 0.26, 0.28),
+		Color(1.00, 0.56, 0.16),
+		Color(1.00, 0.88, 0.20),
+		Color(0.32, 0.86, 0.36),
+		Color(0.24, 0.74, 1.00),
+		Color(0.42, 0.42, 0.96),
+		Color(0.84, 0.36, 0.94),
+	]
+	var arch_root := Node3D.new()
+	arch_root.name = "RainbowArch"
+	arch_root.position = Vector3(0.0, 0.2, -5.2)
+	_celebration_root.add_child(arch_root)
+	var seg_mesh := SphereMesh.new()
+	seg_mesh.radius = 0.26
+	seg_mesh.height = 0.52
+	for band_i in range(rainbow_colors.size()):
+		var r := 7.6 - float(band_i) * 0.34
+		var bmat := StandardMaterial3D.new()
+		bmat.albedo_color = rainbow_colors[band_i]
+		bmat.emission_enabled = true
+		bmat.emission = rainbow_colors[band_i]
+		bmat.emission_energy_multiplier = 0.95
+		bmat.roughness = 0.45
+		for s in range(25):
+			var ang := PI * (float(s) / 24.0)
+			var pt := MeshInstance3D.new()
+			pt.mesh = seg_mesh
+			pt.material_override = bmat
+			pt.position = Vector3(cos(ang) * r, sin(ang) * (r * 0.78), 0.0)
+			pt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			arch_root.add_child(pt)
+
+	# 2. 14 colorful floating 3D balloons with hanging strings rising joyfully!
+	var b_sphere := SphereMesh.new()
+	b_sphere.radius = 0.36
+	b_sphere.height = 0.86
+	var s_cyl := CylinderMesh.new()
+	s_cyl.top_radius = 0.015
+	s_cyl.bottom_radius = 0.015
+	s_cyl.height = 0.95
+	var str_mat := StandardMaterial3D.new()
+	str_mat.albedo_color = Color(0.95, 0.94, 0.88)
+	str_mat.roughness = 0.9
+	for i in range(14):
+		var b_node := Node3D.new()
+		var col: Color = rainbow_colors[i % rainbow_colors.size()]
+		var bm := StandardMaterial3D.new()
+		bm.albedo_color = col
+		bm.emission_enabled = true
+		bm.emission = col
+		bm.emission_energy_multiplier = 0.30
+		bm.roughness = 0.32
+		var body := MeshInstance3D.new()
+		body.mesh = b_sphere
+		body.material_override = bm
+		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b_node.add_child(body)
+		var line := MeshInstance3D.new()
+		line.mesh = s_cyl
+		line.material_override = str_mat
+		line.position = Vector3(0.0, -0.82, 0.0)
+		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b_node.add_child(line)
+		var start_x := -6.6 + float(i) * 1.02
+		var start_z := -3.4 + (float(i % 3) * 1.8)
+		var start_y := 0.9 + (float(i % 4) * 0.45)
+		b_node.position = Vector3(start_x, start_y, start_z)
+		_celebration_root.add_child(b_node)
+		_celebration_balloons.append({
+			"node": b_node,
+			"base_x": start_x,
+			"base_z": start_z,
+			"speed": 1.15 + float(i % 4) * 0.25,
+			"phase": float(i) * 0.7,
+		})
+
+	AudioManager.play_sfx("cheer", 0.72, 1.05)
+	AudioManager.play_sfx("mushroom_chime", 0.75, 1.25)
+
+func _update_grand_celebration(delta: float) -> void:
+	if not _celebration_active or not is_instance_valid(_celebration_root):
+		return
+	_celebration_t += delta
+	var calm := GameState.reduced_motion
+	for b in _celebration_balloons:
+		var node: Node3D = b["node"]
+		if not is_instance_valid(node):
+			continue
+		if not calm:
+			node.position.y += float(b["speed"]) * delta
+			node.position.x = float(b["base_x"]) + sin(_celebration_t * 2.4 + float(b["phase"])) * 0.35
+
+	# Multi-wave sky fireworks bursts!
+	if not calm and vfx:
+		while not _celebration_firework_times.is_empty() and _celebration_t >= _celebration_firework_times[0]:
+			_celebration_firework_times.pop_front()
+			var idx := 6 - _celebration_firework_times.size()
+			var fx_pos := Vector3(-4.8 + float(idx) * 1.9, 3.6 + float(idx % 2) * 1.2, -3.2 + float(idx % 3) * 0.8)
+			var cols: Array[Color] = [Color(1.0, 0.30, 0.35), Color(1.0, 0.88, 0.22), Color(0.28, 0.86, 1.0), Color(0.95, 0.42, 0.95), Color(0.45, 0.96, 0.48)]
+			vfx.spawn_burst(fx_pos, cols, 24, 4.6, 0.95, 0.11, 2.2)
+			vfx.spawn_ring(fx_pos, cols[idx % cols.size()], 0.35, 2.4, 0.65)
+			AudioManager.play_sfx("flower_bloom", 0.58, 1.05 + float(idx % 3) * 0.14)
+
+	if _celebration_t >= 7.5:
+		_clear_grand_celebration()
+
+func _clear_grand_celebration() -> void:
+	_celebration_active = false
+	_celebration_balloons.clear()
+	_celebration_firework_times.clear()
+	if is_instance_valid(_celebration_root):
+		_celebration_root.queue_free()
+		_celebration_root = null
 
 func _get_garden_help_cue() -> String:
 	# Crop-neutral harvest help covering both Carrot and Corn identically!
@@ -886,6 +1052,8 @@ func _process(delta: float) -> void:
 
 	if _can_pulse_timer > 0.0 and is_instance_valid(watering_can):
 		_can_pulse_timer = maxf(0.0, _can_pulse_timer - delta)
+
+	_update_grand_celebration(delta)
 
 	for action in ["move_up", "move_down", "move_left", "move_right"]:
 		var holds: Dictionary = _touch_holds.get(action, {})
