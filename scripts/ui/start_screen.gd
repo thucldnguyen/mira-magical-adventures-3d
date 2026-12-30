@@ -8,6 +8,8 @@ var _loading_overlay: PanelContainer
 var _progress_bar: ProgressBar
 var _status_label: Label
 var _start_btn: Button
+var _picnic_btn: Button
+var _picnic: Control
 
 var _load_started: bool = false
 var _scene_ready: bool = false
@@ -134,14 +136,14 @@ func _build_ui() -> void:
 
 	# 3. Real styled superhero Start button floating cleanly over open meadow grass!
 	_start_btn = Button.new()
-	_start_btn.text = "BẮT ĐẦU CHƠI!"
+	_start_btn.text = "CỨU THỎ"
 	if bolt_tex:
 		_start_btn.icon = bolt_tex
 		_start_btn.expand_icon = true
 	_start_btn.disabled = true
 	_start_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_start_btn.anchor_left = 0.355
-	_start_btn.anchor_right = 0.645
+	_start_btn.anchor_left = 0.19
+	_start_btn.anchor_right = 0.48
 	_start_btn.anchor_top = 0.80
 	_start_btn.anchor_bottom = 0.925
 	_apply_font(_start_btn, 28)
@@ -192,6 +194,17 @@ func _build_ui() -> void:
 	_start_btn.add_theme_stylebox_override("disabled", btn_disabled)
 	_start_btn.pressed.connect(_on_start_pressed)
 	add_child(_start_btn)
+	_picnic_btn = _start_btn.duplicate(0) as Button
+	_picnic_btn.text = "DÃ NGOẠI"
+	_picnic_btn.icon = preload("res://assets/ui/rabbit_golden_icon.svg")
+	_picnic_btn.anchor_left = 0.52
+	_picnic_btn.anchor_right = 0.81
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var style := _start_btn.get_theme_stylebox(state).duplicate() as StyleBoxFlat
+		style.bg_color = Color("146961") if state == "normal" else Color("108578")
+		_picnic_btn.add_theme_stylebox_override(state, style)
+	_picnic_btn.pressed.connect(_open_picnic)
+	add_child(_picnic_btn)
 
 	# 3. Clean Loading Progress Bar overlay (visible ONLY while loading, hides at 100%!)
 	_loading_overlay = PanelContainer.new()
@@ -276,6 +289,7 @@ func _process(delta: float) -> void:
 			_progress_bar.value = 100.0
 			_loading_overlay.visible = false
 			_start_btn.disabled = false
+			_picnic_btn.disabled = false
 			_start_btn.grab_focus()
 			AudioManager.play_sfx("flower_bloom", 0.75, 1.1)
 
@@ -286,15 +300,19 @@ func _process(delta: float) -> void:
 			sb.border_color.a = 0.55 + 0.45 * sin(_time * 4.5)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _scene_ready:
+	if not _scene_ready or is_instance_valid(_picnic):
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_Z, KEY_F]:
+		if event.keycode == KEY_DOWN or event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_Z, KEY_F]:
+			if _picnic_btn.has_focus():
+				_open_picnic()
+				get_viewport().set_input_as_handled()
+				return
 			_on_start_pressed()
 			get_viewport().set_input_as_handled()
 
 func _on_start_pressed() -> void:
-	if not _scene_ready:
+	if not _scene_ready or is_instance_valid(_picnic):
 		return
 	_scene_ready = false
 	AudioManager.play_sfx("transform_sparkle", 0.9)
@@ -307,3 +325,19 @@ func _on_start_pressed() -> void:
 		queue_free()
 	else:
 		get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+
+func _open_picnic() -> void:
+	if not _scene_ready or is_instance_valid(_picnic):
+		return
+	_start_btn.hide()
+	_picnic_btn.hide()
+	_picnic = preload("res://scripts/ui/picnic.gd").new()
+	_picnic.closed.connect(_close_picnic)
+	add_child(_picnic)
+
+func _close_picnic() -> void:
+	AudioManager.clear_dialogue_queue()
+	_picnic.queue_free()
+	_start_btn.show()
+	_picnic_btn.show()
+	_picnic_btn.grab_focus()

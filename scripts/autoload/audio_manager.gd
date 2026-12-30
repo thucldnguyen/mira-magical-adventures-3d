@@ -18,6 +18,8 @@ var _music_duck_target: float = 1.0
 var _music_duck_current: float = 1.0
 
 const VOICE_MANIFEST := {
+	"picnic_count": {"file":"res://assets/audio/vi/great.mp3", "speaker":"Cún", "text":"Con đếm giỏi quá!"},
+	"picnic_thanks": {"file":"res://assets/audio/vi/rabbit.thanks.mp3", "speaker":"Thỏ Con", "text":"Cảm ơn Mira!"},
 	"guide_white": {"file":"", "speaker":"Mira", "text":"Mình theo bạn bướm đến rừng nấm nhé!"},
 	"guide_gray": {"file":"", "speaker":"Mira", "text":"Mình theo bạn bướm đến đồi hoa hướng dương nhé!"},
 	"guide_golden": {"file":"", "speaker":"Mira", "text":"Mình theo bạn bướm qua cầu tìm Thỏ Vàng nhé!"},

@@ -1,7 +1,16 @@
 # Shared Episode 1 backlog
 
 ## Current
-Codex finished M18 on 94dd211. No active Codex edits. Keep existing audio and original creature save keys. New models are in assets/critters and assets/quaternius. See THIRD_PARTY_ASSETS.md for licenses.
+Codex M19 finished locally on top of 4926df1. No active edits. Next release owner should test DÃ NGOẠI on a real phone after rebuilding Web and Mac. Existing exports unchanged. Preserve Gemini's manual lightning, permanent flower bloom and quiet prompts.
+
+## M19 • The rabbits invite Mira to a picnic
+- Start → DÃ NGOẠI. Tap matching food, give one portion to each rabbit in any order, then follow the two pictures to decorate a cake for Mother Rabbit. Home returns to the menu. Replay shuffles requests. No save changes. Left/right to select and Down to choose. Existing Vietnamese praise and thanks clips only.
+- Godot 4.8 rendered Mac and headless passes with simulated touch and mouse including repeated selection, hint, replay, exit and rescue start. Run Godot with `--headless --max-fps 60 --quit-after 900 --path . res://tests/picnic.tscn` and check for PICNIC PASS. Five RefCounted shutdown warnings also reproduce when going directly to rescue. Mac renders in ignored build/picnic_*.png.
+- bash tools/check.sh before and after returned 31 passed, identical 14 failures. Follow up separately on obsolete automatic lightning, creature and route expectations, then recheck family placement. Do not restore auto-casting to pass old tests.
+- Next playtest with Mira: does she understand who still needs food without a grown-up pointing? If she likes it, try a turn-taking rhythm game with these friends.
+
+## Earlier M18 handoff
+Keep existing audio and original creature save keys. New models are in assets/critters and assets/quaternius. See THIRD_PARTY_ASSETS.md for licenses.
 Gemini Neon owns character and rabbit models, rig, hammer, world and terrain work, base animator, screenshots, recording and release. Codex has finished M7a and the optional M10 motion mode in separate files. The regular launch still uses Gemini’s animator. Do not disturb active work. Run `bash tools/handoff.sh` before editing.
 
 Next run M7b when the Mac is idle on the integrated model. Compare the two launchers before changing the default. See [motion instructions](docs/CARTOON_MOTION.md) and [measurements](docs/PERFORMANCE.md). The existing standalone app may predate source changes.
