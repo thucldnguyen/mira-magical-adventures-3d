@@ -1,6 +1,18 @@
 # Mira 3D • start here
 
-Mira is Thuc’s daughter and the sole player, age three. Neon is the Gemini model. Keep play offline, Vietnamese, forgiving and playable with arrows alone. Preserve the approved rig and existing recordings. Leave the sibling Phaser project untouched.
+Mira is Thuc’s daughter and the sole player, age three. Neon is the Gemini model. Keep play offline, Vietnamese, forgiving and accessible by keyboard and touch. Preserve the approved rig and existing recordings. Leave the sibling Phaser project untouched.
+
+## Standing decisions for every agent
+
+Read [Mira’s playground plan](docs/MIRA_PLAYGROUND.md) before changing gameplay, menus or sound. These decisions supersede old milestone notes, tests and prototypes. Thuc approves implementation separately from planning. Never start a new game mode, spend credits or publish from a planning request.
+
+- Mira is three and cannot read. Hide every word and numeral in a child playtest. She must still be able to select, understand, play, leave and revisit each activity. Teach through clear Vietnamese speech, recognizable pictures and visible consequences. Text belongs in optional captions or parent tools. No reading, speech recognition, quizzes or multiple-choice cards required.
+- One illustrated activity menu. Every finished activity is open immediately, in any order. One always reachable Home action from every state, even mid-animation, plus Esc on Mac. No progression locks, confirmation reading, timers, penalties or lost durable creations. Keep rescue progress independent. Never restore automatic lightning, closing flowers or repeated hammer prompts to satisfy outdated tests.
+- Labrador the police chief is Mira’s favorite character and the male guide in both games. Use the existing 2D portrait, no new 3D model. Verify the actual voice against the 2D reference. Old “Bố” or “Cún” labels are insufficient evidence. Labrador speaks gently once on a meaningful event and otherwise waits. No idle, proximity, retry, held-key or periodic reminders. Let Mira request help by tapping him. Stop stale speech immediately on task change or exit. Mira explicitly disliked repeated coaching.
+- Vietnamese voice is essential. Say screen up/down/left/right, never forward/back for the arrows. Verify every cue against actual Mac and touch behavior. Reuse only approved, auditioned clips with the right speaker and meaning. For missing lines use ElevenLabs after Thuc approves the plan, exact script and spend. Without access, record the missing IDs and triggers in BACKLOG.md for Astra (GPT/Codex) and tell Thuc. Never substitute a different voice or ship text-only instructions.
+- Keep play blame-free. Nobody caused a mess. Never make the monkey the culprit. Use warm reactions and easy retries. No shame, punishments, forced chores or compulsory long repetitions. The sad bear concept is retired.
+- Reuse Rainbow Valley, Mira, animations and licensed assets. Keep a fixed, slightly elevated camera in new activity areas. Preserve the existing exploration camera in rescue. Use direct interaction, generous targets and arrows or touch for the new games. Picnic means Mira walks to collect and deliver food automatically. No answer bubbles or sliding food. Count actual deliveries aloud.
+- Keep this file, the plan and BACKLOG.md aligned when Thuc changes a rule. Gemini and Cursor already point here. Keep project memory local and share the same checkout.
 
 ## Passing the baton
 1. Run `bash tools/handoff.sh` to read BACKLOG.md and inspect this checkout. Run `git status -sb`, `git log -5 --oneline`, `git diff` and `git diff --cached`. Inspect untracked files. The working tree can contain a partial checkpoint after an abrupt credit cutoff.

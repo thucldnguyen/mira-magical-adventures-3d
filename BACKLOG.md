@@ -1,7 +1,14 @@
-# Shared Episode 1 backlog
+# Shared Mira playground backlog
 
 ## Current
-Codex M19 finished locally on top of 4926df1. No active edits. Next release owner should test DÃ NGOẠI on a real phone after rebuilding Web and Mac. Existing exports unchanged. Preserve Gemini's manual lightning, permanent flower bloom and quiet prompts.
+M20 • Astra completed [Thuc’s playground plan for Gemini Neon](docs/MIRA_PLAYGROUND.md) and standing AGENTS.md rules. **Planning only. Await Thuc’s go-ahead before implementation.** No game changes or paid calls. The M19 quiz below is superseded. Do not release or expand it.
+
+- Gemini Neon after authorization • Reserve files, check current diffs, then prototype Home, Labrador and the elephant delivery/refusal in the existing world. Show the switch back to Home before expanding. Track the five new activities in the plan. All available activities must be selectable immediately.
+- Astra needed • Gemini to inventory voice IDs and supply the missing-line manifest per the plan. Astra handles ElevenLabs after script and budget approval. No generation yet. The 2D chief portrait and counting candidates exist. Audition the actual Labrador clips first.
+- Documentation check • The rescue suite still reports 31 passes and the same 14 failures as M19. Preserve the 4926df1 changes. Verify manual controls independently before updating obsolete automatic-casting expectations.
+
+## Historical handoff
+Codex M19 finished locally on top of 4926df1. No active edits. Existing exports unchanged. Preserve Gemini's manual lightning, permanent flower bloom and quiet prompts.
 
 ## M19 • The rabbits invite Mira to a picnic
 - Start → DÃ NGOẠI. Tap matching food, give one portion to each rabbit in any order, then follow the two pictures to decorate a cake for Mother Rabbit. Home returns to the menu. Replay shuffles requests. No save changes. Left/right to select and Down to choose. Existing Vietnamese praise and thanks clips only.
@@ -69,4 +76,4 @@ From the [six-tool clip](https://www.tiktok.com/@neothebuilder/video/77184974065
 - [x] M18 • Replace three cloud encounters with animated CC0 animals. Add web, bubble trail, stolen sunflower and friendly transformations. Replace the main interactive trees with Quaternius canopies and keep Mira visible.
 
 ## Resume
-Open this folder in your editor and say “Read AGENTS.md and BACKLOG.md. Take over the active task, inspect local changes, then implement and verify the next open items. Update the baton as you go.”
+Open this folder in your editor and say “Read AGENTS.md and BACKLOG.md. Take over the active task, inspect local changes, then implement and verify only the items Thuc has authorized. Update the baton as you go.”
