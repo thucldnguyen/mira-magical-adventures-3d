@@ -6,7 +6,7 @@ extends Node3D
 
 const BASKET_MODEL := "res://assets/models/picnic_basket.glb"
 const BASKET_SCALE := 1.18
-const RIM_Y := 0.67
+const RIM_Y := 0.715
 const LID_RADIUS := 0.80
 const OPEN_ANGLE_RAD := -2.38 # Folds neatly back (~-136 deg) so it never blocks the rabbit!
 const ENTRY_RADIUS := 1.48
@@ -49,24 +49,24 @@ func _ready() -> void:
 		body.position = Vector3(0.0, 0.28 * BASKET_SCALE, 0.0)
 		_visual_root.add_child(body)
 
-	# 2. Dark cozy interior disc right below rim so open baskets unmistakably read as hollow!
+	# 2. Dark cozy interior disc above basket top so open baskets unmistakably read as hollow on WebGL & Mac!
 	var inner := MeshInstance3D.new()
 	inner.name = "BasketInterior"
 	var inner_cyl := CylinderMesh.new()
 	inner_cyl.top_radius = 0.68
 	inner_cyl.bottom_radius = 0.64
-	inner_cyl.height = 0.04
+	inner_cyl.height = 0.03
 	inner_cyl.radial_segments = 24
 	inner.mesh = inner_cyl
 	inner.material_override = _shared_inner_mat
-	inner.position = Vector3(0.0, 0.665, 0.0)
+	inner.position = Vector3(0.0, 0.70, 0.0)
 	inner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_visual_root.add_child(inner)
 
 	# 3. Toy anchor inside the basket (hidden completely when lid is closed)
 	_toy_anchor = Node3D.new()
 	_toy_anchor.name = "ToyAnchor"
-	_toy_anchor.position = Vector3(0.0, 0.68, 0.0)
+	_toy_anchor.position = Vector3(0.0, 0.72, 0.0)
 	_visual_root.add_child(_toy_anchor)
 
 	# 4. Hinged woven lid pivoted at back rim (-Z) so it tilts cleanly open toward the back

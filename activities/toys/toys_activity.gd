@@ -35,12 +35,12 @@ const SLOTS_TWO := [Vector3(-2.95, 0.0, 0.35), Vector3(2.95, 0.0, 0.35)]
 const SLOTS_THREE := [Vector3(-3.95, 0.0, 0.35), Vector3(0.0, 0.0, 0.35), Vector3(3.95, 0.0, 0.35)]
 
 const VARIANT_PAD_POSITIONS := {
-	"two": Vector3(-6.45, 0.0, 0.55),
-	"three": Vector3(-6.45, 0.0, 2.35),
-	"swap": Vector3(-6.45, 0.0, 4.15),
+	"two": Vector3(-6.75, 0.0, -0.35),
+	"three": Vector3(-6.75, 0.0, 2.05),
+	"swap": Vector3(-6.75, 0.0, 4.45),
 }
-const PAD_ENTRY_RADIUS := 0.96
-const PAD_EXIT_RADIUS := 1.48
+const PAD_ENTRY_RADIUS := 1.15
+const PAD_EXIT_RADIUS := 1.65
 
 const TOY_DEFS := [
 	{
@@ -142,17 +142,21 @@ func _exit_tree() -> void:
 # ---------------------------------------------------------------------------
 func _create_shared_basket_materials() -> void:
 	# Every basket uses these EXACT shared StandardMaterial3D instances (identical fairness!).
+	# Matte non-glare values tuned for both Vulkan and WebGL gl_compatibility.
 	_shared_lid_mat = StandardMaterial3D.new()
-	_shared_lid_mat.albedo_color = Color(0.74, 0.48, 0.24)
-	_shared_lid_mat.roughness = 0.84
+	_shared_lid_mat.albedo_color = Color(0.58, 0.36, 0.17)
+	_shared_lid_mat.roughness = 0.95
+	_shared_lid_mat.metallic_specular = 0.0
 
 	_shared_rim_mat = StandardMaterial3D.new()
-	_shared_rim_mat.albedo_color = Color(0.50, 0.30, 0.14)
-	_shared_rim_mat.roughness = 0.88
+	_shared_rim_mat.albedo_color = Color(0.40, 0.22, 0.10)
+	_shared_rim_mat.roughness = 0.95
+	_shared_rim_mat.metallic_specular = 0.0
 
 	_shared_inner_mat = StandardMaterial3D.new()
-	_shared_inner_mat.albedo_color = Color(0.22, 0.14, 0.08)
-	_shared_inner_mat.roughness = 0.96
+	_shared_inner_mat.albedo_color = Color(0.15, 0.09, 0.04)
+	_shared_inner_mat.roughness = 1.0
+	_shared_inner_mat.metallic_specular = 0.0
 
 func _build_lighting_and_grove() -> void:
 	vfx = VFXManager.new()
@@ -164,21 +168,21 @@ func _build_lighting_and_grove() -> void:
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.54, 0.82, 0.99)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.86, 0.91, 0.97)
-	e.ambient_light_energy = 0.46
+	e.ambient_light_color = Color(0.84, 0.89, 0.94)
+	e.ambient_light_energy = 0.38
 	e.ambient_light_sky_contribution = 0.0
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.tonemap_exposure = 0.90
+	e.tonemap_exposure = 0.84
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.10
-	e.adjustment_contrast = 1.04
+	e.adjustment_saturation = 1.08
+	e.adjustment_contrast = 1.03
 	env.environment = e
 	add_child(env)
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "WarmSun"
-	sun.light_color = Color(1.0, 0.96, 0.88)
-	sun.light_energy = 0.98
+	sun.light_color = Color(1.0, 0.95, 0.86)
+	sun.light_energy = 0.84
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.40
 	sun.shadow_blur = 1.4
@@ -211,17 +215,32 @@ func _build_lighting_and_grove() -> void:
 	ground.add_child(col)
 	add_child(ground)
 
-	# Clear sunny woven floor strip beneath the baskets so silhouettes pop cleanly!
+	# Warm matte woven floor strip beneath the baskets — rich earthy tan with zero WebGL white glare!
+	var strip_border := MeshInstance3D.new()
+	strip_border.name = "PlayStripBorder"
+	var border_mesh := BoxMesh.new()
+	border_mesh.size = Vector3(11.6, 0.03, 3.4)
+	strip_border.mesh = border_mesh
+	var border_mat := StandardMaterial3D.new()
+	border_mat.albedo_color = Color(0.42, 0.28, 0.16)
+	border_mat.roughness = 0.98
+	border_mat.metallic_specular = 0.0
+	strip_border.material_override = border_mat
+	strip_border.position = Vector3(0.0, 0.01, 0.35)
+	strip_border.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(strip_border)
+
 	var strip := MeshInstance3D.new()
 	strip.name = "PlayStrip"
 	var strip_mesh := BoxMesh.new()
-	strip_mesh.size = Vector3(11.4, 0.04, 3.2)
+	strip_mesh.size = Vector3(11.2, 0.04, 3.0)
 	strip.mesh = strip_mesh
 	var strip_mat := StandardMaterial3D.new()
-	strip_mat.albedo_color = Color(0.88, 0.81, 0.62)
-	strip_mat.roughness = 0.94
+	strip_mat.albedo_color = Color(0.56, 0.45, 0.29)
+	strip_mat.roughness = 0.98
+	strip_mat.metallic_specular = 0.0
 	strip.material_override = strip_mat
-	strip.position = Vector3(0.0, 0.015, 0.35)
+	strip.position = Vector3(0.0, 0.018, 0.35)
 	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(strip)
 
@@ -358,16 +377,19 @@ func _fit_camera() -> void:
 
 # ---------------------------------------------------------------------------
 # PHYSICAL SELECTABLE VARIANT DISPLAYS (Two, Three, Slow Visible Swap)
+# Large, color-distinct, matte non-glare displays readable at phone scale (844x390)!
 # ---------------------------------------------------------------------------
 func _build_variant_displays() -> void:
 	var mini_packed := load("res://assets/models/picnic_basket.glb") as PackedScene
-	var pad_mat := StandardMaterial3D.new()
-	pad_mat.albedo_color = Color(0.95, 0.90, 0.78)
-	pad_mat.roughness = 0.88
+	var pad_colors := {
+		"two": Color(0.20, 0.48, 0.62),   # Deep sky-teal
+		"three": Color(0.54, 0.24, 0.46), # Warm berry-plum
+		"swap": Color(0.22, 0.48, 0.26),  # Lush forest-emerald
+	}
 
 	var arc_mat := StandardMaterial3D.new()
 	arc_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	arc_mat.albedo_color = Color(0.94, 0.46, 0.10)
+	arc_mat.albedo_color = Color(1.0, 0.78, 0.14)
 
 	for vid in ["two", "three", "swap"]:
 		var pad := Node3D.new()
@@ -375,63 +397,84 @@ func _build_variant_displays() -> void:
 		pad.position = VARIANT_PAD_POSITIONS[vid]
 		add_child(pad)
 
-		# Low circular wooden/stone pad
+		# Large matte colored circular pad (zero white glare on WebGL!)
 		var base := MeshInstance3D.new()
 		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.78
-		cyl.bottom_radius = 0.84
-		cyl.height = 0.12
-		cyl.radial_segments = 24
+		cyl.top_radius = 1.02
+		cyl.bottom_radius = 1.08
+		cyl.height = 0.16
+		cyl.radial_segments = 28
 		base.mesh = cyl
-		base.material_override = pad_mat
-		base.position = Vector3(0.0, 0.06, 0.0)
+		var pmat := StandardMaterial3D.new()
+		pmat.albedo_color = pad_colors[vid]
+		pmat.roughness = 0.98
+		pmat.metallic_specular = 0.0
+		base.material_override = pmat
+		base.position = Vector3(0.0, 0.08, 0.0)
 		base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pad.add_child(base)
 
-		# Active selection ring around pad
+		# Thick active selection ring around pad
 		var ring := MeshInstance3D.new()
 		ring.name = "ActiveRing"
 		var torus := TorusMesh.new()
-		torus.inner_radius = 0.76
-		torus.outer_radius = 0.90
-		torus.rings = 24
-		torus.ring_segments = 8
+		torus.inner_radius = 0.98
+		torus.outer_radius = 1.18
+		torus.rings = 28
+		torus.ring_segments = 10
 		ring.mesh = torus
 		var ring_mat := StandardMaterial3D.new()
 		ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		ring_mat.albedo_color = Color(0.86, 0.84, 0.76)
+		ring_mat.albedo_color = Color(0.36, 0.26, 0.18)
 		ring.material_override = ring_mat
-		ring.position = Vector3(0.0, 0.08, 0.0)
-		ring.scale = Vector3(1.0, 0.45, 1.0)
+		ring.position = Vector3(0.0, 0.10, 0.0)
+		ring.scale = Vector3(1.0, 0.50, 1.0)
 		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pad.add_child(ring)
 
-		# Miniature physical basket icons on the pad (zero words or numerals!)
+		# Large, unmistakable miniature basket arrangements on each pad (zero words/numerals!)
 		var offsets: Array[Vector3] = []
+		var mini_scale := 0.44
 		if vid == "two":
-			offsets = [Vector3(-0.28, 0.22, 0.0), Vector3(0.28, 0.22, 0.0)]
+			mini_scale = 0.44
+			offsets = [Vector3(-0.44, 0.28, 0.0), Vector3(0.44, 0.28, 0.0)]
 		elif vid == "three":
-			offsets = [Vector3(-0.36, 0.22, 0.08), Vector3(0.0, 0.22, -0.18), Vector3(0.36, 0.22, 0.08)]
-		else: # swap: two baskets + curved golden swap arcs between them!
-			offsets = [Vector3(-0.32, 0.22, 0.0), Vector3(0.32, 0.22, 0.0)]
-			for arc_z in [-0.26, 0.26]:
+			mini_scale = 0.37
+			offsets = [Vector3(-0.48, 0.26, 0.24), Vector3(0.0, 0.26, -0.36), Vector3(0.48, 0.26, 0.24)]
+		else: # swap: two large baskets + bold golden double-arrow swap ribbons!
+			mini_scale = 0.40
+			offsets = [Vector3(-0.46, 0.27, 0.0), Vector3(0.46, 0.27, 0.0)]
+			for side in [-1.0, 1.0]:
 				var arc := MeshInstance3D.new()
 				var at := TorusMesh.new()
-				at.inner_radius = 0.16
-				at.outer_radius = 0.22
-				at.rings = 16
+				at.inner_radius = 0.22
+				at.outer_radius = 0.34
+				at.rings = 20
 				at.ring_segments = 8
 				arc.mesh = at
 				arc.material_override = arc_mat
-				arc.position = Vector3(0.0, 0.30, arc_z)
-				arc.scale = Vector3(1.4, 0.45, 0.65)
+				arc.position = Vector3(0.0, 0.36, side * 0.42)
+				arc.scale = Vector3(1.45, 0.55, 0.72)
 				arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				pad.add_child(arc)
+				# Bold arrowhead cone on each curved path so swap motion reads instantly at phone size!
+				var head := MeshInstance3D.new()
+				var cone := CylinderMesh.new()
+				cone.top_radius = 0.01
+				cone.bottom_radius = 0.16
+				cone.height = 0.30
+				cone.radial_segments = 12
+				head.mesh = cone
+				head.material_override = arc_mat
+				head.position = Vector3(side * 0.34, 0.40, side * 0.52)
+				head.rotation_degrees = Vector3(0.0, 0.0, -90.0 * side)
+				head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				pad.add_child(head)
 
 		for off in offsets:
 			if mini_packed:
 				var mb := mini_packed.instantiate() as Node3D
-				mb.scale = Vector3.ONE * 0.28
+				mb.scale = Vector3.ONE * mini_scale
 				mb.position = off
 				_disable_shadows(mb)
 				pad.add_child(mb)
@@ -442,10 +485,13 @@ func _refresh_variant_pad_visuals() -> void:
 	for vid in _variant_pads.keys():
 		var entry: Dictionary = _variant_pads[vid]
 		var mat: StandardMaterial3D = entry["ring_mat"]
+		var pad: Node3D = entry["node"]
 		if vid == variant:
-			mat.albedo_color = Color(1.0, 0.82, 0.16)
+			mat.albedo_color = Color(1.0, 0.84, 0.14)
+			pad.position.y = 0.06
 		else:
-			mat.albedo_color = Color(0.76, 0.74, 0.68)
+			mat.albedo_color = Color(0.36, 0.26, 0.18)
+			pad.position.y = 0.0
 
 # ---------------------------------------------------------------------------
 # HUD & LABRADOR HELP
@@ -536,30 +582,32 @@ func seed_round(p_variant: String, p_target_id: int, p_toy_index: int = -1, p_sw
 		swap_pair = [0, 1]
 	_start_demonstration(true)
 
+func set_rng_seed(seed_value: int) -> void:
+	_rng.seed = seed_value
+
+func _draw_independent_round_params(v: String) -> void:
+	# Unbiased, independent uniform draws — allows true consecutive repeats
+	# for locations, toys, and swap directions so nothing is predictable!
+	var count := _basket_count_for_variant(v)
+	target_basket_id = _rng.randi_range(0, count - 1)
+	toy_index = _rng.randi_range(0, TOY_DEFS.size() - 1)
+	swap_pair = [0, 1]
+	swap_dir = 1 if _rng.randi_range(0, 1) == 0 else -1
+
 func select_variant(new_variant: String) -> void:
 	if new_variant not in ["two", "three", "swap"]:
 		return
 	if new_variant == variant and phase != Phase.IDLE and phase != Phase.FOUND:
 		return
 	variant = new_variant
-	var count := _basket_count_for_variant(variant)
-	target_basket_id = _rng.randi_range(0, count - 1)
-	swap_pair = [0, 1]
-	swap_dir = 1 if (rounds_played % 2 == 0) else -1
+	_draw_independent_round_params(variant)
 	AudioManager.play_sfx("stone_chime", 0.55, 1.15)
 	_start_demonstration(true)
 
 func start_new_round() -> void:
-	# Starts a fresh hide, rotating between the prebuilt toys!
+	# Starts a fresh hide with independent uniform draws (repeats allowed for location, toy, and swap dir!).
 	rounds_played += 1
-	toy_index = rounds_played % TOY_DEFS.size()
-	var count := _basket_count_for_variant(variant)
-	var prev_target := target_basket_id
-	target_basket_id = _rng.randi_range(0, count - 1)
-	if count > 1 and target_basket_id == prev_target:
-		target_basket_id = (target_basket_id + 1) % count
-	swap_pair = [0, 1]
-	swap_dir = -swap_dir
+	_draw_independent_round_params(variant)
 	AudioManager.play_sfx("flower_bloom", 0.55, 1.1)
 	_start_demonstration(true)
 
@@ -1000,7 +1048,7 @@ func _try_click_variant_pad(screen_pos: Vector2) -> void:
 	var hit := from + dir * t
 	for vid in _variant_pads.keys():
 		var pad: Node3D = _variant_pads[vid]["node"]
-		if _dist_xz(hit, pad.global_position) <= 1.05:
+		if _dist_xz(hit, pad.global_position) <= 1.25:
 			select_variant(vid)
 			get_viewport().set_input_as_handled()
 			return

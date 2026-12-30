@@ -183,10 +183,87 @@ func _ready() -> void:
 	check(not activity._toy_root.visible, "Replayed swap hides toy after closure")
 
 	# 6. Physical variant switching by walking onto variant display pad
-	await walk_to(Vector3(-6.45, 0.0, 2.35)) # three-basket pad
+	await walk_to(Vector3(-6.75, 0.0, 2.05)) # three-basket pad
 	await wait_frames(4)
 	check(activity.variant == "three" and activity.baskets.size() == 3, "Walking onto physical 3-basket pad switches variant")
 	check(await wait_for_phase(activity.Phase.SEARCH, 360), "Switched 3-basket variant reaches SEARCH")
+
+	# 6b. Deterministic repeat-draw, unbiased 3-basket, toy/location independence & exact Watch Again
+	activity.variant = "two"
+	activity.set_rng_seed(20261230)
+	var two_targets: Array[int] = []
+	var two_toys: Array[int] = []
+	var two_pairs := {}
+	var two_loc_repeats := 0
+	var two_toy_repeats := 0
+	for _r in range(24):
+		activity.start_new_round()
+		if not two_targets.is_empty() and activity.target_basket_id == two_targets.back():
+			two_loc_repeats += 1
+		if not two_toys.is_empty() and activity.toy_index == two_toys.back():
+			two_toy_repeats += 1
+		two_targets.append(activity.target_basket_id)
+		two_toys.append(activity.toy_index)
+		two_pairs["%d_%d" % [activity.toy_index, activity.target_basket_id]] = true
+		check(AudioManager.last_requested_line != "toys.watch", "Never requests teddy speech toys.watch on ball/car draw")
+	check(two_loc_repeats > 0 and two_loc_repeats < 23, "Two-basket draws allow true consecutive location repeats (repeats=%d/23)" % two_loc_repeats)
+	check(two_toy_repeats > 0 and two_toy_repeats < 23, "Toy draws allow true consecutive toy repeats (repeats=%d/23)" % two_toy_repeats)
+	check(two_pairs.size() == 4, "Toy and basket side are independent (all 4 pairs observed: %d/4)" % two_pairs.size())
+
+	# Swap mode: consecutive repeats for BOTH target location and swap direction
+	activity.variant = "swap"
+	activity.set_rng_seed(424242)
+	var swap_loc_repeats := 0
+	var swap_dir_repeats := 0
+	var prev_st := -1
+	var prev_sd := 0
+	for _r in range(24):
+		activity.start_new_round()
+		if prev_st >= 0 and activity.target_basket_id == prev_st:
+			swap_loc_repeats += 1
+		if prev_sd != 0 and activity.swap_dir == prev_sd:
+			swap_dir_repeats += 1
+		prev_st = activity.target_basket_id
+		prev_sd = activity.swap_dir
+	check(swap_loc_repeats > 0 and swap_loc_repeats < 23, "Swap draws allow consecutive target repeats (repeats=%d/23)" % swap_loc_repeats)
+	check(swap_dir_repeats > 0 and swap_dir_repeats < 23, "Swap draws allow consecutive swap_dir repeats (repeats=%d/23)" % swap_dir_repeats)
+
+	# Watch Again preserves exact target, toy, and swap_dir without advancing RNG
+	var wa_target: int = activity.target_basket_id
+	var wa_toy: int = activity.toy_index
+	var wa_dir: int = activity.swap_dir
+	activity.replay_current_round()
+	check(activity.target_basket_id == wa_target and activity.toy_index == wa_toy and activity.swap_dir == wa_dir,
+		"Watch Again preserves exact target, toy, and swap_dir after independent draw")
+
+	# Three-basket mode: unbiased draws across all 3 slots including repeats (no +1 bias)
+	activity.variant = "three"
+	activity.set_rng_seed(90909)
+	var three_counts := [0, 0, 0]
+	var three_repeats := 0
+	var three_next_step := 0
+	var prev_t3 := -1
+	for _r in range(60):
+		activity.start_new_round()
+		three_counts[activity.target_basket_id] += 1
+		if prev_t3 >= 0:
+			if activity.target_basket_id == prev_t3:
+				three_repeats += 1
+			elif activity.target_basket_id == (prev_t3 + 1) % 3:
+				three_next_step += 1
+		prev_t3 = activity.target_basket_id
+	check(three_counts[0] >= 12 and three_counts[1] >= 12 and three_counts[2] >= 12,
+		"Three-basket draws cover all 3 slots evenly (%s)" % str(three_counts))
+	check(three_repeats >= 10, "Three-basket draws allow true consecutive repeats (%d/59)" % three_repeats)
+	check(three_next_step <= 30, "Three-basket draws are not biased toward (prev+1)%%3 (%d/59)" % three_next_step)
+
+	# Verify Labrador help never speaks teddy line during ball or toy_car demonstration
+	for ti in [0, 1]:
+		activity.seed_round("two", 0, ti, 1)
+		await wait_frames(4)
+		activity.hud.labrador.request_help()
+		await wait_frames(2)
+		check(AudioManager.last_requested_line != "toys.watch", "Labrador help never uses toys.watch for toy_index=%d" % ti)
 
 	# 7. Real Touch D-Pad AND Arrow key movement routes (screen-aligned!)
 	await walk_to(Vector3(0.0, 0.0, 3.65))
