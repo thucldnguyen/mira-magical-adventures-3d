@@ -9,6 +9,8 @@ extends Node3D
 # - Lived-in finish: warm window glow + Golden Rabbit resident (supplied clips only).
 # - Always-reachable Home (top-left + Esc) and quiet Labrador guide (top-right + H).
 
+signal joy(world_pos: Vector3, finale: bool)
+
 const TreehouseState := preload("res://activities/treehouse/treehouse_state.gd")
 const TreehouseBuilder := preload("res://activities/treehouse/treehouse_builder.gd")
 
@@ -22,6 +24,8 @@ const SOCKET_ENTRY_RADIUS := 0.96
 const SOCKET_EXIT_RADIUS := 1.38
 const PORCH_ENTRY_RADIUS := 1.02
 const PORCH_EXIT_RADIUS := 1.44
+const DOORSTEP_ENTRY_RADIUS := 0.92
+const DOORSTEP_EXIT_RADIUS := 1.32
 
 @export var save_path_override: String = ""
 
@@ -40,6 +44,7 @@ var _inside_supply: Dictionary = {} # part_id -> bool
 var _inside_decor_stand: Dictionary = {} # decor_id -> bool
 var _inside_socket: Dictionary = {} # part_id -> bool
 var _inside_porch: bool = false
+var _inside_doorstep: bool = false
 
 var _hammer_flourish_timer: float = 0.0
 var _active_snap_count: int = 0
@@ -60,6 +65,7 @@ var mismatch_count: int = 0
 var fit_count: int = 0
 var decor_swap_count: int = 0
 var putdown_count: int = 0
+var doorstep_visit_count: int = 0
 var last_help_cue: String = ""
 var last_help_visual_mode: String = ""
 
@@ -251,6 +257,7 @@ func _physics_process(delta: float) -> void:
 	_check_decor_stands()
 	_check_sockets()
 	_check_porch_decor()
+	_check_doorstep_visit()
 
 func _update_carried_visual(delta: float) -> void:
 	if not is_instance_valid(_carried_node):
@@ -390,30 +397,66 @@ func _commit_part_fit(part_id: String) -> void:
 	if mira.animator:
 		mira.animator.set_hammer_visible(true)
 		mira.animator.set_hammer_state("swing")
-		_hammer_flourish_timer = 0.22 if GameState.reduced_motion else 0.52
-	AudioManager.play_sfx("impact_wood_medium_000", 0.65, 1.12)
-	AudioManager.play_sfx("transform_sparkle", 0.45, 1.18)
+		_hammer_flourish_timer = 0.24 if GameState.reduced_motion else 0.56
 
 	var socket_pos: Vector3 = builder.get_socket_world_pos(part_id)
-	if vfx:
-		var burst_cnt := 8 if GameState.reduced_motion else 18
-		vfx.spawn_burst(socket_pos, [Color(1.0, 0.90, 0.36), Color(1.0, 0.98, 0.84), Color(1.0, 0.76, 0.32)], burst_cnt, 3.2, 0.70, 0.08, 2.4)
+	_play_fit_construction_fx(part_id, socket_pos)
 
 	# 3. Snap from carried scale to installed pose (immediate in reduced motion!)
 	_active_snap_count += 1
 	var just_completed: bool = state.is_complete()
+	var finale_pos := TreehouseBuilder.TREEHOUSE_POS + Vector3(0.0, 3.6, 0.5)
+	joy.emit(finale_pos if just_completed else socket_pos, just_completed)
+
 	builder.start_part_snap(part_id, start_pos, GameState.reduced_motion, func():
 		_active_snap_count = maxi(0, _active_snap_count - 1)
 		_sync_visuals()
 		if just_completed:
-			AudioManager.play_sfx("cheer", 0.50, 1.04)
-			if mira.animator:
-				mira.animator.trigger_celebrate(1.3)
-			if vfx:
-				vfx.spawn_burst(TreehouseBuilder.TREEHOUSE_POS + Vector3(0.0, 3.6, 0.6), [Color.GOLD, Color.WHITE, Color(1.0, 0.72, 0.82)], 20, 4.0, 0.9, 0.09, 2.8)
+			_play_completion_finale(finale_pos)
 	)
 	if GameState.reduced_motion:
 		_sync_visuals()
+
+func _play_fit_construction_fx(part_id: String, socket_pos: Vector3) -> void:
+	# Distinct layered existing SFX per part + hammer golden glint + socket VFX!
+	match part_id:
+		"platform":
+			AudioManager.play_sfx("impact_wood_medium_000", 0.68, 0.92)
+			AudioManager.play_sfx("impact_wood_light_001", 0.52, 1.25)
+			AudioManager.play_sfx("stone_chime", 0.42, 1.15)
+		"ladder":
+			AudioManager.play_sfx("impact_wood_light_000", 0.62, 1.05)
+			AudioManager.play_sfx("impact_wood_medium_000", 0.55, 1.22)
+			AudioManager.play_sfx("rabbit_hop", 0.46, 1.15)
+		"window":
+			AudioManager.play_sfx("impact_wood_light_001", 0.62, 1.10)
+			AudioManager.play_sfx("transform_sparkle", 0.48, 1.18)
+			AudioManager.play_sfx("mushroom_chime", 0.44, 1.12)
+		"roof":
+			AudioManager.play_sfx("impact_wood_medium_000", 0.70, 0.88)
+			AudioManager.play_sfx("flower_bloom", 0.52, 1.08)
+			AudioManager.play_sfx("transform_sparkle", 0.48, 1.05)
+		_:
+			AudioManager.play_sfx("impact_wood_medium_000", 0.65, 1.10)
+
+	if vfx:
+		var burst_cnt := 8 if GameState.reduced_motion else 20
+		vfx.spawn_burst(socket_pos, [Color(1.0, 0.90, 0.36), Color(1.0, 0.98, 0.84), Color(1.0, 0.76, 0.32)], burst_cnt, 3.4, 0.72, 0.08, 2.5)
+		vfx.spawn_ring(Vector3(socket_pos.x, maxf(0.12, socket_pos.y), socket_pos.z), Color(1.0, 0.90, 0.42, 0.85), 0.35, 1.45, 0.52)
+		if mira.animator and is_instance_valid(mira.animator.hammer_emit_point):
+			vfx.spawn_burst(mira.animator.hammer_emit_point.global_position, [Color(1.0, 0.94, 0.44), Color.WHITE], 6 if GameState.reduced_motion else 12, 2.0, 0.45, 0.06, 1.8)
+
+func _play_completion_finale(finale_pos: Vector3) -> void:
+	AudioManager.play_sfx("reunion_fanfare", 0.58, 1.02)
+	AudioManager.play_sfx("cheer", 0.54, 1.04)
+	AudioManager.play_sfx("bird_chirp", 0.46, 1.16)
+	if is_instance_valid(mira) and mira.animator:
+		mira.animator.trigger_celebrate(1.5)
+	if vfx:
+		var cnt := 10 if GameState.reduced_motion else 24
+		vfx.spawn_burst(finale_pos, [Color.GOLD, Color.WHITE, Color(1.0, 0.72, 0.82), Color(0.55, 0.90, 1.0)], cnt, 4.2, 0.95, 0.09, 3.0)
+		vfx.spawn_ring(Vector3(TreehouseBuilder.TREEHOUSE_POS.x, 0.10, TreehouseBuilder.TREEHOUSE_POS.z + 0.6), Color(1.0, 0.88, 0.38, 0.88), 0.6, 3.4, 0.85)
+		vfx.spawn_burst(TreehouseBuilder.RESIDENT_POS + Vector3(0.0, 0.9, 0.0), [Color.GOLD, Color(1.0, 0.82, 0.90), Color.WHITE], 8 if GameState.reduced_motion else 14, 2.8, 0.72, 0.07, 2.2)
 
 func _check_porch_decor() -> void:
 	var d := _dist_xz(mira.global_position, TreehouseBuilder.PORCH_DECOR_POS)
@@ -435,11 +478,60 @@ func _check_porch_decor() -> void:
 	decor_swap_count += 1
 	AudioManager.cancel_line("treehouse.decorate")
 	_sync_visuals()
-	AudioManager.play_sfx("flower_bloom", 0.62, 1.12)
+	var decor_pos := TreehouseBuilder.PORCH_DECOR_POS + Vector3(0.0, 0.7, 0.0)
+	match chosen:
+		"planter":
+			AudioManager.play_sfx("flower_bloom", 0.64, 1.12)
+			AudioManager.play_sfx("bird_chirp", 0.44, 1.18)
+		"bunting":
+			AudioManager.play_sfx("transform_sparkle", 0.54, 1.15)
+			AudioManager.play_sfx("cheer", 0.36, 1.12)
+		"lantern":
+			AudioManager.play_sfx("stone_chime", 0.56, 1.18)
+			AudioManager.play_sfx("mushroom_chime", 0.46, 1.08)
+		_:
+			AudioManager.play_sfx("flower_bloom", 0.62, 1.12)
 	if state.is_complete():
 		builder.play_resident_reaction("Waving")
 	if vfx:
-		vfx.spawn_burst(TreehouseBuilder.PORCH_DECOR_POS + Vector3(0.0, 0.6, 0.0), [Color(1.0, 0.78, 0.88), Color(1.0, 0.94, 0.52), Color.WHITE], 12, 2.6, 0.65, 0.07, 2.2)
+		var colors: Array[Color] = [Color(1.0, 0.78, 0.88), Color(1.0, 0.94, 0.52), Color.WHITE]
+		if chosen == "bunting":
+			colors = [Color(1.0, 0.38, 0.42), Color(0.42, 0.88, 0.56), Color.GOLD]
+		elif chosen == "lantern":
+			colors = [Color(1.0, 0.92, 0.42), Color(1.0, 0.78, 0.32), Color.WHITE]
+		vfx.spawn_burst(decor_pos, colors, 8 if GameState.reduced_motion else 16, 2.8, 0.68, 0.07, 2.2)
+		vfx.spawn_ring(Vector3(TreehouseBuilder.PORCH_DECOR_POS.x, 0.08, TreehouseBuilder.PORCH_DECOR_POS.z), Color(1.0, 0.84, 0.52, 0.82), 0.35, 1.35, 0.48)
+	joy.emit(decor_pos, false)
+
+func _check_doorstep_visit() -> void:
+	if not state.is_complete():
+		_inside_doorstep = false
+		return
+	var d := _dist_xz(mira.global_position, TreehouseBuilder.DOORSTEP_VISIT_POS)
+	if _inside_doorstep:
+		if d > DOORSTEP_EXIT_RADIUS:
+			_inside_doorstep = false
+		return
+	if d > DOORSTEP_ENTRY_RADIUS:
+		return
+	if not carried_id.is_empty():
+		return
+	_inside_doorstep = true
+	doorstep_visit_count += 1
+	builder.trigger_doorstep_visit()
+	AudioManager.play_sfx("rabbit_hop", 0.56, 1.14)
+	AudioManager.play_sfx("stone_chime", 0.48, 1.22)
+	AudioManager.play_sfx("bird_chirp", 0.42, 1.12)
+	if mira.animator:
+		mira.animator.trigger_celebrate(0.95)
+	var guest_pos := TreehouseBuilder.RESIDENT_POS + Vector3(0.0, 1.0, 0.0)
+	var window_pos: Vector3 = builder.get_socket_world_pos("window") + Vector3(0.0, 0.8, 0.25)
+	if vfx:
+		var cnt := 6 if GameState.reduced_motion else 14
+		vfx.spawn_burst(guest_pos, [Color.GOLD, Color(1.0, 0.82, 0.90), Color(0.62, 0.92, 1.0)], cnt, 2.6, 0.65, 0.07, 2.0)
+		vfx.spawn_burst(window_pos, [Color(1.0, 0.94, 0.56), Color.WHITE], 5 if GameState.reduced_motion else 10, 2.0, 0.55, 0.06, 1.6)
+		vfx.spawn_ring(Vector3(TreehouseBuilder.DOORSTEP_VISIT_POS.x, 0.07, TreehouseBuilder.DOORSTEP_VISIT_POS.z), Color(1.0, 0.86, 0.40, 0.82), 0.30, 1.20, 0.46)
+	joy.emit(guest_pos, false)
 
 func _dist_xz(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()

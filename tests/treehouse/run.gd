@@ -165,12 +165,16 @@ func _test_physical_walk_and_interactions() -> void:
 	var path := _test_save_base + "_walk.json"
 	TreehouseState.delete_save_files(path)
 	var act := _spawn_activity(path)
+	var joy_events: Array[Dictionary] = []
+	act.joy.connect(func(pos: Vector3, finale: bool): joy_events.append({"pos": pos, "finale": finale}))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 
-	# Verify quiet Labrador (zero unsolicited dialogue on entry)
+	# Verify quiet Labrador and zero joy on initial load/idle
 	_expect(not AudioManager.is_voice_actually_playing() or AudioManager.current_line == "treehouse.fit", "Only the fitting introduction may play on new Treehouse entry")
 	_expect(act.mira.allow_powers == false, "Mira allow_powers must be false")
+	_expect(joy_events.is_empty(), "No joy signal may emit on fresh load or idle")
+	_expect(not act.builder._doorstep_pad.visible, "Doorstep visit pad stays hidden until treehouse is complete")
 
 	# Nonstandard order: roof -> window -> platform -> ladder
 	# 1. Walk to roof supply, pick it up
@@ -189,6 +193,7 @@ func _test_physical_walk_and_interactions() -> void:
 	# 2. Wrong socket test: carry roof to platform socket -> stays with Mira!
 	_expect(await _walk_to(act, TreehouseBuilder.APPROACH_POS["platform"]), "Walk roof to wrong platform socket")
 	_expect(act.mismatch_count == 1, "Wrong socket must record 1 mismatch")
+	_expect(joy_events.is_empty(), "Mismatch must never emit joy")
 	_expect(act.carried_id == "roof", "Mismatch must leave roof with Mira")
 	_expect(not act.state.is_part_placed("platform") and not act.state.is_part_placed("roof"), "Mismatch must not place either part")
 
@@ -224,12 +229,17 @@ func _test_physical_walk_and_interactions() -> void:
 	_expect(act.state.is_part_placed("ladder"), "Ladder must be placed")
 	_expect(act.state.is_complete(), "All 4 parts placed completes treehouse")
 	_expect(act.fit_count == 4, "Exactly 4 fits recorded")
+	_expect(joy_events.size() == 4, "Expected exactly 4 joy emissions for 4 fits, got %d" % joy_events.size())
+	if joy_events.size() == 4:
+		_expect(not bool(joy_events[0]["finale"]) and not bool(joy_events[1]["finale"]) and not bool(joy_events[2]["finale"]), "First 3 fits emit non-finale joy")
+		_expect(bool(joy_events[3]["finale"]), "4th completion fit emits finale=true joy")
 
-	# Let snap finish and verify lived-in finish (window glow + resident rabbit)
+	# Let snap finish and verify lived-in finish (window glow + resident rabbit + doorstep mat)
 	for _f in range(45):
 		await get_tree().physics_frame
 	_expect(act.builder._window_light.visible, "Warm window light visible on completion")
 	_expect(act.builder._resident_root.visible, "Golden Rabbit resident visible on completion")
+	_expect(act.builder._doorstep_pad.visible, "Doorstep visit pad visible on completion")
 
 	act.queue_free()
 	await get_tree().physics_frame
@@ -295,9 +305,14 @@ func _test_return_after_completion_and_decor_swaps() -> void:
 	pre.save()
 
 	var act := _spawn_activity(path)
+	var joy_events: Array[Dictionary] = []
+	act.joy.connect(func(pos: Vector3, finale: bool): joy_events.append({"pos": pos, "finale": finale}))
+	await get_tree().physics_frame
 	await get_tree().physics_frame
 	_expect(act.state.is_complete(), "Returning after completion restores all 4 parts")
 	_expect(act.builder._resident_root.visible and act.builder._window_light.visible, "Lived-in finish restored on revisit")
+	_expect(act.builder._doorstep_pad.visible, "Doorstep visit pad restored on revisit")
+	_expect(joy_events.is_empty(), "Reloading a completed treehouse must NOT emit joy")
 
 	# Verify post-completion Labrador help uses treehouse.decorate (NOT home.exit) and matches visual hint!
 	# Finish any automatic clip before testing a deliberate tap.
@@ -344,6 +359,37 @@ func _test_return_after_completion_and_decor_swaps() -> void:
 	_expect(act.state.decoration == "lantern", "Lantern replaced bunting (2nd replacement)")
 	_expect(act.decor_swap_count == 3, "All 3 decoration placements recorded")
 	_expect(act.state.is_complete(), "Swapping decorations never loses treehouse structure")
+	_expect(joy_events.size() == 3, "Each decoration placement/swap emits non-finale joy (expected 3, got %d)" % joy_events.size())
+
+	# Reusable completed play space: doorstep visits cycle friendly existing guests & playful window light!
+	var initial_guest: String = act.builder.get_active_guest_id()
+	var initial_theme: int = act.builder.get_window_theme_index()
+	_expect(await _walk_to(act, TreehouseBuilder.DOORSTEP_VISIT_POS), "Walk onto doorstep welcome mat (visit 1)")
+	_expect(act.doorstep_visit_count == 1, "First doorstep visit recorded")
+	_expect(act.builder.get_active_guest_id() != initial_guest, "Doorstep visit invites next friendly guest")
+	_expect(act.builder.get_window_theme_index() != initial_theme, "Doorstep visit cycles playful window light")
+	_expect(joy_events.size() == 4 and not bool(joy_events[3]["finale"]), "Doorstep visit emits non-finale joy")
+
+	# Staying idle on doorstep mat must NOT repeat visit
+	for _idle in range(12):
+		await get_tree().physics_frame
+	_expect(act.doorstep_visit_count == 1, "Idle on doorstep mat must not repeat trigger")
+
+	# Step away past exit radius and visit again (cycles to 3rd guest: Chicken!)
+	_expect(await _walk_to(act, Vector3(1.2, 0.0, 2.2)), "Step away from doorstep mat")
+	_expect(await _walk_to(act, TreehouseBuilder.DOORSTEP_VISIT_POS), "Return to doorstep mat (visit 2)")
+	_expect(act.doorstep_visit_count == 2, "Second doorstep visit recorded after stepping away")
+	_expect(act.builder.get_active_guest_id() == "chicken", "Second visit invites existing Chicken guest, got: %s" % act.builder.get_active_guest_id())
+	_expect(joy_events.size() == 5, "Second doorstep visit emits joy once")
+
+	# Home mid-visit/celebration releases held touch cleanly & preserves completed state
+	act._set_dir_hold("move_left", 9, true)
+	act._clear_touch_holds()
+	act.builder.cancel_all_effects()
+	act.labrador.stop_speech()
+	GameState.release_all_gameplay_inputs()
+	_expect(not Input.is_action_pressed("move_left"), "Home mid-visit releases held touch")
+	_expect(act.state.is_complete() and act.state.decoration == "lantern", "Home mid-visit preserves completed treehouse & lantern")
 
 	act.queue_free()
 	await get_tree().physics_frame

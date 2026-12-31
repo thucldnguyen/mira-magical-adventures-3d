@@ -34,7 +34,21 @@ const DECOR_STAND_POS := {
 }
 
 const PORCH_DECOR_POS := Vector3(3.15, 0.0, 2.55)
+const DOORSTEP_VISIT_POS := Vector3(4.55, 0.0, 1.55)
 const RESIDENT_POS := Vector3(6.15, 0.0, 0.85)
+
+const WINDOW_LIGHT_THEMES := [
+	{"glow": Color(1.0, 0.90, 0.52), "emit": Color(1.0, 0.84, 0.36)}, # Warm Honey Gold
+	{"glow": Color(1.0, 0.78, 0.84), "emit": Color(1.0, 0.62, 0.74)}, # Rosy Peach
+	{"glow": Color(0.74, 0.92, 1.0), "emit": Color(0.52, 0.82, 1.0)}, # Sky Starlight
+	{"glow": Color(0.78, 1.0, 0.76), "emit": Color(0.52, 0.94, 0.58)}, # Meadow Glow
+]
+
+const GUEST_ROSTER := [
+	{"id": "golden_rabbit", "path": "res://assets/models/rabbit_golden.glb", "scale": 0.92, "idle": "Idle_A", "react": "Cheer", "alt": "Waving"},
+	{"id": "white_rabbit", "path": "res://assets/models/rabbit_white.glb", "scale": 0.92, "idle": "Idle_A", "react": "Waving", "alt": "Cheer"},
+	{"id": "chicken", "path": "res://assets/critters/Chicken.glb", "scale": 0.78, "idle": "Idle", "react": "Dance", "alt": "Dance"},
+]
 
 var _frame_root: Node3D
 var _socket_ghosts: Dictionary = {} # part_id -> Node3D
@@ -49,11 +63,17 @@ var _decor_porch_nodes: Dictionary = {} # decor_id -> Node3D
 var _porch_pad: MeshInstance3D
 
 var _window_glow_mesh: MeshInstance3D
+var _window_glow_mat: StandardMaterial3D
 var _window_light: OmniLight3D
+var _window_theme_index: int = 0
+var _doorstep_pad: MeshInstance3D
+var _doorstep_rim_mat: StandardMaterial3D
 var _resident_root: Node3D
 var _resident_anim: AnimationPlayer
 var _resident_clips: Dictionary = {}
 var _resident_serial: int = 0
+var _guest_nodes: Array[Dictionary] = []
+var _active_guest_index: int = 0
 
 var _ghost_mat: StandardMaterial3D
 var _ghost_pulse_mat: StandardMaterial3D
@@ -592,44 +612,134 @@ func _build_lived_in_finish() -> void:
 	_window_glow_mesh.mesh = quad
 	_window_glow_mesh.rotation_degrees.x = 90.0
 	_window_glow_mesh.position = Vector3(0.0, DECK_Y + 1.05, UNIT * 0.34)
-	var wmat := StandardMaterial3D.new()
-	wmat.albedo_color = Color(1.0, 0.90, 0.52)
-	wmat.emission_enabled = true
-	wmat.emission = Color(1.0, 0.84, 0.36)
-	wmat.emission_energy_multiplier = 2.2
-	_window_glow_mesh.material_override = wmat
+	_window_glow_mat = StandardMaterial3D.new()
+	_window_glow_mat.albedo_color = WINDOW_LIGHT_THEMES[0]["glow"]
+	_window_glow_mat.emission_enabled = true
+	_window_glow_mat.emission = WINDOW_LIGHT_THEMES[0]["emit"]
+	_window_glow_mat.emission_energy_multiplier = 2.2
+	_window_glow_mesh.material_override = _window_glow_mat
 	_window_glow_mesh.visible = false
 	_frame_root.add_child(_window_glow_mesh)
 
 	_window_light = OmniLight3D.new()
 	_window_light.name = "WarmWindowLight"
-	_window_light.light_color = Color(1.0, 0.88, 0.52)
-	_window_light.light_energy = 1.6
-	_window_light.omni_range = 6.5
+	_window_light.light_color = WINDOW_LIGHT_THEMES[0]["glow"]
+	_window_light.light_energy = 1.65
+	_window_light.omni_range = 6.8
 	_window_light.position = Vector3(0.0, DECK_Y + 1.05, UNIT * 0.72)
 	_window_light.visible = false
 	_frame_root.add_child(_window_light)
 
-	# Friendly Golden Rabbit resident (approved existing rigged asset; plays supplied clips ONLY!)
-	if ResourceLoader.exists("res://assets/models/rabbit_golden.glb"):
-		var packed := load("res://assets/models/rabbit_golden.glb") as PackedScene
-		if packed:
-			_resident_root = packed.instantiate() as Node3D
-			_resident_root.name = "TreehouseResidentRabbit"
-			_resident_root.position = RESIDENT_POS
-			_resident_root.rotation.y = -0.68
-			_resident_root.scale = Vector3.ONE * 0.92
-			_resident_root.visible = false
-			add_child(_resident_root)
-			var players := _resident_root.find_children("*", "AnimationPlayer", true, false)
-			if not players.is_empty():
-				_resident_anim = players[0] as AnimationPlayer
-				for clip in _resident_anim.get_animation_list():
-					_resident_clips[clip.get_slice("|", clip.count("|"))] = clip
-				if _resident_clips.has("Idle_A"):
-					var idle_anim := _resident_anim.get_animation(_resident_clips["Idle_A"])
-					if idle_anim:
-						idle_anim.loop_mode = Animation.LOOP_LINEAR
+	# Reusable Doorstep Visit welcome mat (appears once treehouse is complete!)
+	var mat_face := StandardMaterial3D.new()
+	mat_face.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat_face.albedo_color = Color(1.0, 0.94, 0.72)
+	_doorstep_rim_mat = StandardMaterial3D.new()
+	_doorstep_rim_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_doorstep_rim_mat.albedo_color = Color(0.86, 0.56, 0.16)
+	_doorstep_pad = _create_rimmed_pad(DOORSTEP_VISIT_POS, 0.56, mat_face, _doorstep_rim_mat)
+	_doorstep_pad.name = "DoorstepVisitPad"
+	# Simple warm star/paw-like diamond emblem on doorstep mat (zero text!)
+	var emblem := MeshInstance3D.new()
+	var dbox := BoxMesh.new()
+	dbox.size = Vector3(0.36, 0.024, 0.36)
+	emblem.mesh = dbox
+	var emat := StandardMaterial3D.new()
+	emat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	emat.albedo_color = Color(0.84, 0.44, 0.14)
+	emblem.material_override = emat
+	emblem.position = Vector3(0.0, 0.036, 0.0)
+	emblem.rotation_degrees.y = 45.0
+	emblem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_doorstep_pad.add_child(emblem)
+	_doorstep_pad.visible = false
+	add_child(_doorstep_pad)
+
+	# Existing approved friendly guests (play supplied vendor/baked clips ONLY!)
+	for ginfo in GUEST_ROSTER:
+		var gpath: String = str(ginfo["path"])
+		if not ResourceLoader.exists(gpath):
+			continue
+		var packed := load(gpath) as PackedScene
+		if packed == null:
+			continue
+		var root := packed.instantiate() as Node3D
+		root.name = "TreehouseGuest_" + str(ginfo["id"])
+		root.position = RESIDENT_POS
+		root.rotation.y = -0.68
+		root.scale = Vector3.ONE * float(ginfo["scale"])
+		root.visible = false
+		add_child(root)
+		var anim_player: AnimationPlayer = null
+		var clips: Dictionary = {}
+		var players := root.find_children("*", "AnimationPlayer", true, false)
+		if not players.is_empty():
+			anim_player = players[0] as AnimationPlayer
+			for clip in anim_player.get_animation_list():
+				clips[clip.get_slice("|", clip.count("|"))] = clip
+			var idle_short: String = str(ginfo["idle"])
+			if clips.has(idle_short):
+				var idle_anim := anim_player.get_animation(clips[idle_short])
+				if idle_anim:
+					idle_anim.loop_mode = Animation.LOOP_LINEAR
+		_guest_nodes.append({
+			"id": str(ginfo["id"]),
+			"root": root,
+			"anim": anim_player,
+			"clips": clips,
+			"idle": str(ginfo["idle"]),
+			"react": str(ginfo["react"]),
+			"alt": str(ginfo["alt"]),
+		})
+	if not _guest_nodes.is_empty():
+		_select_guest(0, false)
+
+func _select_guest(idx: int, play_greet: bool) -> void:
+	if _guest_nodes.is_empty():
+		return
+	_active_guest_index = posmod(idx, _guest_nodes.size())
+	for i in range(_guest_nodes.size()):
+		var g: Dictionary = _guest_nodes[i]
+		var r: Node3D = g["root"]
+		r.visible = (i == _active_guest_index)
+	var cur: Dictionary = _guest_nodes[_active_guest_index]
+	_resident_root = cur["root"]
+	_resident_anim = cur["anim"]
+	_resident_clips = cur["clips"]
+	if play_greet:
+		play_resident_reaction(str(cur["react"]))
+	elif is_instance_valid(_resident_anim):
+		var idle_clip: String = str(_resident_clips.get(str(cur["idle"]), ""))
+		if not idle_clip.is_empty():
+			_resident_anim.play(idle_clip, 0.12)
+
+func trigger_doorstep_visit() -> Dictionary:
+	# Cycle to the next friendly guest and cycle playful treehouse window light!
+	_window_theme_index = (_window_theme_index + 1) % WINDOW_LIGHT_THEMES.size()
+	_apply_window_theme(_window_theme_index)
+	var next_guest := (_active_guest_index + 1) % maxi(1, _guest_nodes.size())
+	_select_guest(next_guest, true)
+	var guest_id := str(_guest_nodes[_active_guest_index]["id"]) if not _guest_nodes.is_empty() else ""
+	return {
+		"guest_id": guest_id,
+		"window_theme": _window_theme_index,
+	}
+
+func _apply_window_theme(idx: int) -> void:
+	var theme: Dictionary = WINDOW_LIGHT_THEMES[posmod(idx, WINDOW_LIGHT_THEMES.size())]
+	if _window_glow_mat:
+		_window_glow_mat.albedo_color = theme["glow"]
+		_window_glow_mat.emission = theme["emit"]
+	if _window_light:
+		_window_light.light_color = theme["glow"]
+
+func get_active_guest_id() -> String:
+	if _guest_nodes.is_empty():
+		return ""
+	return str(_guest_nodes[_active_guest_index]["id"])
+
+func get_window_theme_index() -> int:
+	return _window_theme_index
 
 func sync_from_state(placed_parts: Array[String], active_decor: String, carried_id: String, carried_kind: String) -> void:
 	for part_id: String in ["platform", "ladder", "window", "roof"]:
@@ -664,16 +774,20 @@ func sync_from_state(placed_parts: Array[String], active_decor: String, carried_
 		_window_glow_mesh.visible = complete
 	if _window_light:
 		_window_light.visible = complete
-	if _resident_root:
-		var was_vis := _resident_root.visible
-		_resident_root.visible = complete
+	if _doorstep_pad:
+		_doorstep_pad.visible = complete
+	if not _guest_nodes.is_empty():
+		var was_vis := is_instance_valid(_resident_root) and _resident_root.visible
+		for i in range(_guest_nodes.size()):
+			(_guest_nodes[i]["root"] as Node3D).visible = complete and (i == _active_guest_index)
 		if complete and not was_vis:
-			play_resident_reaction("Cheer")
+			play_resident_reaction(str(_guest_nodes[_active_guest_index]["react"]))
 
 func play_resident_reaction(clip_short: String = "Cheer") -> void:
 	if not is_instance_valid(_resident_anim):
 		return
-	var target: String = str(_resident_clips.get(clip_short, _resident_clips.get("Waving", "")))
+	var cur: Dictionary = _guest_nodes[_active_guest_index] if not _guest_nodes.is_empty() else {}
+	var target: String = str(_resident_clips.get(clip_short, _resident_clips.get(str(cur.get("react", "Waving")), "")))
 	if target.is_empty():
 		return
 	_resident_anim.play(target, 0.14)
@@ -683,7 +797,8 @@ func play_resident_reaction(clip_short: String = "Cheer") -> void:
 	var timer := get_tree().create_timer(maxf(0.8, dur))
 	timer.timeout.connect(func():
 		if my_serial == _resident_serial and is_instance_valid(_resident_anim):
-			var idle_name := str(_resident_clips.get("Idle_A", ""))
+			var idle_key: String = str(cur.get("idle", "Idle_A"))
+			var idle_name := str(_resident_clips.get(idle_key, ""))
 			if not idle_name.is_empty():
 				_resident_anim.play(idle_name, 0.18)
 	)
@@ -717,6 +832,7 @@ func start_part_snap(part_id: String, start_global_pos: Vector3, reduced_motion:
 	placed.position = start_local
 	placed.scale = Vector3.ONE * 0.38
 	_snap_tweens.append({
+		"part_id": part_id,
 		"node": placed,
 		"start_pos": start_local,
 		"end_pos": target_local.origin,
@@ -821,7 +937,7 @@ func _process(delta: float) -> void:
 				var base_xf := _part_installed_local_transform(sid)
 				g.position = base_xf.origin + Vector3(sin(rem * TAU * 5.0) * 0.09, 0.0, 0.0)
 
-	# Smooth snap animations from carried scale/position into installed pose
+	# Smooth snap animations with distinct per-part construction arcs & buoyant settle!
 	var i := 0
 	while i < _snap_tweens.size():
 		var entry: Dictionary = _snap_tweens[i]
@@ -829,14 +945,22 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(n):
 			_snap_tweens.remove_at(i)
 			continue
-		entry["t"] = minf(1.0, float(entry["t"]) + delta * 2.4)
-		var u := ease(float(entry["t"]), 0.42)
+		var pid: String = str(entry.get("part_id", ""))
+		entry["t"] = minf(1.0, float(entry["t"]) + delta * 2.35)
+		var raw_t: float = float(entry["t"])
+		var u := ease(raw_t, 0.38)
 		var p: Vector3 = (entry["start_pos"] as Vector3).lerp(entry["end_pos"] as Vector3, u)
-		p.y += sin(float(entry["t"]) * PI) * 0.65
+		var arc_h := 1.25 if pid == "roof" else (0.75 if pid == "platform" else 0.55)
+		p.y += sin(raw_t * PI) * arc_h
 		n.position = p
 		n.basis = entry["end_basis"]
-		n.scale = Vector3.ONE * lerpf(0.38, 1.0, u)
-		if float(entry["t"]) >= 1.0:
+		# Joyful elastic construction settle near impact (suppressed in reduced motion)
+		var bounce := 1.0
+		if raw_t > 0.72 and not GameState.reduced_motion:
+			var bt := (raw_t - 0.72) / 0.28
+			bounce = 1.0 + sin(bt * PI) * 0.11
+		n.scale = Vector3.ONE * lerpf(0.38, 1.0, u) * bounce
+		if raw_t >= 1.0:
 			n.position = entry["end_pos"]
 			n.scale = Vector3.ONE
 			var cb: Callable = entry["callback"]
