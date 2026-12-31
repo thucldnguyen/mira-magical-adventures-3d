@@ -1,46 +1,42 @@
 # toys handoff
 
-Assigned to Gemini on `gemini/toys` (`/Users/thucnguyen/Documents/GitHub/mira-04-toys`). **Round 2 fixes complete — ready for Astra review.**
+Assigned to Gemini on `gemini/toys` (`/Users/thucnguyen/Documents/GitHub/mira-04-toys`). **Round 3 complete — ready for Astra integration.**
 
 ## Progress and next check
 
-- **Round 2 fixes addressing Astra's review (`REPORT.md` & `mobiletoys.jpg`)**:
-  - **Independent uniform draws (`activities/toys/toys_activity.gd`)**: Removed strict alternation (`target_basket_id == prev_target`, `rounds_played % 2`, `-swap_dir`) and 3-basket `(prev + 1) % 3` bias in `start_new_round()` and `select_variant()`. Target location, toy selection (`ball` vs `toy_car`), and swap direction (`+1` vs `-1`) are now drawn independently and uniformly via `_rng`, allowing true consecutive repeats for locations, toys, and swap directions. Added `set_rng_seed()` for deterministic testing.
-  - **Exact Watch Again preserved**: `replay_current_round()` never advances `_rng` and replays the exact same `target_basket_id`, `toy_index`, `swap_pair`, and `swap_dir` without revealing the answer after closure.
-  - **Phone-readable, distinct variant selectors & glare reduction (`activities/toys/toys_activity.gd`, `activities/toys/toy_basket.gd`)**:
-    - Enlarged and separated the three physical variant pads (`radius 1.02`, spaced `2.4` units apart at `x = -6.75`) with distinct matte non-glare colors: deep sky-teal (`two`, 2 large baskets), warm berry-plum (`three`, 3 large baskets in triangle), and lush forest-emerald (`swap`, 2 large baskets + bold golden curved double arrows with arrowheads), plus a thick golden ring and lift on the active selector.
-    - Replaced the bright cream floor strip with a matte earthy rattan-tan mat (`roughness = 0.98`, `metallic_specular = 0.0`) with dark terracotta trim, lowered sun/exposure slightly (`0.84`), and used matte non-glare lid/interior materials so WebGL (`gl_compatibility`) no longer washes out to white glare.
-  - **Speech guard**: Confirmed `toys.watch` (teddy speech) is never requested for `ball` or `toy_car` across draws and Labrador help taps.
+- **Round 3 changes (`JOY.md` + playability audit)**:
+  - **Removed all world mode pads & click triggers (`activities/toys/toys_activity.gd`)**: Removed all 3D walk-on variant pads and mouse/touch raycast click triggers so Mira can walk freely across the entire left meadow without ever disrupting an active search. Preserved public API `select_variant(new_variant: String)` and `variant: String` for Astra's shared selector UI. Calling `select_variant(variant)` with the current variant is a strict no-op (never resets).
+  - **Per-variant state preservation (`activities/toys/toys_save.gd`, `activities/toys/toys_activity.gd`)**: Upgraded `user://mira_toys_v1.json` (backward-compatible with v1) to store independent per-variant snapshots (`variant_states["two"|"three"|"swap"]`) preserving exact `toy_index`, `target_basket_id`, `swap_pair`, `swap_dir`, `swapped` basket positions, `open_baskets`, and `in_search` / `round_state` across intentional switches and full scene reloads. Kept Watch Again (`replay_current_round()`) intact.
+  - **Distinct playful toy payoffs & `joy` signal (`activities/toys/toys_activity.gd`)**:
+    - Added root signal `joy(world_pos: Vector3, finale: bool)` emitted once on discovery (`finale = false`) and once at reunion finale (`finale = true`), never on load, idle, or variant restore, and cleanly cancelled if Home is pressed mid-celebration.
+    - **Ball (`ball`)**: Pops out with sparkle ring + burst (`flower_bloom` + `transform_sparkle`), bounces cheerfully to Mira for a happy catch-boing (`impact_soft_medium_000` + `mushroom_chime` + cyan ring/burst), then arcs with glitter dots over to the bunny (`land_soft`), followed by bunny's supplied `Cheer` clip, rising heart, layered `reunion_fanfare` + `cheer`, and finale `joy(..., true)`.
+    - **Toy Car (`toy_car`)**: Pops out with sparkles, drops onto the floor strip (`impact_wood_light_001` + `takeoff_whoosh`), drives a joyful curved victory lap past Mira leaving glitter dots (calm gentle glide in Reduced Motion), parks neatly beside the bunny (`stone_chime` + `mushroom_chime`), followed by bunny `Cheer`, rising heart, layered `reunion_fanfare` + `cheer`, and finale `joy(..., true)`.
+    - Preserved Astra's neutral voice cues (`toys.observe`, `toys.find`, `toys.found`) and never plays teddy speech for ball or car.
 - **Next check for Astra**:
-  - Replay `tests/toys/run.tscn`, verify the refreshed visuals in WebGL (`844×390`), supply `activities/toys/card.png` (Astra owns card art), and review `docs/parallel/toys/VOICE.md` with Thuc before synthesizing `toys.find.mp3`.
+  - Connect the shared selector UI to `select_variant(String)` / `variant` and connect the shared balloons/fireworks/rainbow overlay to the root `joy(world_pos, finale)` signal.
 
 ## Tests and rendered evidence
 
 - **Automated headless test suite (`tests/toys/run.tscn`)**:
   - Command: `/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --fixed-fps 60 --quit-after 12000 res://tests/toys/run.tscn`
-  - Result: **`TOYS_TESTS passed=101 failures=0`**, exit `0`, zero script errors or leaks.
-  - Round 2 deterministic assertions added:
-    - Two-basket independent draws (`seed=20261230`, 24 rounds): `13/23` consecutive location repeats, `11/23` consecutive toy repeats, all `4/4` `(toy, side)` combinations observed, zero `toys.watch` requests.
-    - Swap independent draws (`seed=424242`, 24 rounds): `12/23` consecutive target repeats and `11/23` consecutive `swap_dir` repeats.
-    - Watch Again after independent draw preserves exact `target_basket_id`, `toy_index`, and `swap_dir`.
-    - Three-basket unbiased draws (`seed=90909`, 60 rounds): even slot counts `[22, 19, 19]`, `20/59` consecutive repeats, `19/59` `(prev+1)%3` steps (unbiased).
-    - Labrador help during `ball` (`toy_index=0`) and `toy_car` (`toy_index=1`) demonstrations never requests `toys.watch`.
-  - Plus all 66 prior assertions (seeded targets, both swap directions with `2.90` arc separation, all misses before success, butterfly once & duplicate protection, stationary-at-closure fresh approach, mid-swap replay, closed fairness invariants, physical variant pad switching, arrow & simulated touch D-Pad routes, open-lid leave & restore, fixed camera, mid-reunion Home exit).
-- **Rendered GPU inspection (Godot 4.8 Vulkan Forward Mobile, AMD Radeon Pro 5500M)**:
-  - Verified `1280×720` desktop and `844×390` landscape phone framing (matching Astra's Chrome mobile viewport; temporary capture under ignored `build/toys_qa/phone_844x390.jpg` inspected and not staged).
-  - Refreshed compressed stills committed under `docs/parallel/toys/`:
-    - [01_visible_hide.jpg](01_visible_hide.jpg) — Start / visible hide (`1280×720`, matte rattan strip, large color-distinct variant pads, ball arcing from waving rabbit into open left basket).
-    - [02_closed_search.jpg](02_closed_search.jpg) — Closed search (`1280×720`, identical closed baskets with dark wooden knobs, zero toy/shadow trace, zero glare).
-    - [03_joyful_reunion.jpg](03_joyful_reunion.jpg) — Joyful recovery (`1280×720`, toy car reunited beside cheering rabbit with rising pink heart & sparkles, active 3-basket berry-plum pad highlighted, green New Round button).
-- **Asset footprint & measured timings**:
-  - Unchanged from Round 1: `171 KB` (`activities/toys/assets/toy_car.glb`) + `0.4 KB` (`activities/toys/assets/new_round_icon.svg`). No new assets or art generated.
+  - Result: **`TOYS_TESTS passed=91 failures=0`**, exit `0`, zero script errors or leaks.
+  - Verified:
+    - Zero world mode pads in scene; walking over all three former pad positions (`(-6.75, 0, -0.35)`, `(-6.75, 0, 2.05)`, `(-6.75, 0, 4.45)`) and clicking former pad screen coordinates during SEARCH does not switch mode or disrupt search.
+    - `select_variant(same)` is a strict no-op; switching `two` → `swap` → `two` → `swap` preserves exact toy, target, swap direction, swapped basket positions, and opened empty lids both in-session and after full scene reload from isolated save.
+    - Distinct playful celebrations for both `ball` and `toy_car`, emitting `joy(world_pos, false)` on discovery and `joy(world_pos, true)` on reunion finale once each; zero `joy` on load, idle, miss, or variant restore.
+    - Home mid-celebration releases held touch input, stops speech, returns cleanly to `"home"`, and prevents late finale `joy` emission.
+    - Independent unbiased draws (`two`, `three`, `swap`), Watch Again during swap, stationary-at-closure fresh approach, arrow & simulated touch D-Pad routes, and fixed camera.
+- **Rendered GPU inspection (`1280×720`, Godot 4.8 Vulkan Forward Mobile)**:
+  - Refreshed compressed stills under `docs/parallel/toys/`:
+    - [01_visible_hide.jpg](01_visible_hide.jpg) — Pad-free sunlit cottage grove during visible ball hide.
+    - [02_closed_search.jpg](02_closed_search.jpg) — Identical closed baskets with matte floor strip and zero glare.
+    - [03_joyful_reunion.jpg](03_joyful_reunion.jpg) — Toy car reunion beside cheering bunny with expanding pink ring, rising heart, sparkles, and green New Round button.
 
 ## Assets and voice gaps for Astra
 
-- Provenance in [CREDITS.md](CREDITS.md); voice manifest in [VOICE.md](VOICE.md).
-- Astra owns `activities/toys/card.png`, shared code, and approved voice recordings (`toys.find.mp3`; skip teddy-specific `toys.watch` for ball/car).
+- No new assets, art, or voice files added or modified. Astra owns shared code, selector UI, lighting, cards, and voice files.
 
 ## Risks and next owner
 
-- **Untested platforms**: Physical phone touch and WebGL export remain for Astra's combined build check; desktop Vulkan `844×390` layout and simulated `InputEventScreenTouch` were verified locally.
-- **Next owner**: Astra (review commit on `gemini/toys`, combine with card art and approved audio).
+- **Untested platforms**: Physical phone touch and WebGL export remain for Astra's combined build check.
+- **Next owner**: Astra (integrate `gemini/toys` with shared selector UI and `joy` overlay).
