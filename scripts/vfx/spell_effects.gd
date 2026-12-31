@@ -52,10 +52,7 @@ func prewarm() -> void:
 	var arcs := preload("res://scripts/vfx/hammer_arcs.gd").new()
 	add_child(arcs)
 	arcs.start(dummy_anchor, 0.08)
-	get_tree().create_timer(0.12).timeout.connect(func():
-		if is_instance_valid(dummy_anchor):
-			dummy_anchor.queue_free()
-	)
+	get_tree().create_timer(0.12).timeout.connect(dummy_anchor.queue_free)
 	if effects.is_empty():
 		return
 	for key in _pools.keys():

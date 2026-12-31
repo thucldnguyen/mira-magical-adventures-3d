@@ -52,6 +52,9 @@ func _ready() -> void:
 	temp_save_path = "user://test_mira_toys_isolated_%d.json" % OS.get_process_id()
 	var cleanup_store := ToysSaveScript.new(temp_save_path)
 	cleanup_store.delete_save()
+	var previous := cleanup_store._sanitize({"version":1,"variant":"two","target_basket_id":1,"toy_index":1})
+	check(previous.variant=="swap" and previous.variant_states.two.target_basket_id==1 and previous.variant_states.two.toy_index==1,"Upgrade opens shuffle and keeps old two-basket draw")
+	check(cleanup_store.default_state().variant=="swap","New saves start with three moving baskets")
 
 	SaveManager.save_enabled = true
 	SaveManager.replay = false
@@ -175,13 +178,15 @@ func _ready() -> void:
 	for sdir in [1, -1]:
 		activity.seed_round("swap", 0, 1, sdir, [0, 1])
 		check(await wait_for_phase(activity.Phase.SWAP, 360), "Swap dir %d reaches SWAP phase" % sdir)
+		check(activity.baskets.size() == 3, "Swap shows three baskets")
 		var max_z_sep := 0.0
-		for _f in range(180):
+		for _f in range(440):
 			if activity.phase != activity.Phase.SWAP:
 				break
 			var sep := absf(activity.baskets[0].position.z - activity.baskets[1].position.z)
 			max_z_sep = maxf(max_z_sep, sep)
 			await get_tree().physics_frame
+		check(activity.swaps_completed == 3, "Exactly three swaps before search")
 		check(max_z_sep > 2.2, "Swap dir %d separates baskets on non-occluding arcs (max sep=%.2f)" % [sdir, max_z_sep])
 		check(activity.phase == activity.Phase.SEARCH, "Swap dir %d transitions to SEARCH" % sdir)
 		var moved_target: Node3D = activity._get_basket_by_id(0)
@@ -189,6 +194,26 @@ func _ready() -> void:
 		await walk_to(Vector3(moved_target.position.x, 0.0, moved_target.position.z + 0.95))
 		check(await wait_for_phase(activity.Phase.FOUND, 360), "Found swapped toy in dir %d" % sdir)
 		await walk_to(Vector3(0.0, 0.0, 3.85))
+
+	# The widest crossing must clear the stationary middle basket.
+	GameState.reduced_motion = true
+	activity.seed_round("swap", 2, 0, 1, [0,2])
+	check(await wait_for_phase(activity.Phase.SWAP, 380),"Wide exchange begins")
+	var separation := INF
+	var history := []
+	for frame in 560:
+		if activity.phase != activity.Phase.SWAP:
+			break
+		for i in 3:
+			for j in range(i+1,3):
+				separation = minf(separation, activity.baskets[i].position.distance_to(activity.baskets[j].position))
+		if history.size() < activity.swaps_completed:
+			history.append([activity.baskets[0].slot_index,activity.baskets[1].slot_index,activity.baskets[2].slot_index])
+		await get_tree().physics_frame
+	check(separation>2.0, "All three baskets stay apart in reduced motion")
+	check(activity.swaps_completed == 3 and activity.phase == activity.Phase.SEARCH,"Reduced motion retains all three exchanges")
+	check(history.size() >= 2 and history[0]==[2,1,0] and history[1]==[1,2,0],"Ordered basket identities follow wide path")
+	GameState.reduced_motion = false
 
 	# Replay during swap repeats exact hide & swap without revealing answer
 	activity.seed_round("swap", 1, 0, -1, [0, 1])
@@ -198,7 +223,7 @@ func _ready() -> void:
 	check(activity.phase == activity.Phase.SHOW_TOY, "Watch Again during swap restarts demonstration")
 	check(activity.target_basket_id == 1 and activity.swap_dir == -1 and activity.toy_index == 0,
 		"Watch Again preserves exact target, swap direction, and toy")
-	check(await wait_for_phase(activity.Phase.SEARCH, 500), "Replayed swap finishes cleanly to SEARCH")
+	check(await wait_for_phase(activity.Phase.SEARCH, 780), "Replayed swap finishes cleanly to SEARCH")
 	check(not activity._toy_root.visible, "Replayed swap hides toy after closure")
 
 	# 7. Per-variant preservation across intentional select_variant() switches AND reload + same-variant no-op!
@@ -218,10 +243,10 @@ func _ready() -> void:
 	check(activity.variant == "two" and activity.phase == activity.Phase.SEARCH and activity._get_basket_by_id(0).is_open,
 		"select_variant(same) does not reset active search or open basket")
 
-	# Switch to swap, run a seeded swap to SEARCH (target 0 moves to right slot!)
+	# Switch to swap, run a seeded swap to SEARCH (target 2 moves to left slot!)
 	activity.select_variant("swap")
-	activity.seed_round("swap", 0, 1, -1, [0, 1])
-	check(await wait_for_phase(activity.Phase.SEARCH, 500), "Swap mode reached SEARCH (target=0 in right slot, toy_car)")
+	activity.seed_round("swap", 2, 1, -1, [2, 1])
+	check(await wait_for_phase(activity.Phase.SEARCH, 780), "Swap mode reached SEARCH (target=2 in left slot, toy_car)")
 
 	# Switch back to two -> restores exact target=1, ball, SEARCH, AND empty basket 0 still open, zero joy!
 	joy_events.clear()
@@ -233,13 +258,13 @@ func _ready() -> void:
 		"Switching back to two preserved open empty basket 0 and closed target 1")
 	check(joy_events.is_empty(), "Restoring variant does not emit joy")
 
-	# Switch back to swap -> restores exact swapped basket 0 on right side, toy_car, swap_dir=-1!
+	# Switch back to swap -> restores exact swapped basket 2 on left side, toy_car, swap_dir=-1!
 	activity.select_variant("swap")
 	await wait_frames(3)
 	check(activity.variant == "swap" and activity.phase == activity.Phase.SEARCH, "Switching back to swap resumes SEARCH directly")
-	check(activity.target_basket_id == 0 and activity.toy_index == 1 and activity.swap_dir == -1,
+	check(activity.target_basket_id == 2 and activity.toy_index == 1 and activity.swap_dir == -1,
 		"Switching back to swap preserved exact target, toy, and swap_dir")
-	check(activity._get_basket_by_id(0).position.x > 2.0, "Switching back to swap preserved swapped basket position")
+	check(activity._get_basket_by_id(2).position.x < -2.0, "Switching back to swap preserved swapped basket position")
 
 	# Reload entire scene from isolated save -> swap AND two BOTH preserved across reload!
 	activity.queue_free()
@@ -254,9 +279,9 @@ func _ready() -> void:
 	hero.use_test_input = true
 	await wait_frames(4)
 	check(activity.variant == "swap" and activity.phase == activity.Phase.SEARCH, "Reload restored active swap SEARCH")
-	check(activity.target_basket_id == 0 and activity.toy_index == 1 and activity.swap_dir == -1,
+	check(activity.target_basket_id == 2 and activity.toy_index == 1 and activity.swap_dir == -1,
 		"Reload preserved swap target, toy, and swap_dir")
-	check(activity._get_basket_by_id(0).position.x > 2.0, "Reload preserved swapped basket position")
+	check(activity._get_basket_by_id(2).position.x < -2.0, "Reload preserved swapped basket position")
 	check(joy_events.is_empty(), "Reload does not emit joy")
 	# Switch to two after reload -> two's exact search + open basket 0 STILL intact!
 	activity.select_variant("two")

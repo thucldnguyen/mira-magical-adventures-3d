@@ -119,10 +119,7 @@ func prewarm() -> void:
 	add_child(src)
 	spawn_lightning_bolt(src, null, cam_spot + Vector3(0.05, 0.0, 0.05), 0.08)
 	spawn_burst(cam_spot, [Color(1.0, 0.9, 0.35)], 2, 0.2, 0.08, 0.04, 0.2)
-	get_tree().create_timer(0.14).timeout.connect(func():
-		if is_instance_valid(src):
-			src.queue_free()
-	)
+	get_tree().create_timer(0.14).timeout.connect(src.queue_free)
 
 func _process(delta: float) -> void:
 	_update_bolts(delta)

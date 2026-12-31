@@ -34,7 +34,7 @@ func default_state() -> Dictionary:
 		vs[v] = default_variant_state(v)
 	return {
 		"version": 1,
-		"variant": "two",
+		"variant": "swap",
 		"toy_index": 0,
 		"target_basket_id": 0,
 		"swap_pair": [0, 1],
@@ -111,7 +111,7 @@ func _sanitize_variant_entry(v: String, raw_entry: Variant) -> Dictionary:
 	if typeof(raw_entry) != TYPE_DICTIONARY:
 		return out
 	var d: Dictionary = raw_entry
-	var count := 3 if v == "three" else 2
+	var count := 3 if v != "two" else 2
 	out["initialized"] = bool(d.get("initialized", false))
 	out["toy_index"] = clampi(int(d.get("toy_index", 0)), 0, 1)
 	out["target_basket_id"] = clampi(int(d.get("target_basket_id", 0)), 0, count - 1)
@@ -145,7 +145,7 @@ func _sanitize(raw: Dictionary) -> Dictionary:
 	if not VALID_VARIANTS.has(variant):
 		variant = "two"
 	out["variant"] = variant
-	var count := 3 if variant == "three" else 2
+	var count := 3 if variant != "two" else 2
 	out["toy_index"] = clampi(int(raw.get("toy_index", 0)), 0, 1)
 	out["target_basket_id"] = clampi(int(raw.get("target_basket_id", 0)), 0, count - 1)
 	var sp = raw.get("swap_pair", [0, 1])
@@ -169,7 +169,9 @@ func _sanitize(raw: Dictionary) -> Dictionary:
 		for v in VALID_VARIANTS:
 			vs_clean[v] = _sanitize_variant_entry(v, (raw_vs as Dictionary).get(v, null))
 	else:
-		# Backward-compatible migration from pre-Round-3 single-variant save
+		# Keep the previous draw behind its picture. Introduce the new challenge
+		# once on upgrade, then respect the last explicitly selected picture.
+		out["variant"] = "swap"
 		for v in VALID_VARIANTS:
 			vs_clean[v] = default_variant_state(v)
 		vs_clean[variant] = _sanitize_variant_entry(variant, {

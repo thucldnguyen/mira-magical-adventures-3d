@@ -1,12 +1,10 @@
 # Shared Mira playground backlog
 
 ## Current
-- [Round two verified locally](docs/parallel/refinement/REPORT.md). Reused all four recorded Gemini threads. All six paintings and activities integrated. Physical phone, signed Mac package and release checks pending.
-- Astra owns [14 pending Labrador lines](docs/parallel/refinement/VOICE.md). 523 Vietnamese characters. Confirm exact words and 550-credit ceiling before any paid generation. Use 2D Labrador settings. Audition before completing the batch. No idle, error or repeat coaching. Individual agent VOICE files are historical.
+- [Round three integrated and tested](docs/parallel/joy-review/README.md). Local Mac and Web builds prepared. Physical phone and production release pending. The previous website checkout is 615657b. Keep the recorded Gemini conversations for follow-ups.
+- Confirm the pace of three swaps with Mira. Never switch rules through movement. The arrows picture stays unchanged. Keep all 14 recorded Labrador lines from 5293e9d. No regeneration.
+- Revisit the previous pass’s locally made pig and monkey only with prebuilt, licensed alternatives and verified clips.
 - Future blog post • [Astra’s firsthand account of the four-agent handoff and Home screen](docs/BLOG_NOTES_FOUR_AGENTS.md). Add final review evidence and Mira’s playtest observations when available.
-Astra coordinates four isolated local worktrees for games 3–6. Thuc authorized implementation. Read [assignments](docs/parallel/README.md). Only Astra changes shared code, integrates and releases. Each agent owns its activity and its own STATUS.md. This overrides older same-checkout and shared-file instructions for this batch.
-- Production remains the two games from 868decd. Website commit 7e976e4. Local rollback tag rollback/mira-before-868decd in website repo. Restore just the game files from that tag if needed. Mac backup build/rollback-28da560. No new activities approved for release.
-- Dispatched all four Antigravity conversations on Neon Medium. See [live worktree links and review queue](docs/parallel/REVIEW.md). Production Web checksum matches the signed Mac package. Verified the live menu and Picnic in a simulated touch browser. Physical phone remains untested.
 - Review the unchanged 14 Rescue failures separately. Keep manual lightning.
 
 ## M25 history

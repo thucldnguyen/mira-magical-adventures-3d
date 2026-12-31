@@ -1,6 +1,8 @@
 class_name PicnicActivity
 extends Node3D
 
+signal joy(world_pos: Vector3, finale: bool)
+
 # Immersive 3D Animal Picnic in Rainbow Valley.
 # - Fixed, slightly elevated 3D camera (no steering, no cuts).
 # - Screen-aligned 4-direction movement (Up=-Z, Down=+Z, Left=-X, Right=+X).
@@ -81,6 +83,11 @@ func _ready() -> void:
 		labrador.speak_welcome_once("picnic.open")
 
 func _exit_tree() -> void:
+	# Release local tints while the mesh instances still own valid surfaces.
+	for instance in find_children("*","MeshInstance3D",true,false):
+		for surface in instance.get_surface_override_material_count():
+			if instance.get_surface_override_material(surface):
+				instance.set_surface_override_material(surface,null)
 	_clear_touch_holds()
 	if AudioManager.caption_changed.is_connected(_on_caption_changed):
 		AudioManager.caption_changed.disconnect(_on_caption_changed)
@@ -224,7 +231,12 @@ func _build_picnic_props_and_elephant() -> void:
 		var blanket := b_scene.instantiate() as Node3D
 		blanket.name = "PicnicBlanket"
 		blanket.position = BLANKET_POS
-		blanket.scale = Vector3(1.85, 1.0, 0.96)
+		blanket.scale = Vector3(1.85, 1.0, 1.23)
+		for part in blanket.find_children("*Cloth*", "MeshInstance3D", true, false):
+			var cloth := ShaderMaterial.new()
+			cloth.shader = preload("res://shaders/picnic_cloth.gdshader")
+			cloth.set_shader_parameter("fabric",preload("res://assets/textures/gingham_check_diff_1k.jpg"))
+			part.material_override = cloth
 		add_child(blanket)
 
 	# Handled woven return basket (Poly by Google CC BY 3.0 — high handle reads clearly!)
@@ -258,6 +270,9 @@ func _build_picnic_props_and_elephant() -> void:
 		guest.setup(info[1],info[3],info[4],info[5])
 		_soften_bright_materials(guest.plate, 0.78)
 		guests[info[0]] = guest
+
+	# Reuse the existing side-to-side response without authoring new keys.
+	guests.bunny.share_refusal(guests.monkey)
 
 	# Leave space to walk around and behind each guest.
 	for id in guests:
@@ -433,16 +448,21 @@ func _reward(id: String) -> void:
 		guests[id].respond(true)
 		AudioManager.play_sfx("flower_bloom",0.65)
 	var pos := _plate(id) + Vector3.UP * 0.4
+	joy.emit(pos, _all_fed())
 	if vfx:
 		vfx.spawn_burst(pos,[Color.GOLD,Color.WHITE,Color.PINK],18,3.6,0.75,0.08,3.0)
 	if _all_fed():
 		AudioManager.play_sfx("cheer",0.52)
+		for friend in guests:
+			if friend != id and friend != "elephant":
+				guests[friend].respond(true)
 	_refresh_replay_visibility()
 
 func _dist_xz(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 func replay_picnic() -> void:
+	$PlayFeedback.clear()
 	# Reset ONLY Animal Picnic, never Rabbit Rescue!
 	if is_instance_valid(labrador):
 		labrador.stop_speech()

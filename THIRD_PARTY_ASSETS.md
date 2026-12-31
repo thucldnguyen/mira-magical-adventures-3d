@@ -31,3 +31,9 @@ All assets used in **Mira’s Magical Adventures 3D** are stored locally inside 
 ## Six-game playground illustrations
 
 Astra generated assets/ui/playground_bg.png and activities/{garden,toys,train,treehouse}/card.png using OpenAI image generation and the project's approved Mira artwork as reference. The source PNGs remain full resolution. Godot imports the pictures at up to 768 pixels wide for the cards and 1920 for the landscape.
+
+## Round three
+
+- [Poly Haven Gingham Check](https://polyhaven.com/a/gingham_check), CC0, 1K diffuse in assets/textures/gingham_check_diff_1k.jpg. The cloth shader adjusts the colour and repeat scale on the existing mesh. The other candidate, Grab3D, was only evaluated.
+- assets/ui/activity_choices.png is an original OpenAI-generated sheet of six choice pictures for this project. The swap illustration deliberately retains two baskets and arrows, regardless of basket count.
+- Picnic currently loads the pre-existing local picnic_pig.glb and picnic_monkey.glb from the previous Gemini pass. The Quaternius pig listed above remains in the repository but is no longer the rendered guest. The previous pass constructed the two models locally. They are exceptions to review, not a precedent for generating animals. The rabbit uses the existing monkey No head rotation track with its binding redirected to the bunny skeleton. No new character animation keys.

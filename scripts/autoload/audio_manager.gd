@@ -193,6 +193,8 @@ func _process(delta: float) -> void:
 	if absf(_music_duck_current - _music_duck_target) > 0.005:
 		_music_duck_current = lerpf(_music_duck_current, _music_duck_target, clampf(delta * 6.0, 0.0, 1.0))
 		_set_bus_vol("Music", GameState.music_volume * _music_duck_current)
+		# Preserve the spoken cue when a celebration starts at the same instant.
+		_set_bus_vol("SFX", GameState.sfx_volume * lerpf(0.32,1.0,_music_duck_current))
 
 	# Clear optional caption timer for unvoiced cues without pretending voice is playing
 	if _caption_timer > 0.0 and not is_voice_actually_playing():

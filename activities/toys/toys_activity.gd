@@ -3,7 +3,7 @@ extends Node3D
 # Game 4 · Missing Toys — Sunny Cottage Grove hide-and-seek for Mira (age 3, nonreader).
 # - Fixed, slightly elevated orthogonal 3D camera (no steering, no cuts).
 # - Screen-aligned movement (Up=-Z, Down=+Z, Left=-X, Right=+X), arrows & touch.
-# - Watch toy -> settle into open basket -> all lids close together -> (optional slow swap) -> search -> playful toy reunion.
+# - Watch toy -> settle into open basket -> all lids close together -> (three visible exchanges) -> search -> playful toy reunion.
 # - Identical baskets, zero target-specific cues/glow/shadow/sound, gentle butterfly on empty baskets.
 # - Mode selection via select_variant(String) / variant API (no world walk-on or click pads).
 # - Preserves exact toy, draw, swap, and search state independently per variant, including across reload.
@@ -91,6 +91,7 @@ var _shared_rim_mat: StandardMaterial3D
 var _shared_inner_mat: StandardMaterial3D
 
 var _variant_states: Dictionary = {} # variant -> saved per-variant round state
+var swaps_completed := 0
 var _swapped_this_round: bool = false
 var _active_tweens: Array[Tween] = []
 var _phase_serial: int = 0
@@ -508,16 +509,7 @@ func _restore_search_display_quietly(entry: Dictionary) -> void:
 	_rebuild_toy_mesh()
 
 	# Apply final swapped basket positions if swap already occurred
-	if _swapped_this_round and baskets.size() >= 2:
-		var idx_a := clampi(swap_pair[0], 0, baskets.size() - 1)
-		var idx_b := clampi(swap_pair[1], 0, baskets.size() - 1)
-		if idx_a != idx_b:
-			var tmp_pos := baskets[idx_a].position
-			baskets[idx_a].position = baskets[idx_b].position
-			baskets[idx_b].position = tmp_pos
-			var tmp_slot: int = baskets[idx_a].slot_index
-			baskets[idx_a].slot_index = baskets[idx_b].slot_index
-			baskets[idx_b].slot_index = tmp_slot
+	_restore_swaps()
 
 	var open_ids: Array = entry.get("open_baskets", [])
 	for b in baskets:
@@ -546,16 +538,7 @@ func _restore_found_display_quietly(entry: Dictionary) -> void:
 	_rebuild_baskets()
 	_rebuild_toy_mesh()
 
-	if _swapped_this_round and baskets.size() >= 2:
-		var idx_a := clampi(swap_pair[0], 0, baskets.size() - 1)
-		var idx_b := clampi(swap_pair[1], 0, baskets.size() - 1)
-		if idx_a != idx_b:
-			var tmp_pos := baskets[idx_a].position
-			baskets[idx_a].position = baskets[idx_b].position
-			baskets[idx_b].position = tmp_pos
-			var tmp_slot: int = baskets[idx_a].slot_index
-			baskets[idx_a].slot_index = baskets[idx_b].slot_index
-			baskets[idx_b].slot_index = tmp_slot
+	_restore_swaps()
 
 	var open_ids: Array = entry.get("open_baskets", [])
 	for b in baskets:
@@ -602,6 +585,9 @@ func _draw_independent_round_params(v: String) -> void:
 	target_basket_id = _rng.randi_range(0, count - 1)
 	toy_index = _rng.randi_range(0, TOY_DEFS.size() - 1)
 	swap_pair = [0, 1]
+	if v == "swap":
+		var first := _rng.randi_range(0, 2)
+		swap_pair = [first, (first + _rng.randi_range(1, 2)) % 3]
 	swap_dir = 1 if _rng.randi_range(0, 1) == 0 else -1
 
 func select_variant(new_variant: String) -> void:
@@ -632,10 +618,10 @@ func replay_current_round() -> void:
 	_start_demonstration(true)
 
 func _basket_count_for_variant(v: String) -> int:
-	return 3 if v == "three" else 2
+	return 3 if v != "two" else 2
 
 func _slot_positions_for_variant(v: String) -> Array:
-	return SLOTS_THREE if v == "three" else SLOTS_TWO
+	return SLOTS_THREE if v != "two" else SLOTS_TWO
 
 func _cancel_active_phase() -> void:
 	_phase_serial += 1
@@ -699,6 +685,7 @@ func _start_demonstration(save_now: bool) -> void:
 	_cancel_active_phase()
 	var serial := _phase_serial
 	_reward_claimed = false
+	swaps_completed = 0
 	_swapped_this_round = false
 	_rebuild_baskets()
 	_rebuild_toy_mesh()
@@ -785,55 +772,67 @@ func _start_demonstration(save_now: bool) -> void:
 	if serial != _phase_serial or not is_inside_tree():
 		return
 
-	# 4. SWAP (optional slow visible exchange on separated non-occluding arcs!)
-	if variant == "swap" and baskets.size() >= 2:
+	# One clear beat between exchanges. No clues or search triggers while moving.
+	if variant == "swap":
 		phase = Phase.SWAP
-		var pause_tw := _track_tween()
-		pause_tw.tween_interval(0.35)
-		await pause_tw.finished
-		if serial != _phase_serial or not is_inside_tree():
-			return
-
-		var idx_a := clampi(swap_pair[0], 0, baskets.size() - 1)
-		var idx_b := clampi(swap_pair[1], 0, baskets.size() - 1)
-		if idx_a == idx_b:
-			idx_b = (idx_a + 1) % baskets.size()
-		var ba: Node3D = baskets[idx_a]
-		var bb: Node3D = baskets[idx_b]
-		var pos_a: Vector3 = ba.position
-		var pos_b: Vector3 = bb.position
-		var arc_depth := 1.45
-		var dir_sign := 1.0 if swap_dir >= 0 else -1.0
-		var swap_dur := 3.4 if GameState.reduced_motion else 2.25
-
-		var swap_tw := _track_tween()
-		swap_tw.tween_method(func(t: float):
-			var s := sin(t * PI)
-			var pa := pos_a.lerp(pos_b, t)
-			pa.z += s * arc_depth * dir_sign
-			var pb := pos_b.lerp(pos_a, t)
-			pb.z -= s * arc_depth * dir_sign
-			if is_instance_valid(ba):
-				ba.position = pa
-			if is_instance_valid(bb):
-				bb.position = pb
-			# Keep hidden toy synced inside its basket throughout the swap
-			var tb := _get_basket_by_id(target_basket_id)
-			if is_instance_valid(tb) and is_instance_valid(_toy_root):
-				_toy_root.global_position = tb.get_toy_rest_world_pos()
-		, 0.0, 1.0, swap_dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		await swap_tw.finished
-		if serial != _phase_serial or not is_inside_tree():
-			return
-
-		# Swap recorded slot indices while preserving basket_id internally!
-		var tmp_slot: int = ba.slot_index
-		ba.slot_index = bb.slot_index
-		bb.slot_index = tmp_slot
+		for pair in _exchange_order():
+			var pause_tw := _track_tween()
+			pause_tw.tween_interval(0.32 if swaps_completed == 0 else 0.24)
+			await pause_tw.finished
+			if serial != _phase_serial or not is_inside_tree():
+				return
+			await _exchange(pair,serial)
+			if serial != _phase_serial or not is_inside_tree():
+				return
 		_swapped_this_round = true
 
 	# 5. ENTER SEARCH — require a fresh approach if Mira is already beside any basket!
 	_enter_search_phase()
+
+# Basket IDs travel with the toy. An ordered first pair determines all three
+# exchanges, so the existing save fields also encode an exact Watch Again.
+func _exchange_order() -> Array:
+	var a := swap_pair[0]
+	var b := swap_pair[1]
+	if a == b:
+		b = (a+1)%3
+	var c := 3-a-b
+	return [[a,b],[a,c],[b,c]]
+
+func _finish_exchange(left: Node3D,right: Node3D) -> void:
+	var old: int = left.slot_index
+	left.slot_index = right.slot_index
+	right.slot_index = old
+	left.position = SLOTS_THREE[left.slot_index]
+	right.position = SLOTS_THREE[right.slot_index]
+	swaps_completed += 1
+
+func _restore_swaps() -> void:
+	swaps_completed = 0
+	if _swapped_this_round:
+		for pair in _exchange_order():
+			_finish_exchange(baskets[pair[0]],baskets[pair[1]])
+
+func _exchange(pair: Array, serial: int) -> void:
+	var left: Node3D = baskets[pair[0]]
+	var right: Node3D = baskets[pair[1]]
+	var start := left.position
+	var end := right.position
+	var wide := absf(start.x-end.x) > 5.0
+	var depth := (2.65 if wide else 1.65) * swap_dir
+	var duration := (1.55 if wide else 1.16) * (1.4 if GameState.reduced_motion else 1.0)
+	var tw := _track_tween()
+	tw.tween_method(func(t: float):
+		var arc := Vector3.BACK * sin(PI*t) * depth
+		left.position = start.lerp(end,t) + arc
+		right.position = end.lerp(start,t) - arc
+		_toy_root.global_position = baskets[target_basket_id].get_toy_rest_world_pos()
+	,0.0,1.0,duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+	if serial != _phase_serial or not is_inside_tree():
+		return
+	_finish_exchange(left,right)
+	AudioManager.play_sfx("impact_wood_light_001",0.43,1.0)
 
 func _enter_search_phase() -> void:
 	AudioManager.cancel_line("toys.observe")

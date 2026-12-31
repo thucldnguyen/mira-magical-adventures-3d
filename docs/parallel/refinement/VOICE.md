@@ -1,5 +1,5 @@
 # Labrador • six-game refinement
-Pending Thuc’s script and credit approval after the four rechecks. Use the 2D Labrador speaker and eleven_v3 with Vietnamese language. 523 characters in 14 requests maximum, no retakes. Verify the first line before the others.
+Thuc approved these 14 lines with Mira’s name. The clips were integrated in 5293e9d. Do not regenerate.
 
 | Cue | Exact script |
 |---|---|

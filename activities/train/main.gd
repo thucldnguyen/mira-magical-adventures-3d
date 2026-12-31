@@ -592,7 +592,7 @@ func _board_mira_onto_train() -> void:
 		mira.animator.trigger_celebrate(5.5)
 
 func _restore_mira_to_platform() -> void:
-	if not is_instance_valid(mira):
+	if not is_instance_valid(mira) or not mira.is_inside_tree():
 		mira_on_train = false
 		return
 	if mira.get_parent() != self:

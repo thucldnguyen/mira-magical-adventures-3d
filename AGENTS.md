@@ -8,6 +8,9 @@ Mira is Thuc’s daughter and the sole player, age three. Neon is the Gemini mod
 
 ## Standing decisions for every agent
 
+- Walking must never switch a game or rule. Use the shared illustrated selector, keep Home accessible, release held movement, and preserve each mode independently. Missing Toys shuffle has three baskets and three exchanges. Preserve the two-basket arrows picture and exact Watch Again draw.
+- Give every real success a visible, audible consequence. Make milestones feel special with the shared joy signal, layered local effects and playful animation. Avoid duplicate rewards on replay, reload, standing still or restoring a mode. Keep controls usable, Labrador audible and reduced motion meaningful.
+
 Read [Mira’s playground plan](docs/MIRA_PLAYGROUND.md) before changing gameplay, menus or sound. These decisions supersede old milestone notes, tests and prototypes. Thuc approves implementation separately from planning. Never start a new game mode, spend credits or publish from a planning request.
 
 - Mira is three and cannot read. Hide every word and numeral in a child playtest. She must still be able to select, understand, play, leave and revisit each activity. Teach through clear Vietnamese speech, recognizable pictures and visible consequences. Text belongs in optional captions or parent tools. No reading, speech recognition, quizzes or multiple-choice cards required.

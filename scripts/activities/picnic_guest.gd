@@ -48,3 +48,22 @@ func respond(accepted: bool) -> void:
 func reset_guest() -> void:
 	_serial += 1
 	player.play(idle)
+
+# Map the existing Monkey No clip's single head-yaw track to the rabbit.
+# Keep the supplied timing, interpolation and rotations intact and scene-local.
+func share_refusal(source: Node) -> void:
+	var supplied: Animation = source.player.get_animation(source.clips["No"])
+	var anim := Animation.new()
+	anim.length = supplied.length
+	for track in supplied.get_track_count():
+		if supplied.track_get_type(track) == Animation.TYPE_ROTATION_3D and str(supplied.track_get_path(track)).ends_with("/HeadPivot"):
+			supplied.copy_track(track, anim)
+			break
+	if anim.get_track_count() != 1:
+		push_error("Missing supplied head refusal clip")
+		return
+	anim.track_set_path(0, NodePath("Person/Skeleton3D:head"))
+	var lib := AnimationLibrary.new()
+	lib.add_animation("No", anim)
+	player.add_animation_library("picnic", lib)
+	clips["No"] = "picnic/No"

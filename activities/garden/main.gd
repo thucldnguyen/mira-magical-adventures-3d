@@ -612,8 +612,9 @@ func _check_soil_beds() -> void:
 				harvest_basket.sync_contents(_state.get("basket_crops", []))
 		)
 		# Big milestone finale at every 10 harvested produce (10, 20, 30...): rainbows, balloons & fireworks!
-		var is_finale := (basket_list.size() > 0 and basket_list.size() % 10 == 0)
-		joy.emit(nearest_bed.global_position + Vector3(0, 0.55, 0), is_finale)
+		var is_finale := has_local_finale()
+		# First harvest gets a full party too. Every tenth gets its own 3D festival.
+		joy.emit(nearest_bed.global_position + Vector3(0, 0.55, 0), is_finale or basket_list.size() == 1)
 		if is_finale:
 			AudioManager.play_sfx("reunion_fanfare", 0.72, 1.0)
 			_trigger_grand_celebration()
@@ -690,6 +691,10 @@ func go_home() -> void:
 		harvest_basket.cancel_flying()
 	_clear_grand_celebration()
 	GameState.return_to_home(get_tree())
+
+func has_local_finale() -> bool:
+	var count: int = _state.get("basket_crops", []).size()
+	return count > 0 and count % 10 == 0
 
 func _trigger_grand_celebration() -> void:
 	# Grand 10-produce celebration: giant 3D rainbow arch + 14 rising balloons + multi-wave sky fireworks!
