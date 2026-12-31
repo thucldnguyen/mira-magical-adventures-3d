@@ -1,9 +1,11 @@
 extends Node3D
 
 # Game 3 · Mira's Little Garden (near Sunflower Hill).
-# Open 3D farm clearing with 3 staggered soil beds, a carrot/corn seed stand,
-# a bright watering can, and a woven harvest basket showing real produce.
-# Independent durable save (user://mira_garden_v1.json), zero text/numerals in child UI.
+# Open 3D farm clearing with 3 staggered soil beds above, carrot/corn seed crates
+# flanking a clear lower-center spawn lane, watering can lower-right away from touch
+# arrows, abundant harvest basket, 3-droplet watering progress, and joy signal.
+
+signal joy(world_pos: Vector3, finale: bool)
 
 const GardenSave := preload("res://activities/garden/garden_save.gd")
 const GardenBed := preload("res://activities/garden/garden_bed.gd")
@@ -12,12 +14,12 @@ const GardenProps := preload("res://activities/garden/garden_props.gd")
 const PLAY_MIN := Vector2(-8.8, -6.0)
 const PLAY_MAX := Vector2(8.8, 6.4)
 
-const MIRA_SPAWN := Vector3(-0.6, 0.0, 4.15)
-const SEED_STAND_POS := Vector3(-6.75, 0.0, 2.65)
-const CARROT_SEED_POS := Vector3(-6.75, 0.0, 1.35)
-const CORN_SEED_POS := Vector3(-6.75, 0.0, 3.95)
-const CAN_STAND_POS := Vector3(5.65, 0.0, 3.95)
-const BASKET_POS := Vector3(6.85, 0.0, 0.65)
+const MIRA_SPAWN := Vector3(0.0, 0.0, 3.65)
+const SEED_STAND_POS := Vector3(0.0, 0.0, 3.65)
+const CARROT_SEED_POS := Vector3(-2.65, 0.0, 3.65)
+const CORN_SEED_POS := Vector3(2.65, 0.0, 3.65)
+const CAN_STAND_POS := Vector3(6.25, 0.0, 2.35)
+const BASKET_POS := Vector3(6.85, 0.0, -0.75)
 
 const BED_LAYOUT := [
 	{"id": "bed_left",   "pos": Vector3(-3.35, 0.0, -2.25)},
@@ -229,7 +231,7 @@ func _spawn_butterfly(center: Vector3, col: Color, phase: float) -> void:
 	wr.position = Vector3(0.11, 0, 0)
 	wr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(wr)
-	_butterflies.append({"node": root, "wl": wl, "wr": wr, "center": center, "phase": phase})
+	_butterflies.append({"node": root, "wl": wl, "wr": wr, "center": center, "home": center, "visit_t": 0.0, "phase": phase})
 
 func _spawn_scenery(path: String, pos: Vector3, scl: float, rot_y: float) -> Node3D:
 	if not ResourceLoader.exists(path):
@@ -290,9 +292,10 @@ func _fit_camera() -> void:
 	camera.size = maxf(13.0, 22.8 * viewport.y / viewport.x)
 
 func _build_garden_stations_and_beds() -> void:
-	# 0. Dedicated earthy mulch garden patch under the 3 soil beds & rustic seed patch on the far left
+	# 0. Dedicated earthy mulch garden patch under the 3 soil beds & individual soft pads under Carrot/Corn crates
 	_spawn_ground_patch(Vector3(0.0, 0.014, -2.55), Vector2(9.4, 3.65), Color(0.32, 0.25, 0.16))
-	_spawn_ground_patch(Vector3(-6.75, 0.014, 2.65), Vector2(2.35, 4.45), Color(0.38, 0.31, 0.21))
+	_spawn_ground_patch(CARROT_SEED_POS + Vector3(0.0, 0.014, 0.0), Vector2(2.05, 1.95), Color(0.38, 0.31, 0.21))
+	_spawn_ground_patch(CORN_SEED_POS + Vector3(0.0, 0.014, 0.0), Vector2(2.05, 1.95), Color(0.38, 0.31, 0.21))
 
 	# 1. Three staggered raised tilled soil beds with generous loop behind them
 	for entry in BED_LAYOUT:
@@ -540,14 +543,18 @@ func _check_soil_beds() -> void:
 			AudioManager.cancel_line("garden.seed")
 			_set_carried_item("")
 			_persist_current_state()
-			AudioManager.play_sfx("footstep_snow_000", 0.55, 0.92)
-			AudioManager.play_sfx("flower_bloom", 0.48, 1.15)
+			AudioManager.play_sfx("footstep_snow_000", 0.58, 0.94)
+			AudioManager.play_sfx("flower_bloom", 0.54, 1.18)
+			AudioManager.play_sfx("bird_chirp", 0.42, 1.12)
+			_dispatch_butterfly_to(nearest_bed.global_position + Vector3(0.0, 1.25, 0.0))
 			if vfx:
-				vfx.spawn_burst(nearest_bed.global_position + Vector3(0, 0.25, 0), [Color(0.62, 0.46, 0.30), Color(0.48, 0.86, 0.34)], 10, 2.0, 0.48, 0.06, 1.8)
+				vfx.spawn_burst(nearest_bed.global_position + Vector3(0, 0.28, 0), [Color(0.62, 0.46, 0.30), Color(0.48, 0.88, 0.34), Color(1.0, 0.90, 0.42)], 12, 2.2, 0.52, 0.065, 1.9)
+				vfx.spawn_ring(nearest_bed.global_position + Vector3(0, 0.16, 0), Color(0.55, 0.94, 0.45, 0.85), 0.25, 1.35, 0.50)
+			joy.emit(nearest_bed.global_position + Vector3(0, 0.45, 0), false)
 		# Water on empty ground -> calm no-op!
 		return
 
-	# 2. Dry sprout + watering can -> 3 waterings (with 3-second soak cooldown) -> ripe!
+	# 2. Dry sprout + watering can -> 3 automatic pours (with 3-second soak cooldown) -> ripe!
 	if nearest_bed.growth_state == "dry":
 		if carried_item == "watering_can" and nearest_bed.can_water():
 			nearest_bed.mira_in_zone = true
@@ -556,8 +563,21 @@ func _check_soil_beds() -> void:
 			# Persist durable water_count/ripe state IMMEDIATELY before visual finishes!
 			_persist_current_state()
 			watering_can.start_pour(nearest_bed.global_position)
-			AudioManager.play_sfx("water_splash", 0.72, 1.05 + 0.08 * float(nearest_bed.water_count))
-			AudioManager.play_sfx("flower_bloom", 0.52, 1.12 + 0.08 * float(nearest_bed.water_count))
+			var stage_pitch := 1.0 + 0.14 * float(nearest_bed.water_count - 1)
+			AudioManager.play_sfx("water_splash", 0.72, 1.02 + 0.08 * float(nearest_bed.water_count))
+			AudioManager.play_sfx("mushroom_chime", 0.56, stage_pitch)
+			if nearest_bed.growth_state == "ripe":
+				AudioManager.play_sfx("transform_sparkle", 0.65, 1.12)
+				AudioManager.play_sfx("flower_bloom", 0.62, 1.24)
+				_dispatch_butterfly_to(nearest_bed.global_position + Vector3(0.0, 1.35, 0.0))
+				if vfx:
+					vfx.spawn_burst(nearest_bed.global_position + Vector3(0, 0.45, 0), [Color(1.0, 0.88, 0.24), Color(0.45, 0.95, 0.50), Color(0.42, 0.88, 1.0)], 16, 2.8, 0.68, 0.075, 2.2)
+					vfx.spawn_ring(nearest_bed.global_position + Vector3(0, 0.20, 0), Color(1.0, 0.88, 0.28, 0.92), 0.30, 1.65, 0.58)
+			else:
+				AudioManager.play_sfx("flower_bloom", 0.46, 1.08 + 0.08 * float(nearest_bed.water_count))
+				if vfx:
+					vfx.spawn_burst(nearest_bed.global_position + Vector3(0, 0.38, 0), [Color(0.42, 0.88, 1.0), Color(0.58, 0.96, 0.48)], 10, 2.0, 0.52, 0.06, 1.6)
+			joy.emit(nearest_bed.global_position + Vector3(0, 0.60, 0), false)
 		# Seed on occupied soil or watering during 3s cooldown -> calm no-op!
 		return
 
@@ -581,17 +601,21 @@ func _check_soil_beds() -> void:
 		if mira.animator:
 			mira.animator.trigger_celebrate(0.45 if GameState.reduced_motion else 0.95)
 		AudioManager.play_sfx("rabbit_hop", 0.72, 1.18)
-		AudioManager.play_sfx("mushroom_chime", 0.62, 1.15)
+		AudioManager.play_sfx("mushroom_chime", 0.65, 1.20)
+		AudioManager.play_sfx("stone_chime", 0.50, 1.16)
 		if vfx:
-			vfx.spawn_burst(nearest_bed.global_position + Vector3(0, 0.35, 0), [
+			vfx.spawn_burst(nearest_bed.global_position + Vector3(0, 0.38, 0), [
 				Color(1.0, 0.84, 0.24), Color(0.55, 0.94, 0.45), Color(1.0, 0.55, 0.20)
-			], 14, 2.8, 0.62, 0.07, 2.4)
+			], 16, 2.9, 0.66, 0.075, 2.4)
 		harvest_basket.fly_crop_into_basket(harvested_crop, nearest_bed.global_position + Vector3(0, 0.42, 0), func():
 			if is_instance_valid(harvest_basket):
 				harvest_basket.sync_contents(_state.get("basket_crops", []))
 		)
-		# Big milestone celebration at every 10 harvested produce (10, 20, 30...): rainbows, balloons & fireworks!
-		if basket_list.size() > 0 and basket_list.size() % 10 == 0:
+		# Big milestone finale at every 10 harvested produce (10, 20, 30...): rainbows, balloons & fireworks!
+		var is_finale := (basket_list.size() > 0 and basket_list.size() % 10 == 0)
+		joy.emit(nearest_bed.global_position + Vector3(0, 0.55, 0), is_finale)
+		if is_finale:
+			AudioManager.play_sfx("reunion_fanfare", 0.72, 1.0)
 			_trigger_grand_celebration()
 
 func _update_held_seed_position(delta: float) -> void:
@@ -787,6 +811,19 @@ func _update_grand_celebration(delta: float) -> void:
 
 	if _celebration_t >= 7.5:
 		_clear_grand_celebration()
+
+func _dispatch_butterfly_to(target_pos: Vector3) -> void:
+	if _butterflies.is_empty():
+		return
+	var best_idx := 0
+	var best_d := 9999.0
+	for i in range(_butterflies.size()):
+		var d := (_butterflies[i]["node"] as Node3D).position.distance_to(target_pos)
+		if d < best_d:
+			best_d = d
+			best_idx = i
+	_butterflies[best_idx]["center"] = target_pos
+	_butterflies[best_idx]["visit_t"] = 4.2
 
 func _clear_grand_celebration() -> void:
 	_celebration_active = false
@@ -1033,12 +1070,17 @@ func _process(delta: float) -> void:
 	for bf in _butterflies:
 		var node: Node3D = bf["node"]
 		var ph: float = float(bf["phase"])
+		if float(bf.get("visit_t", 0.0)) > 0.0:
+			bf["visit_t"] = maxf(0.0, float(bf["visit_t"]) - delta)
+			if float(bf["visit_t"]) <= 0.0:
+				bf["center"] = bf["home"]
 		var c: Vector3 = bf["center"]
 		if calm:
-			node.position = c
+			node.position = node.position.lerp(c, clampf(delta * 4.0, 0.0, 1.0))
 		else:
-			node.position = c + Vector3(cos(_time * 0.75 + ph) * 1.4, sin(_time * 2.1 + ph) * 0.22, sin(_time * 0.55 + ph) * 0.95)
-			var flap := sin(_time * 14.0 + ph) * 0.75
+			var target_pos := c + Vector3(cos(_time * 0.95 + ph) * 1.05, sin(_time * 2.4 + ph) * 0.22, sin(_time * 0.75 + ph) * 0.80)
+			node.position = node.position.lerp(target_pos, clampf(delta * 3.2, 0.0, 1.0))
+			var flap := sin(_time * 15.0 + ph) * 0.78
 			(bf["wl"] as MeshInstance3D).rotation.z = flap
 			(bf["wr"] as MeshInstance3D).rotation.z = -flap
 

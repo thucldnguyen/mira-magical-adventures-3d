@@ -114,8 +114,11 @@ func _run() -> void:
 
 	# 1. Launch Little Garden cleanly with isolated save
 	var g := _mount_garden(ISOLATED_SAVE)
+	var joy_events: Array[Dictionary] = []
+	g.joy.connect(func(pos: Vector3, finale: bool): joy_events.append({"pos": pos, "finale": finale}))
 	await _wait_frames(5)
 	_check(is_instance_valid(g) and g.get("mira") != null, "Little Garden scene instantiated cleanly")
+	_check(joy_events.is_empty(), "Zero joy signal emitted on scene load")
 	var mira: MiraController = g.get("mira")
 	var cam: Camera3D = g.get("camera")
 	var beds: Dictionary = g.get("beds")
@@ -126,7 +129,10 @@ func _run() -> void:
 	_check(texts.is_empty(), "Zero visible text/numerals in Little Garden child HUD (found: %s)" % str(texts))
 	var hud_node: Node = g.get("hud_layer")
 	_check(hud_node.find_child("ReplayButton", true, false) == null, "No destructive Replay button exists in child HUD")
-	_check(g.CARROT_SEED_POS.distance_to(g.CORN_SEED_POS) >= 2.0, "Carrot and Corn seed crates are generously separated (>= 2.0m)")
+	_check(g.CARROT_SEED_POS.distance_to(g.CORN_SEED_POS) >= 4.0, "Carrot and Corn seed crates flank an open lower-center spawn lane (>= 4.0m apart)")
+	var dpad_node: Control = hud_node.find_child("RightArrowPad", true, false) as Control
+	var can_screen := cam.unproject_position(g.CAN_STAND_POS)
+	_check(dpad_node != null and not dpad_node.get_global_rect().has_point(can_screen), "Watering can lower-right position is clear of bottom-right touch D-pad")
 
 	# Wide camera framing check: all 3 beds, both seed crates, can, basket inside viewport!
 	var vp := get_viewport().get_visible_rect().size
@@ -188,11 +194,14 @@ func _run() -> void:
 	_check(g.get("carried_item") == "seed_corn", "Walking to Corn seed swaps carried seed cleanly")
 	await _walk_to(mira, g.CARROT_SEED_POS, 0.55)
 	_check(g.get("carried_item") == "seed_carrot", "Swapped back to Carrot seed cleanly")
-	# Walk cleanly around bed_left to bed_center and plant Carrot
-	await _walk_to(mira, Vector3(-2.0, 0.0, 1.35), 0.55)
+	# Walk cleanly through open center lane to bed_center and plant Carrot
+	var joy_before_plant := joy_events.size()
+	await _walk_to(mira, Vector3(0.0, 0.0, 1.0), 0.55)
 	await _walk_to(mira, beds["bed_center"].global_position + Vector3(0, 0, 0.85), 0.45)
 	_check(beds["bed_center"].growth_state == "dry" and beds["bed_center"].crop_id == "carrot", "Middle bed planted with dry Carrot sprout")
 	_check(g.get("carried_item") == "", "Planting frees Mira's hands")
+	_check(beds["bed_center"].is_droplet_indicator_visible() and beds["bed_center"].get_filled_droplet_count() == 0 and beds["bed_center"].get_pulsing_droplet_index() == 0, "Planted bed shows 3 outlined water droplets with droplet #1 pulsing")
+	_check(joy_events.size() == joy_before_plant + 1 and not bool(joy_events[-1]["finale"]), "Planting emits joy(world_pos, false) once")
 
 	# 5. Wrong attempt: Seed on occupied dry bed -> calm no-op!
 	await _walk_to(mira, g.CORN_SEED_POS, 0.55)
@@ -204,13 +213,16 @@ func _run() -> void:
 	_check(g.get("carried_item") == "seed_corn", "Seed stays in Mira's hands on occupied bed")
 
 	# 6. Water middle bed 3 times with 3-second soak cooldown + touch release + NO auto-harvest!
+	await _walk_to(mira, Vector3(0.0, 0.0, 1.2), 0.55)
 	await _walk_to(mira, g.CAN_STAND_POS, 0.55)
 	_check(g.get("carried_item") == "watering_can", "Swapped seed for Watering Can cleanly")
 	# Simulate touch D-pad press & release during watering #1!
+	var joy_before_water := joy_events.size()
 	g.call("_set_dir_hold", "move_up", 7, true)
 	await _walk_to(mira, beds["bed_center"].global_position + Vector3(0, 0, 0.85), 0.45)
 	await _wait_physics(16)
 	_check(beds["bed_center"].water_count == 1 and beds["bed_center"].growth_state == "dry", "Watering #1 advances sprout stage (1/3) and stays dry")
+	_check(beds["bed_center"].get_filled_droplet_count() == 1 and beds["bed_center"].get_pulsing_droplet_index() == 1, "Watering #1 fills 1st droplet and pulses 2nd droplet")
 	_check(beds["bed_center"].water_cooldown > 1.5, "Watering #1 starts 3-second soak cooldown")
 	_check(g.get("watering_can").is_pouring() and g.get("watering_can").get_active_droplets() > 0, "Watering can tips and emits droplets from spout")
 	await _shot_jpg("res://docs/parallel/garden/02_watering_action.jpg")
@@ -224,12 +236,19 @@ func _run() -> void:
 	# Wait out remainder of 3-second cooldown -> triggers watering #2 automatically when ready!
 	await _wait_physics(135)
 	_check(beds["bed_center"].water_count == 2 and beds["bed_center"].growth_state == "dry", "Watering #2 triggers after 3-second cooldown (2/3)")
+	_check(beds["bed_center"].get_filled_droplet_count() == 2 and beds["bed_center"].get_pulsing_droplet_index() == 2, "Watering #2 fills 2nd droplet and pulses 3rd droplet")
 	_check(beds["bed_center"].water_cooldown > 1.5, "Watering #2 starts second 3-second soak cooldown")
+
+	# Verify partial watering (2/3) is persisted on disk right away!
+	var disk_partial := saver.load_state()
+	_check(int(disk_partial["beds"]["bed_center"]["water_count"]) == 2 and disk_partial["beds"]["bed_center"]["state"] == "dry", "Partial watering progress (2/3) persists to disk immediately")
 
 	# Wait out second 3-second cooldown -> triggers watering #3 -> ripens into Carrot!
 	await _wait_physics(195)
 	await _wait_physics(75)
 	_check(beds["bed_center"].water_count == 3 and beds["bed_center"].is_ready_to_harvest(), "Watering #3 ripens middle bed into visible Carrot")
+	_check(not beds["bed_center"].is_droplet_indicator_visible() and beds["bed_center"].is_harvest_cue_visible(), "Ripe bed swaps 3 droplets for gentle golden harvest cue")
+	_check(joy_events.size() == joy_before_water + 3, "Three real waterings emitted joy exactly 3 times")
 	_check((g.get("_state")["basket_crops"] as Array).is_empty(), "Holding still after 3rd watering does NOT auto-harvest")
 
 	# 7. Leave middle bed and return (while still carrying can!) -> fresh approach parks can & harvests ONCE!
@@ -358,7 +377,9 @@ func _run() -> void:
 	var recovered := saver.load_state()
 	_check((recovered["basket_crops"] as Array) == ["carrot", "carrot"], "Corrupt primary garden save recovers cleanly from .bak")
 
-	# 10b. Verify 10-harvest Grand Celebration (rainbows, balloons & fireworks!) + large storage!
+	# 10b. Verify 10-harvest Grand Celebration (rainbows, balloons & fireworks!) + joy(finale=true) + large storage!
+	var g2_joys: Array[Dictionary] = []
+	g2.joy.connect(func(pos: Vector3, finale: bool): g2_joys.append({"pos": pos, "finale": finale}))
 	var st10: Dictionary = g2.get("_state")
 	var bc10: Array = st10["basket_crops"]
 	while bc10.size() < 9:
@@ -371,15 +392,29 @@ func _run() -> void:
 	await _wait_physics(16)
 	_check((g2.get("_state")["basket_crops"] as Array).size() == 10, "Storage basket holds 10+ produce cleanly")
 	_check(bool(g2.get("_celebration_active")) and int(g2.get("_celebration_count")) == 1, "10th harvest triggers grand rainbow + balloons + fireworks celebration")
+	_check(g2_joys.size() == 1 and bool(g2_joys[0]["finale"]), "10th harvest emits joy(world_pos, true) finale signal once")
+
+	# 10c. Verify reloading a bed with 2/3 waterings restores 2 filled droplets without emitting joy!
+	beds2["bed_left"].apply_state_instant("dry", "carrot", 2)
+	g2.call("_persist_current_state")
+	g2.queue_free()
+	await _wait_frames(3)
+	var g3 := _mount_garden(ISOLATED_SAVE)
+	var g3_joys: Array[Dictionary] = []
+	g3.joy.connect(func(pos: Vector3, finale: bool): g3_joys.append({"pos": pos, "finale": finale}))
+	await _wait_frames(6)
+	var beds3: Dictionary = g3.get("beds")
+	_check(beds3["bed_left"].water_count == 2 and beds3["bed_left"].get_filled_droplet_count() == 2 and beds3["bed_left"].get_pulsing_droplet_index() == 2, "Reload restores 2/3 filled droplets and pulses 3rd droplet cleanly")
+	_check(g3_joys.is_empty(), "Reloading saved progress does NOT emit joy")
 
 	# 11. Adult-confirmed full reset inside Parent Controls wipes garden & save cleanly!
-	g2.call("_toggle_parent_menu")
+	g3.call("_toggle_parent_menu")
 	await _wait_frames(2)
-	(g2.get("_parent_reset_btn") as Button).emit_signal("pressed")
+	(g3.get("_parent_reset_btn") as Button).emit_signal("pressed")
 	await _wait_frames(2)
-	(g2.get("_parent_confirm_reset_btn") as Button).emit_signal("pressed")
+	(g3.get("_parent_confirm_reset_btn") as Button).emit_signal("pressed")
 	await _wait_frames(3)
-	_check(not get_tree().paused and (g2.get("_state")["basket_crops"] as Array).is_empty(), "Adult-confirmed Parent Reset clears basket and unpauses cleanly")
+	_check(not get_tree().paused and (g3.get("_state")["basket_crops"] as Array).is_empty(), "Adult-confirmed Parent Reset clears basket and unpauses cleanly")
 	var disk_after := saver.load_state()
 	_check((disk_after["basket_crops"] as Array).is_empty() and disk_after["beds"]["bed_left"]["state"] == "empty", "Adult-confirmed Parent Reset persists clean empty garden on disk")
 
