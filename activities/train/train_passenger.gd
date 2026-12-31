@@ -152,6 +152,15 @@ func board_into_window(seat_parent: Node3D) -> void:
 	elif anim_player and anim_player.has_animation("Cheer"):
 		_play_anim("Cheer", 1.0)
 
+func play_ride_cheer() -> void:
+	if state != State.BOARDED:
+		return
+	_cheer_timer = 2.2
+	if anim_player and anim_player.has_animation("Cheer"):
+		_play_anim("Cheer", 1.15)
+	elif anim_player and anim_player.has_animation("Waving"):
+		_play_anim("Waving", 1.15)
+
 func update_follow(delta: float, target_pos: Vector3, play_min: Vector2, play_max: Vector2) -> void:
 	if state == State.BOARDED:
 		if _cheer_timer > 0.0:

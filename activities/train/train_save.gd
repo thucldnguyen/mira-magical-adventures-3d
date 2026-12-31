@@ -2,6 +2,8 @@ extends RefCounted
 
 # Atomic, validated, versioned save storage for Rainbow Train.
 # Uses user://mira_train_v1.json (never touches mira3d_save.json).
+# Preserves separate boarded progress, target reversal, trip_index, and safe
+# escort_id per mode (color / shape / size), even across reloads.
 # Respects SaveManager.save_enabled and SaveManager.replay, and supports
 # injecting a unique temporary path in automated tests.
 
@@ -21,7 +23,18 @@ func _init(custom_path: String = "") -> void:
 	if not custom_path.is_empty():
 		save_path = custom_path
 
+func default_mode_entry() -> Dictionary:
+	return {
+		"reversed_targets": false,
+		"trip_index": 0,
+		"boarded_ids": [],
+		"escort_id": "",
+	}
+
 func default_state() -> Dictionary:
+	var modes := {}
+	for r in VALID_RULES:
+		modes[r] = default_mode_entry()
 	return {
 		"version": SAVE_VERSION,
 		"rule": "color",
@@ -29,6 +42,7 @@ func default_state() -> Dictionary:
 		"trip_index": 0,
 		"boarded_ids": [],
 		"welcomed": false,
+		"modes": modes,
 	}
 
 func load_state() -> Dictionary:
@@ -97,23 +111,47 @@ func _read_and_validate(path: String) -> Dictionary:
 		return {}
 	return _sanitize_state(raw)
 
-func _sanitize_state(raw: Dictionary) -> Dictionary:
-	var rule := str(raw.get("rule", "color"))
-	if not VALID_RULES.has(rule):
-		rule = "color"
+func _sanitize_mode_entry(rule: String, raw_entry: Dictionary) -> Dictionary:
 	var allowed: Array = RULE_PASSENGER_IDS[rule]
 	var boarded_out: Array[String] = []
-	var boarded_in = raw.get("boarded_ids", [])
+	var boarded_in = raw_entry.get("boarded_ids", [])
 	if typeof(boarded_in) == TYPE_ARRAY:
 		for item in boarded_in:
 			var sid := str(item)
 			if allowed.has(sid) and not boarded_out.has(sid):
 				boarded_out.append(sid)
+	var escort_id := str(raw_entry.get("escort_id", ""))
+	if not allowed.has(escort_id) or boarded_out.has(escort_id):
+		escort_id = ""
+	return {
+		"reversed_targets": bool(raw_entry.get("reversed_targets", false)),
+		"trip_index": maxi(0, int(raw_entry.get("trip_index", 0))),
+		"boarded_ids": boarded_out,
+		"escort_id": escort_id,
+	}
+
+func _sanitize_state(raw: Dictionary) -> Dictionary:
+	var rule := str(raw.get("rule", "color"))
+	if not VALID_RULES.has(rule):
+		rule = "color"
+	var modes_out := {}
+	var raw_modes = raw.get("modes", {})
+	var has_modes := typeof(raw_modes) == TYPE_DICTIONARY and not (raw_modes as Dictionary).is_empty()
+	for r in VALID_RULES:
+		if has_modes and (raw_modes as Dictionary).has(r) and typeof(raw_modes[r]) == TYPE_DICTIONARY:
+			modes_out[r] = _sanitize_mode_entry(r, raw_modes[r])
+		elif r == rule and not has_modes:
+			# Migrate legacy v1 flat fields cleanly into the active mode entry
+			modes_out[r] = _sanitize_mode_entry(r, raw)
+		else:
+			modes_out[r] = default_mode_entry()
+	var active: Dictionary = modes_out[rule]
 	return {
 		"version": SAVE_VERSION,
 		"rule": rule,
-		"reversed_targets": bool(raw.get("reversed_targets", false)),
-		"trip_index": maxi(0, int(raw.get("trip_index", 0))),
-		"boarded_ids": boarded_out,
+		"reversed_targets": bool(active["reversed_targets"]),
+		"trip_index": int(active["trip_index"]),
+		"boarded_ids": (active["boarded_ids"] as Array).duplicate(),
 		"welcomed": bool(raw.get("welcomed", false)),
+		"modes": modes_out,
 	}

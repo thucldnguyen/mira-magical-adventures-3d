@@ -7,6 +7,9 @@ extends Node3D
 # - size: small/large passenger <-> small/large carriage door (equal color & shape)
 # Fixed, slightly elevated orthogonal 3D camera, screen-aligned 4-direction walking,
 # zero child text/numerals, always-reachable Home/Esc, and silent-until-tapped Labrador.
+# Mode selection is driven via select_rule(String) (no walk-on world rule pads).
+
+signal joy(world_pos: Vector3, finale: bool)
 
 const TrainSave := preload("res://activities/train/train_save.gd")
 const Props := preload("res://activities/train/train_props.gd")
@@ -29,20 +32,11 @@ const BENCH_POS := Vector3(-1.35, 0.0, 3.95)
 const WAIT_SLOTS := [Vector3(-3.35, 0.0, 2.35), Vector3(0.35, 0.0, 2.35)]
 const BELL_POS := Vector3(4.65, 0.0, 0.45)
 
-# Widely separated mode pedestals for clear phone legibility & forgiving walking routes
-const MODE_POSITIONS := {
-	"color": Vector3(-7.15, 0.0, 0.15),
-	"shape": Vector3(-7.15, 0.0, 3.65),
-	"size": Vector3(-4.55, 0.0, 4.20),
-}
-
 const JOIN_RADIUS := 1.25
 const BENCH_ENTRY_RADIUS := 1.20
 const BENCH_EXIT_RADIUS := 1.85
 const DOOR_ENTRY_RADIUS := 1.38
 const DOOR_EXIT_RADIUS := 1.98
-const MODE_ENTRY_RADIUS := 1.15
-const MODE_EXIT_RADIUS := 1.72
 const BELL_ENTRY_RADIUS := 1.35
 const BELL_EXIT_RADIUS := 1.95
 
@@ -62,6 +56,7 @@ var camera: Camera3D
 
 var train_root: Node3D
 var locomotive_node: Node3D
+var _mira_ride_anchor: Node3D
 var carriages: Array = [] # Array of CarriageScript instances
 var passengers: Dictionary = {} # passenger_id -> PassengerScript instance
 var escorted_passenger: Node3D = null
@@ -70,17 +65,19 @@ var current_rule: String = "color"
 var reversed_targets: bool = false
 var trip_index: int = 0
 var boarded_ids: Array[String] = []
+var mode_states: Dictionary = {} # rule_id -> {reversed_targets, trip_index, boarded_ids, escort_id}
 var welcomed: bool = false
 
 var is_riding: bool = false
+var mira_on_train: bool = false
 var ride_completed_count: int = 0
 var mismatch_count: int = 0
 var last_help_cue_id: String = ""
 var bell_pulse_count: int = 0
 var _ride_tween: Tween = null
 var _steam_timer: float = 0.0
+var _pre_ride_mira_pos: Vector3 = MIRA_SPAWN
 
-var _mode_pedestals: Dictionary = {} # rule_id -> {root, ring, display}
 var _bell_parts: Dictionary = {} # {root, pivot, brass_mat, glow_ring}
 var _bell_swing_timer: float = 0.0
 var _bench_node: Node3D
@@ -89,10 +86,8 @@ var _tunnel_node: Node3D
 # Hysteresis & cooldown states so standing at a target never spam-triggers
 var _in_door_slot: int = -1
 var _in_bench: bool = false
-var _in_mode_id: String = ""
 var _in_bell: bool = false
 var _drop_cooldown: float = 0.0
-var _mode_pulse_timer: float = 0.0
 var _time: float = 0.0
 
 # Word-free Child HUD (matching PicnicActivity conventions)
@@ -121,12 +116,12 @@ func _ready() -> void:
 	save_store = TrainSave.new(custom_save_path)
 	var loaded: Dictionary = save_store.load_state()
 	current_rule = str(loaded.get("rule", "color"))
-	reversed_targets = bool(loaded.get("reversed_targets", false))
-	trip_index = int(loaded.get("trip_index", 0))
 	welcomed = bool(loaded.get("welcomed", false))
-	boarded_ids.clear()
-	for bid in loaded.get("boarded_ids", []):
-		boarded_ids.append(str(bid))
+	mode_states = (loaded.get("modes", {}) as Dictionary).duplicate(true)
+	for r in RULE_TRAITS.keys():
+		if not mode_states.has(r):
+			mode_states[r] = save_store.default_mode_entry()
+	_load_active_mode_fields()
 
 	_build_lighting_and_station()
 	_build_mira()
@@ -347,6 +342,28 @@ func _build_train_and_props() -> void:
 		locomotive_node.rotation.y = PI * 0.5
 		train_root.add_child(locomotive_node)
 
+	# Open golden observation deck beside the locomotive where Mira rides during the bell trip!
+	_mira_ride_anchor = Node3D.new()
+	_mira_ride_anchor.name = "MiraRideDeck"
+	_mira_ride_anchor.position = Vector3(LOCOMOTIVE_X - 0.15, 0.62, 0.88)
+	train_root.add_child(_mira_ride_anchor)
+
+	var deck_floor := MeshInstance3D.new()
+	var dfm := BoxMesh.new()
+	dfm.size = Vector3(1.18, 0.12, 0.86)
+	deck_floor.mesh = dfm
+	deck_floor.material_override = Props.make_solid_material(Color(0.68, 0.48, 0.22), 0.55)
+	deck_floor.position = Vector3(0.0, -0.06, 0.0)
+	_mira_ride_anchor.add_child(deck_floor)
+
+	var deck_rail := MeshInstance3D.new()
+	var drm := BoxMesh.new()
+	drm.size = Vector3(1.22, 0.10, 0.08)
+	deck_rail.mesh = drm
+	deck_rail.material_override = Props.make_solid_material(Color(0.92, 0.72, 0.20), 0.38, 0.35)
+	deck_rail.position = Vector3(0.0, 0.36, 0.40)
+	_mira_ride_anchor.add_child(deck_rail)
+
 	for i in range(2):
 		var car: Node3D = CarriageScript.new()
 		car.position = Vector3(CARRIAGE_X[i], 0.0, 0.0)
@@ -364,15 +381,7 @@ func _build_train_and_props() -> void:
 	_bench_node.position = BENCH_POS
 	add_child(_bench_node)
 
-	# 4. Three immediately usable Mode Objects (paired hats, shaped suitcases, two sizes)
-	for rule_id in MODE_POSITIONS.keys():
-		var parts := Props.build_mode_pedestal(rule_id)
-		var root: Node3D = parts["root"]
-		root.position = MODE_POSITIONS[rule_id]
-		add_child(root)
-		_mode_pedestals[rule_id] = parts
-
-	# 5. Train Bell (illuminates once both passengers are seated)
+	# 4. Train Bell (illuminates once both passengers are seated; no walk-on world rule pads!)
 	_bell_parts = Props.build_train_bell()
 	var bell_root: Node3D = _bell_parts["root"]
 	bell_root.position = BELL_POS
@@ -391,18 +400,46 @@ func _clear_passengers() -> void:
 			p.queue_free()
 	passengers.clear()
 
-func _setup_trip_entities(restore_boarded: bool) -> void:
+func _load_active_mode_fields() -> void:
+	var entry: Dictionary = mode_states.get(current_rule, {})
+	reversed_targets = bool(entry.get("reversed_targets", false))
+	trip_index = int(entry.get("trip_index", 0))
+	boarded_ids.clear()
+	for bid in entry.get("boarded_ids", []):
+		boarded_ids.append(str(bid))
+
+func _snapshot_active_mode_fields() -> void:
+	var escort_id := ""
+	if is_instance_valid(escorted_passenger) and escorted_passenger.state == PassengerScript.State.FOLLOWING:
+		escort_id = str(escorted_passenger.passenger_id)
+	mode_states[current_rule] = {
+		"reversed_targets": reversed_targets,
+		"trip_index": trip_index,
+		"boarded_ids": boarded_ids.duplicate(),
+		"escort_id": escort_id,
+	}
+
+func _setup_trip_entities(restore_saved: bool) -> void:
 	_cancel_ride_effects()
 	_clear_passengers()
 	_in_door_slot = -1
 	_in_bench = false
 	_in_bell = false
-	_drop_cooldown = 0.0
+	_drop_cooldown = 0.35
 	train_root.position = Vector3(0.0, 0.08, TRAIN_Z)
 
 	# Update carriages for the active rule & target ordering
 	for i in range(carriages.size()):
 		carriages[i].apply_rule_visual(current_rule, _get_slot_trait(i))
+
+	# If Mira is already standing right at a door or bench when switching modes, guard against instant trigger
+	if is_instance_valid(mira):
+		for i in range(carriages.size()):
+			if _dist_xz(mira.global_position, carriages[i].get_door_world_pos()) <= DOOR_ENTRY_RADIUS:
+				_in_door_slot = i
+				break
+		if _dist_xz(mira.global_position, BENCH_POS) <= BENCH_ENTRY_RADIUS:
+			_in_bench = true
 
 	# Spawn two waiting passengers for this rule (same rabbit model family!)
 	var traits: Array = RULE_TRAITS[current_rule]
@@ -413,23 +450,29 @@ func _setup_trip_entities(restore_boarded: bool) -> void:
 		p.setup(current_rule, t_val, WAIT_SLOTS[idx])
 		passengers[t_val] = p
 
-	# Restore any durably saved boarded passengers for the active rule
-	if restore_boarded:
+	# Restore any durably saved boarded passengers & safe escort for the active rule (zero joy emitted!)
+	if restore_saved:
 		for bid in boarded_ids:
 			if passengers.has(bid):
 				for car in carriages:
 					if car.target_trait == bid and not car.occupied:
 						car.seat_passenger(passengers[bid])
 						break
+		var saved_escort := str(mode_states.get(current_rule, {}).get("escort_id", ""))
+		if not saved_escort.is_empty() and passengers.has(saved_escort) and not boarded_ids.has(saved_escort):
+			var ep: Node3D = passengers[saved_escort]
+			if ep.state == PassengerScript.State.WAITING:
+				escorted_passenger = ep
+				ep.start_following()
+				if is_instance_valid(mira):
+					ep.position = Vector3(
+						clampf(mira.position.x, PLAY_MIN.x + 0.6, PLAY_MAX.x - 0.6),
+						0.0,
+						clampf(mira.position.z + 1.15, PLAY_MIN.y + 0.6, PLAY_MAX.y - 0.4)
+					)
+				_in_bench = true
 
-	_refresh_mode_highlights()
 	_refresh_bell_and_replay()
-
-func _refresh_mode_highlights() -> void:
-	for rule_id in _mode_pedestals.keys():
-		var parts: Dictionary = _mode_pedestals[rule_id]
-		var ring: MeshInstance3D = parts["ring"]
-		ring.visible = (rule_id == current_rule)
 
 func is_all_boarded() -> bool:
 	for car in carriages:
@@ -447,6 +490,7 @@ func _refresh_bell_and_replay() -> void:
 		replay_btn.visible = ready or is_riding
 
 func _persist_state() -> void:
+	_snapshot_active_mode_fields()
 	if save_store:
 		save_store.save_state({
 			"version": 1,
@@ -455,34 +499,49 @@ func _persist_state() -> void:
 			"trip_index": trip_index,
 			"boarded_ids": boarded_ids.duplicate(),
 			"welcomed": welcomed,
+			"modes": mode_states.duplicate(true),
 		})
 
 # ---------------------------------------------------------------------------
-# PUBLIC RULE & TRIP ACTIONS (used by walking triggers, HUD & tests)
+# PUBLIC RULE & TRIP ACTIONS (connected to Astra's shared selector & tests)
 # ---------------------------------------------------------------------------
 func select_rule(new_rule: String, force_reversed: int = -1) -> void:
 	if not RULE_TRAITS.has(new_rule):
 		return
-	if new_rule == current_rule and force_reversed == -1 and boarded_ids.is_empty() and escorted_passenger == null and not is_riding:
+	# Selecting the already-active rule is a true no-op (preserves escort, seats, ride & reversal!)
+	if new_rule == current_rule and force_reversed == -1:
 		return
 	if is_instance_valid(labrador):
 		labrador.notify_player_action()
 	AudioManager.clear_dialogue_queue()
+
+	# Snapshot current mode's progress & escort before leaving it
+	_snapshot_active_mode_fields()
 	current_rule = new_rule
-	labrador.offer_once(_get_rule_cue(current_rule))
-	trip_index += 1
-	if force_reversed == 0:
-		reversed_targets = false
-	elif force_reversed == 1:
-		reversed_targets = true
+	if not mode_states.has(current_rule):
+		mode_states[current_rule] = save_store.default_mode_entry()
+
+	if force_reversed == 0 or force_reversed == 1:
+		# Explicit deterministic reversal override (for matrix tests) starts a clean trip in this rule
+		trip_index = int(mode_states[current_rule].get("trip_index", 0)) + 1
+		reversed_targets = (force_reversed == 1)
+		boarded_ids.clear()
+		mode_states[current_rule] = {
+			"reversed_targets": reversed_targets,
+			"trip_index": trip_index,
+			"boarded_ids": [],
+			"escort_id": "",
+		}
+		_setup_trip_entities(false)
 	else:
-		reversed_targets = (trip_index % 2 == 1)
-	boarded_ids.clear()
-	_setup_trip_entities(false)
+		# Intentional mode switch restores this mode's separate boarded seats, reversal & escort!
+		_load_active_mode_fields()
+		_setup_trip_entities(true)
+
+	if is_instance_valid(labrador) and not is_all_boarded():
+		labrador.offer_once(_get_rule_cue(current_rule))
 	_persist_state()
 	AudioManager.play_sfx("stone_chime", 0.65, 1.12)
-	if vfx and MODE_POSITIONS.has(new_rule):
-		vfx.spawn_ring(MODE_POSITIONS[new_rule] + Vector3(0, 0.08, 0), Color(1.0, 0.88, 0.30), 0.4, 1.4, 0.45)
 
 func replay_trip() -> void:
 	if is_instance_valid(labrador):
@@ -492,6 +551,12 @@ func replay_trip() -> void:
 	trip_index += 1
 	reversed_targets = not reversed_targets
 	boarded_ids.clear()
+	mode_states[current_rule] = {
+		"reversed_targets": reversed_targets,
+		"trip_index": trip_index,
+		"boarded_ids": [],
+		"escort_id": "",
+	}
 	_setup_trip_entities(false)
 	if is_instance_valid(mira):
 		mira.global_position = MIRA_SPAWN
@@ -501,42 +566,109 @@ func replay_trip() -> void:
 	_persist_state()
 	AudioManager.play_sfx("flower_bloom", 0.65, 1.15)
 
+func _board_mira_onto_train() -> void:
+	if not is_instance_valid(mira) or not is_instance_valid(_mira_ride_anchor):
+		return
+	_pre_ride_mira_pos = Vector3(
+		clampf(mira.global_position.x, PLAY_MIN.x + 0.5, PLAY_MAX.x - 0.5),
+		0.0,
+		clampf(mira.global_position.z, PLAY_MIN.y + 0.4, PLAY_MAX.y - 0.4)
+	)
+	GameState.release_all_gameplay_inputs()
+	_clear_touch_holds()
+	mira.velocity = Vector3.ZERO
+	mira.set_physics_process(false)
+	if mira.shadow_blob:
+		mira.shadow_blob.visible = false
+	if mira.boundary:
+		mira.boundary.clear_contact()
+	if mira.get_parent() != _mira_ride_anchor:
+		mira.reparent(_mira_ride_anchor, true)
+	mira_on_train = true
+	if GameState.reduced_motion:
+		mira.position = Vector3.ZERO
+		mira.rotation.y = 0.0
+	if mira.animator:
+		mira.animator.trigger_celebrate(5.5)
+
+func _restore_mira_to_platform() -> void:
+	if not is_instance_valid(mira):
+		mira_on_train = false
+		return
+	if mira.get_parent() != self:
+		mira.reparent(self, true)
+	mira.global_position = _pre_ride_mira_pos
+	mira.rotation.y = PI
+	mira.scale = Vector3.ONE
+	mira.velocity = Vector3.ZERO
+	mira.set_physics_process(true)
+	if mira.shadow_blob:
+		mira.shadow_blob.visible = true
+	if mira.boundary:
+		mira.boundary.clear_contact()
+	mira_on_train = false
+
+func _cheer_seated_passengers() -> void:
+	for car in carriages:
+		if is_instance_valid(car) and is_instance_valid(car.seated_passenger) and car.seated_passenger.has_method("play_ride_cheer"):
+			car.seated_passenger.play_ride_cheer()
+
 func trigger_rainbow_ride() -> bool:
 	if not is_all_boarded() or is_riding:
 		return false
 	AudioManager.cancel_line("train.bell")
 	is_riding = true
-	_bell_swing_timer = 1.2
-	AudioManager.play_sfx("reunion_fanfare", 0.68, 1.08)
-	AudioManager.play_sfx("bird_chirp", 0.50, 0.82)
+	_bell_swing_timer = 1.4
+	AudioManager.play_sfx("reunion_fanfare", 0.72, 1.08)
+	AudioManager.play_sfx("stone_chime", 0.58, 1.24)
+	AudioManager.play_sfx("bird_chirp", 0.52, 0.82)
 	if vfx:
-		var bell_cols: Array[Color] = [Color(1.0, 0.90, 0.25), Color.WHITE]
-		vfx.spawn_burst(BELL_POS + Vector3(0.3, 1.2, 0.0), bell_cols, 12, 2.8, 0.55, 0.08, 2.0)
+		var bell_cols: Array[Color] = [Color(1.0, 0.90, 0.25), Color.WHITE, Color.CYAN]
+		vfx.spawn_burst(BELL_POS + Vector3(0.3, 1.2, 0.0), bell_cols, 14, 3.0, 0.60, 0.08, 2.2)
 
 	for car in carriages:
 		car.set_illuminated(true)
 		if not GameState.reduced_motion:
 			car.set_mat_visible(false)
 
+	# Board Mira's actual model onto the locomotive deck & cheer with both seated passengers!
+	_board_mira_onto_train()
+	_cheer_seated_passengers()
+
 	if GameState.reduced_motion:
-		# Reduced motion: stationary illuminated train with gentle rainbow sparkles!
+		# Reduced motion: stationary illuminated train with Mira aboard, cheering passengers & rainbow sparkle!
+		AudioManager.play_sfx("transform_sparkle", 0.65, 1.08)
 		if vfx:
-			var rm_cols: Array[Color] = [Color.RED, Color.YELLOW, Color.CYAN, Color.MAGENTA]
-			vfx.spawn_burst(Vector3(0.0, 1.6, TRAIN_Z + 1.0), rm_cols, 20, 3.0, 0.8, 0.09, 2.4)
+			var rm_cols: Array[Color] = [Color.RED, Color.ORANGE, Color.YELLOW, Color.GREEN, Color.CYAN, Color.MAGENTA]
+			vfx.spawn_burst(Vector3(0.0, 1.8, TRAIN_Z + 1.0), rm_cols, 24, 3.2, 0.85, 0.09, 2.6)
+		joy.emit(Vector3(0.0, 1.8, TRAIN_Z + 0.5), true)
 		_ride_tween = create_tween()
-		_ride_tween.tween_interval(1.6)
+		_ride_tween.tween_interval(1.8)
 		_ride_tween.tween_callback(_finish_rainbow_ride)
 	else:
-		# Normal motion: train rolls rightward through the Rainbow Tunnel & returns smoothly from left!
+		# Normal motion: Mira hops aboard, train whistles & rolls through the Rainbow Arch with sparkles!
 		_ride_tween = create_tween()
-		_ride_tween.tween_property(train_root, "position:x", 18.5, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_ride_tween.tween_property(mira, "position", Vector3.ZERO, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_ride_tween.parallel().tween_property(mira, "rotation:y", 0.0, 0.35)
 		_ride_tween.tween_callback(func():
+			AudioManager.play_sfx("takeoff_whoosh", 0.52, 1.15)
+		)
+		_ride_tween.tween_property(train_root, "position:x", 9.0, 1.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_ride_tween.tween_callback(func():
+			# Rainbow Arch passage finale!
+			AudioManager.play_sfx("transform_sparkle", 0.72, 1.10)
+			AudioManager.play_sfx("flower_bloom", 0.62, 1.18)
+			_cheer_seated_passengers()
 			if vfx:
 				var tun_cols: Array[Color] = [Color.RED, Color.ORANGE, Color.YELLOW, Color.GREEN, Color.CYAN, Color.VIOLET]
-				vfx.spawn_burst(TUNNEL_POS + Vector3(0, 1.8, 0.6), tun_cols, 24, 4.2, 0.85, 0.09, 2.8)
+				vfx.spawn_burst(TUNNEL_POS + Vector3(0, 1.8, 0.6), tun_cols, 28, 4.4, 0.90, 0.09, 3.0)
+			joy.emit(TUNNEL_POS + Vector3(0.0, 1.6, 0.0), true)
+		)
+		_ride_tween.tween_property(train_root, "position:x", 18.8, 1.15).set_trans(Tween.TRANS_LINEAR)
+		_ride_tween.tween_callback(func():
 			train_root.position.x = -19.5
 		)
-		_ride_tween.tween_property(train_root, "position:x", 0.0, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_ride_tween.tween_property(train_root, "position:x", 0.0, 2.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		_ride_tween.tween_callback(_finish_rainbow_ride)
 
 	_refresh_bell_and_replay()
@@ -550,13 +682,16 @@ func _finish_rainbow_ride() -> void:
 	for car in carriages:
 		car.set_illuminated(false)
 		car.set_mat_visible(true)
-	AudioManager.play_sfx("cheer", 0.48, 1.05)
+	_restore_mira_to_platform()
+	AudioManager.play_sfx("cheer", 0.56, 1.06)
+	AudioManager.play_sfx("land_soft", 0.52, 1.12)
 	_refresh_bell_and_replay()
 
 func _cancel_ride_effects() -> void:
 	if _ride_tween and _ride_tween.is_valid():
 		_ride_tween.kill()
 	_ride_tween = null
+	var was_on_train := mira_on_train
 	is_riding = false
 	if is_instance_valid(train_root):
 		train_root.position = Vector3(0.0, 0.08, TRAIN_Z)
@@ -564,6 +699,8 @@ func _cancel_ride_effects() -> void:
 		if is_instance_valid(car):
 			car.set_illuminated(false)
 			car.set_mat_visible(true)
+	if was_on_train:
+		_restore_mira_to_platform()
 
 func go_home() -> void:
 	# Always reachable, even mid-escort, mid-boarding, or mid-ride!
@@ -590,24 +727,13 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(p):
 			p.update_follow(delta, mira.global_position, PLAY_MIN, PLAY_MAX)
 
-	_check_mode_pedestals()
+	if is_riding:
+		return
+
 	_check_passenger_join()
 	_check_bench_dropoff()
 	_check_door_boarding()
 	_check_train_bell()
-
-func _check_mode_pedestals() -> void:
-	if not _in_mode_id.is_empty():
-		var d_exit := _dist_xz(mira.global_position, MODE_POSITIONS[_in_mode_id])
-		if d_exit > MODE_EXIT_RADIUS:
-			_in_mode_id = ""
-		return
-	for rule_id in MODE_POSITIONS.keys():
-		if _dist_xz(mira.global_position, MODE_POSITIONS[rule_id]) <= MODE_ENTRY_RADIUS:
-			_in_mode_id = rule_id
-			if rule_id != current_rule:
-				select_rule(rule_id)
-			return
 
 func _check_passenger_join() -> void:
 	# Never accidentally swap while Mira already has an escort!
@@ -626,6 +752,7 @@ func _check_passenger_join() -> void:
 		escorted_passenger = best
 		best.start_following()
 		_in_bench = true # Prevent instant drop-off if picking up near the bench
+		_persist_state()
 		AudioManager.play_sfx("rabbit_hop", 0.60, 1.22)
 		if vfx:
 			var join_cols: Array[Color] = [Color(1.0, 0.92, 0.42), Color.WHITE]
@@ -645,6 +772,7 @@ func _check_bench_dropoff() -> void:
 		escorted_passenger = null
 		_drop_cooldown = 0.55
 		returned.return_to_bench()
+		_persist_state()
 		AudioManager.play_sfx("land_soft", 0.55, 1.15)
 		if vfx:
 			vfx.spawn_ring(BENCH_POS + Vector3(0, 0.06, -0.55), Color(1.0, 0.90, 0.48), 0.35, 1.2, 0.42)
@@ -696,16 +824,21 @@ func _check_door_boarding() -> void:
 		boarded_ids.append(boarding_p.passenger_id)
 	_persist_state()
 
-	AudioManager.play_sfx("flower_bloom", 0.68, 1.12)
+	# Joyful layered boarding reward (SFX + sparkles + celebrate + joy signal!)
+	AudioManager.play_sfx("flower_bloom", 0.72, 1.12)
+	AudioManager.play_sfx("transform_sparkle", 0.52, 1.18)
+	AudioManager.play_sfx("stone_chime", 0.48, 1.25)
 	if mira.animator:
-		mira.animator.trigger_celebrate(1.0)
+		mira.animator.trigger_celebrate(1.05)
+	var joy_pos: Vector3 = target_car.get_door_world_pos() + Vector3(0.0, 1.2, -0.4)
 	if vfx:
-		var board_cols: Array[Color] = [Color.GOLD, Color.WHITE, Color.CYAN]
-		vfx.spawn_burst(target_car.get_door_world_pos() + Vector3(0, 1.1, -0.4), board_cols, 16, 3.4, 0.68, 0.08, 2.5)
+		var board_cols: Array[Color] = [Color.GOLD, Color.WHITE, Color.CYAN, Color.PINK]
+		vfx.spawn_burst(joy_pos, board_cols, 18, 3.6, 0.72, 0.08, 2.6)
+	joy.emit(joy_pos, false)
 	if is_all_boarded():
 		AudioManager.cancel_line(_get_rule_cue(current_rule))
 		labrador.offer_once("train.bell")
-		AudioManager.play_sfx("cheer", 0.54, 1.04)
+		AudioManager.play_sfx("cheer", 0.58, 1.04)
 	_refresh_bell_and_replay()
 
 func _check_train_bell() -> void:
@@ -744,12 +877,15 @@ func _on_labrador_help_requested(cue_id: String, has_audio: bool) -> void:
 		if vfx:
 			vfx.spawn_ring(BELL_POS + Vector3(0, 0.08, 0), Color(1.0, 0.88, 0.30), 0.35, 1.45, 0.6)
 		return
-	# If the Vietnamese clip is missing, give a gentle visual demonstration on the active
-	# mode pedestal — NEVER give away which door matches!
-	if not has_audio:
-		_mode_pulse_timer = 0.85
-		if vfx and MODE_POSITIONS.has(current_rule):
-			vfx.spawn_ring(MODE_POSITIONS[current_rule] + Vector3(0, 0.08, 0), Color(1.0, 0.88, 0.30), 0.35, 1.45, 0.6)
+	# If audio is missing mid-trip, gently pulse the active passenger (never the answer door!)
+	if not has_audio and vfx:
+		if is_instance_valid(escorted_passenger):
+			vfx.spawn_ring(escorted_passenger.global_position + Vector3(0, 0.08, 0), Color(1.0, 0.88, 0.30), 0.35, 1.25, 0.6)
+		else:
+			for p in passengers.values():
+				if is_instance_valid(p) and p.state == PassengerScript.State.WAITING:
+					vfx.spawn_ring(p.global_position + Vector3(0, 0.08, 0), Color(1.0, 0.88, 0.30), 0.35, 1.25, 0.6)
+					break
 
 # ---------------------------------------------------------------------------
 # WORD-FREE CHILD HUD (Home, Replay, Labrador, Parent Gear, Touch D-Pad)
@@ -964,15 +1100,6 @@ func _process(delta: float) -> void:
 	_time += delta
 	# Gentle decorative motion (completely paused when reduced_motion is enabled!)
 	if not GameState.reduced_motion:
-		if _mode_pedestals.has(current_rule):
-			var disp: Node3D = _mode_pedestals[current_rule]["display"]
-			var bob := sin(_time * 3.0) * 0.05
-			if _mode_pulse_timer > 0.0:
-				_mode_pulse_timer = maxf(0.0, _mode_pulse_timer - delta)
-				disp.scale = Vector3.ONE * (1.0 + sin(_mode_pulse_timer / 0.85 * PI) * 0.18)
-			else:
-				disp.scale = Vector3.ONE
-			disp.position.y = 0.42 + bob
 		if _bell_parts.has("pivot"):
 			var pivot: Node3D = _bell_parts["pivot"]
 			if _bell_swing_timer > 0.0:
@@ -982,13 +1109,12 @@ func _process(delta: float) -> void:
 				pivot.rotation.z = 0.0
 		if is_riding and is_instance_valid(locomotive_node):
 			_steam_timer += delta
-			if _steam_timer >= 0.18 and vfx:
+			if _steam_timer >= 0.16 and vfx:
 				_steam_timer = 0.0
 				var chimney := locomotive_node.global_position + Vector3(0.65, 2.35, 0.0)
-				var steam_cols: Array[Color] = [Color(1.0, 1.0, 1.0, 0.85), Color(0.85, 0.96, 1.0, 0.85)]
-				vfx.spawn_burst(chimney, steam_cols, 4, 1.6, 0.55, 0.08, 1.2)
+				var steam_cols: Array[Color] = [Color(1.0, 1.0, 1.0, 0.88), Color(1.0, 0.88, 0.45, 0.85), Color(0.70, 0.94, 1.0, 0.85)]
+				vfx.spawn_burst(chimney, steam_cols, 5, 1.8, 0.60, 0.08, 1.3)
 	else:
-		_mode_pulse_timer = 0.0
 		_bell_swing_timer = 0.0
 		if _bell_parts.has("pivot"):
 			_bell_parts["pivot"].rotation.z = 0.0
