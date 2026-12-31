@@ -1,6 +1,7 @@
 extends RefCounted
 
 # Isolated, versioned persistence for Missing Toys (user://mira_toys_v1.json).
+# Preserves exact toy, draw, swap, and search progress independently per variant ("two", "three", "swap").
 # Never touches user://mira3d_save.json. Respects SaveManager.save_enabled and SaveManager.replay.
 # Supports injectable save_path for tests and manual QA isolation.
 
@@ -14,7 +15,23 @@ func _init(custom_path: String = "") -> void:
 	if not custom_path.is_empty():
 		save_path = custom_path
 
+func default_variant_state(v: String) -> Dictionary:
+	return {
+		"initialized": false,
+		"toy_index": 0,
+		"target_basket_id": 0,
+		"swap_pair": [0, 1],
+		"swap_dir": 1,
+		"round_state": "active",
+		"open_baskets": [],
+		"swapped": false,
+		"in_search": false,
+	}
+
 func default_state() -> Dictionary:
+	var vs := {}
+	for v in VALID_VARIANTS:
+		vs[v] = default_variant_state(v)
 	return {
 		"version": 1,
 		"variant": "two",
@@ -25,6 +42,7 @@ func default_state() -> Dictionary:
 		"round_state": "active",
 		"rounds_played": 0,
 		"welcomed": false,
+		"variant_states": vs,
 	}
 
 func save_state(state: Dictionary) -> bool:
@@ -88,6 +106,39 @@ func _read_valid(path: String) -> Variant:
 		return null
 	return data
 
+func _sanitize_variant_entry(v: String, raw_entry: Variant) -> Dictionary:
+	var out := default_variant_state(v)
+	if typeof(raw_entry) != TYPE_DICTIONARY:
+		return out
+	var d: Dictionary = raw_entry
+	var count := 3 if v == "three" else 2
+	out["initialized"] = bool(d.get("initialized", false))
+	out["toy_index"] = clampi(int(d.get("toy_index", 0)), 0, 1)
+	out["target_basket_id"] = clampi(int(d.get("target_basket_id", 0)), 0, count - 1)
+	var sp = d.get("swap_pair", [0, 1])
+	if typeof(sp) == TYPE_ARRAY and sp.size() == 2:
+		var a := clampi(int(sp[0]), 0, count - 1)
+		var b := clampi(int(sp[1]), 0, count - 1)
+		if a == b:
+			b = (a + 1) % count
+		out["swap_pair"] = [a, b]
+	else:
+		out["swap_pair"] = [0, 1]
+	out["swap_dir"] = -1 if int(d.get("swap_dir", 1)) < 0 else 1
+	var rs := str(d.get("round_state", "active"))
+	out["round_state"] = rs if VALID_ROUND_STATES.has(rs) else "active"
+	var clean_open: Array[int] = []
+	var ob = d.get("open_baskets", [])
+	if typeof(ob) == TYPE_ARRAY:
+		for item in ob:
+			var bid := clampi(int(item), 0, count - 1)
+			if not clean_open.has(bid):
+				clean_open.append(bid)
+	out["open_baskets"] = clean_open
+	out["swapped"] = bool(d.get("swapped", false)) and (v == "swap")
+	out["in_search"] = bool(d.get("in_search", false)) and (out["round_state"] == "active")
+	return out
+
 func _sanitize(raw: Dictionary) -> Dictionary:
 	var out := default_state()
 	var variant := str(raw.get("variant", "two"))
@@ -106,10 +157,31 @@ func _sanitize(raw: Dictionary) -> Dictionary:
 		out["swap_pair"] = [a, b]
 	else:
 		out["swap_pair"] = [0, 1]
-	var sdir := int(raw.get("swap_dir", 1))
-	out["swap_dir"] = -1 if sdir < 0 else 1
+	out["swap_dir"] = -1 if int(raw.get("swap_dir", 1)) < 0 else 1
 	var rs := str(raw.get("round_state", "active"))
 	out["round_state"] = rs if VALID_ROUND_STATES.has(rs) else "active"
 	out["rounds_played"] = maxi(0, int(raw.get("rounds_played", 0)))
 	out["welcomed"] = bool(raw.get("welcomed", false))
+
+	var vs_clean := {}
+	var raw_vs = raw.get("variant_states", null)
+	if typeof(raw_vs) == TYPE_DICTIONARY:
+		for v in VALID_VARIANTS:
+			vs_clean[v] = _sanitize_variant_entry(v, (raw_vs as Dictionary).get(v, null))
+	else:
+		# Backward-compatible migration from pre-Round-3 single-variant save
+		for v in VALID_VARIANTS:
+			vs_clean[v] = default_variant_state(v)
+		vs_clean[variant] = _sanitize_variant_entry(variant, {
+			"initialized": true,
+			"toy_index": out["toy_index"],
+			"target_basket_id": out["target_basket_id"],
+			"swap_pair": out["swap_pair"],
+			"swap_dir": out["swap_dir"],
+			"round_state": out["round_state"],
+			"open_baskets": [],
+			"swapped": false,
+			"in_search": false,
+		})
+	out["variant_states"] = vs_clean
 	return out
