@@ -239,7 +239,7 @@ func _sync_visuals() -> void:
 	if is_instance_valid(builder):
 		builder.sync_from_state(state.placed_parts, state.decorations, carried_id, carried_kind)
 	if is_instance_valid(replay_btn):
-		replay_btn.visible = state.is_finished()
+		replay_btn.visible = state.is_complete()
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(mira):
@@ -540,9 +540,18 @@ func _dist_xz(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 func replay_treehouse() -> void:
-	if not state.is_finished():
-		return
+	if _parent_overlay.visible:
+		_toggle_parent_menu()
+	_active_snap_count = 0
+	_hammer_flourish_timer = 0.0
+	if mira.animator:
+		mira.animator.set_hammer_state("idle")
+		mira.animator.set_hammer_visible(false)
 	delivery_count = 0
+	fit_count = 0
+	doorstep_visit_count = 0
+	putdown_count = 0
+	mismatch_count = 0
 	get_node("PlayFeedback").clear()
 	GameState.release_all_gameplay_inputs()
 	_clear_touch_holds()
@@ -637,7 +646,7 @@ func _build_hud() -> void:
 	home_btn.pressed.connect(go_home)
 	hud_layer.add_child(home_btn)
 
-	# 1b. Pictorial Replay / Build Again button — appears ONLY once the treehouse is BOTH built AND decorated!
+	# 1b. Build again from any completed structure, including older one-decoration saves.
 	replay_btn = Button.new()
 	replay_btn.name = "TreehouseReplayButton"
 	replay_btn.icon = load("res://assets/ui/replay_icon.svg") as Texture2D
@@ -907,6 +916,19 @@ func _build_parent_menu() -> void:
 			_caption_panel.visible = false
 	)
 	vbox.add_child(cb_cap)
+
+	# Parents can start over even before all four parts have been fitted.
+	var restart := Button.new()
+	restart.name = "RestartTreehouse"
+	restart.text = "Xây lại từ đầu"
+	restart.icon = replay_btn.icon
+	restart.expand_icon = true
+	restart.custom_minimum_size.y = 52
+	restart.focus_mode = Control.FOCUS_NONE
+	_apply_font(restart, 18)
+	restart.add_theme_stylebox_override("normal", _make_btn_style(Color("ad5315"), Color("ffd684"), 14, 2))
+	restart.pressed.connect(replay_treehouse)
+	vbox.add_child(restart)
 
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER

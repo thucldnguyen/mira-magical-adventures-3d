@@ -37,10 +37,11 @@ func _run_all() -> void:
 	await _test_physical_walk_and_interactions()
 	await _test_reopen_after_two_and_home_during_snap()
 	await _test_return_and_housewarming()
+	await _test_legacy_replay_and_parent_restart()
 	await _test_touch_dpad_and_hud_hygiene()
 
 	# Clean up all temporary test save files
-	for suffix in ["_24", "_bak", "_walk", "_two", "_done", "_touch"]:
+	for suffix in ["_24", "_bak", "_walk", "_two", "_done", "_touch", "_restart"]:
 		TreehouseState.delete_save_files(_test_save_base + suffix + ".json")
 
 	SaveManager.save_enabled = orig_save_enabled
@@ -420,6 +421,37 @@ func _test_return_and_housewarming() -> void:
 	restored.replay_btn.pressed.emit()
 	_expect(restored.state.placed_parts.is_empty() and restored.state.decorations.is_empty() and not restored.replay_btn.visible, "Build again starts clean")
 	restored.queue_free()
+	await get_tree().physics_frame
+
+func _test_legacy_replay_and_parent_restart() -> void:
+	var path := _test_save_base + "_restart.json"
+	TreehouseState.delete_save_files(path)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"version":1, "placed_parts":["roof","ladder","window","platform"], "decoration":"planter"}))
+	file.close()
+	var act := _spawn_activity(path)
+	await get_tree().physics_frame
+	_expect(act.replay_btn.is_visible_in_tree() and not act.state.is_finished(), "Legacy built house offers replay before housewarming")
+	_expect(act.state.decorations == ["planter"], "Opening the old save keeps its flowerpot")
+	act.replay_btn.pressed.emit()
+	await get_tree().physics_frame
+	var readback := TreehouseState.new(path)
+	_expect(readback.load_state() and readback.placed_parts.is_empty() and readback.decorations.is_empty(), "Replay persists an empty treehouse")
+	for id in TreehouseState.PART_IDS:
+		_expect(act.builder._supply_nodes[id].visible, "Replay restores " + id)
+	act._pick_up_item("part", "roof", TreehouseBuilder.SUPPLY_POS.roof)
+	act._commit_part_fit("roof")
+	_expect(act.state.is_part_placed("roof") and not act.replay_btn.visible, "One part fitted before parent restart")
+	act._toggle_parent_menu()
+	var restart := act._parent_overlay.find_child("RestartTreehouse", true, false) as Button
+	_expect(restart.is_visible_in_tree(), "Parent restart available mid-build")
+	restart.pressed.emit()
+	_expect(not get_tree().paused and not act._parent_overlay.visible, "Parent restart resumes play")
+	for i in 36:
+		await get_tree().physics_frame
+	_expect(act._active_snap_count == 0 and act.state.placed_parts.is_empty() and act.builder._supply_nodes.roof.visible, "No stale snap after restart")
+	_expect(readback.load_state() and readback.placed_parts.is_empty(), "Parent restart survives reopening")
+	act.queue_free()
 	await get_tree().physics_frame
 
 func _test_touch_dpad_and_hud_hygiene() -> void:
