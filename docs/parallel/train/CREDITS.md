@@ -17,7 +17,11 @@ All new assets added by this branch live strictly under `activities/train/assets
 | **Crystal River Scenery** | `res://assets/kaykit/buildings/blue/building_watermill_blue.gltf`, `waterlily_A.gltf`, `waterplant_B.gltf`, `hills_A_trees.gltf`; `res://assets/quaternius/{CommonTree_3,CommonTree_5,CherryBlossom_5,Bush_Common_Flowers,Flower_3_Group,Rock_Big_1}.gltf` | CC0 1.0 | Unmodified background scenery placed cleanly outside the walkable platform. |
 | **Shaders, UI Icons & SFX** | `res://shaders/{terrain,water}.gdshader`, `res://assets/ui/{chief.png,home_icon.svg,replay_icon.svg,gear_icon.svg,arrow_*.svg}`, `res://assets/audio/sfx/{rabbit_hop,land_soft,impact_wood_light_000,flower_bloom,stone_chime,reunion_fanfare,bird_chirp,cheer}.*` | Project / CC0 1.0 | Reused directly via existing paths and `AudioManager`. |
 
-## Original Activity Props & Menu Art
+## Station props
 
-- **Procedural Station Props** (`activities/train/train_props.gd`): High-contrast procedural `ImageTexture` patterns (blue waves, golden dots, circle emblem, triangle emblem), patterned hats, shaped suitcases, wooden station bench, mode pedestals, brass train bell, and 7-band rainbow arch with cloud bases.
-- **Menu Card Illustration (`activities/train/card.png`)**: **Pending** — Antigravity's built-in image generator (`gemini-nano-banana-3`) returned `HTTP 503: No capacity available` during this run. Per `docs/parallel/README.md` rule 6, no vector placeholder or gameplay substitute was committed; the playable scene and tests are complete and ready for card painting once image generation capacity returns.
+The hats, travel labels, platform surface, bench and bell use local procedural materials or geometry. Doors reuse the Kenney Fantasy Town door leaf with a brass porthole. See [shared credits](../../../THIRD_PARTY_ASSETS.md) for the unmodified Poly Pizza models, licenses, authors and runtime changes. Keep the credits with both exports.
+
+| File | SHA-256 |
+|---|---|
+| suitcase.glb | 362207d61cd72074040ed29b7c1f42991370388464589d07ad0ca8095aa816a5 |
+| rainbow.glb | 9987ba9c5d25df4dc5cc23120c013dbaefbedffc6ad3db67c4dc7dfc61bbd2d1 |

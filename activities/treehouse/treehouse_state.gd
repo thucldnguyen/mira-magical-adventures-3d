@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Pure logic & durable versioned persistence for Mira's Treehouse (Activity 6).
-# - Stores ONLY completed part IDs and active decoration ID.
+# - Stores ONLY completed part IDs and installed decorations.
 # - Never stores held item, world transforms, or timer state.
 # - Atomic temp-write + backup + recovery; respects SaveManager.save_enabled and replay.
 # - Supports injectable test save path so family saves are never touched.
@@ -14,7 +14,14 @@ const DECORATION_IDS: Array[String] = ["planter", "bunting", "lantern"]
 
 var save_path: String = DEFAULT_SAVE_PATH
 var placed_parts: Array[String] = []
-var decoration: String = ""
+var decorations: Array[String] = []
+# Keep the most recent ornament readable by the original valley snapshot.
+var decoration: String:
+	get:
+		return "" if decorations.is_empty() else decorations.back()
+
+func is_finished() -> bool:
+	return is_complete() and decorations.size() == DECORATION_IDS.size()
 var last_load_recovered_from_backup: bool = false
 
 func _init(p_save_path: String = DEFAULT_SAVE_PATH) -> void:
@@ -46,18 +53,18 @@ func try_place_part(carried_part_id: String, socket_id: String, persist: bool = 
 	return true
 
 func set_decoration(decor_id: String, persist: bool = true) -> bool:
-	if decor_id != "" and not DECORATION_IDS.has(decor_id):
+	if not DECORATION_IDS.has(decor_id):
 		return false
-	if decoration == decor_id:
+	if decorations.has(decor_id):
 		return false
-	decoration = decor_id
+	decorations.append(decor_id)
 	if persist:
 		save()
 	return true
 
 func reset_in_memory() -> void:
 	placed_parts.clear()
-	decoration = ""
+	decorations.clear()
 	last_load_recovered_from_backup = false
 
 func to_dict() -> Dictionary:
@@ -65,6 +72,7 @@ func to_dict() -> Dictionary:
 		"version": SAVE_VERSION,
 		"placed_parts": placed_parts.duplicate(),
 		"decoration": decoration,
+		"decorations": decorations.duplicate(),
 	}
 
 func from_dict(data: Variant) -> bool:
@@ -87,7 +95,14 @@ func from_dict(data: Variant) -> bool:
 	var clean_decor := raw_decor if DECORATION_IDS.has(raw_decor) else ""
 
 	placed_parts = clean_parts
-	decoration = clean_decor
+	decorations.clear()
+	var saved = dict.get("decorations", [])
+	if saved is Array:
+		for id in saved:
+			if id is String and DECORATION_IDS.has(id) and not decorations.has(id):
+				decorations.append(id)
+	if decorations.is_empty() and not clean_decor.is_empty():
+		decorations.append(clean_decor)
 	return true
 
 func _can_access_disk() -> bool:

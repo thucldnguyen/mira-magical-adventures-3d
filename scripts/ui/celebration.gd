@@ -1,6 +1,7 @@
 extends Node2D
 
 const COLORS := [Color("ff5578"),Color("ff9d41"),Color("ffe353"),Color("53e7a0"),Color("35ccfc"),Color("7a87ff"),Color("dc83fc")]
+var draw_rainbow := true
 var events: Array[Dictionary] = []
 var sound_wait := 0.0
 
@@ -70,8 +71,9 @@ func _festival(size: Vector2,t: float,still: bool) -> void:
 	var a := smoothstep(0,0.32,t)*(1.0-smoothstep(2.48,3.36,t))
 	var mid := Vector2(size.x*0.5,size.y*0.56)
 	var span := 1.0 if still else smoothstep(0,0.70,t)
-	for i in 7:
-		draw_arc(mid,size.y*0.52-i*9.0,PI*1.14,PI*(1.14+0.72*span),64,Color(COLORS[i],a*0.88),9.5,true)
+	if draw_rainbow:
+		for i in 7:
+			draw_arc(mid,size.y*0.52-i*9.0,PI*1.14,PI*(1.14+0.72*span),64,Color(COLORS[i],a*0.88),9.5,true)
 	for i in 6:
 		var side := 1 if i%2==0 else -1
 		var x := (0.5+side*(0.29+0.053*(i/2)))*size.x

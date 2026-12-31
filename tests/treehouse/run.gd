@@ -36,7 +36,7 @@ func _run_all() -> void:
 	_test_backup_recovery_and_snapshot()
 	await _test_physical_walk_and_interactions()
 	await _test_reopen_after_two_and_home_during_snap()
-	await _test_return_after_completion_and_decor_swaps()
+	await _test_return_and_housewarming()
 	await _test_touch_dpad_and_hud_hygiene()
 
 	# Clean up all temporary test save files
@@ -89,6 +89,17 @@ func _test_all_24_orders_and_sanitization() -> void:
 		_expect(st.is_complete(), "Order %s must complete treehouse" % str(order))
 		_expect(st.placed_parts.size() == 4, "Exactly 4 unique parts required")
 
+	for order in _permutations(TreehouseState.DECORATION_IDS):
+		var house := TreehouseState.new(path)
+		house.from_dict({"version":1,"placed_parts":TreehouseState.PART_IDS,"decoration":order[0]})
+		_expect(house.decorations == [order[0]], "Import legacy single decoration")
+		house.set_decoration(order[1], false)
+		_expect(not house.is_finished() and not house.set_decoration(order[1], false), "Two unique deliveries do not finish")
+		var saved := house.to_dict()
+		house.reset_in_memory()
+		house.from_dict(saved)
+		_expect(house.set_decoration(order[2], false) and house.is_finished(), "Finish any order after reload")
+
 	# Sanitize unknown IDs and deduplicate
 	var st_san := TreehouseState.new(path)
 	var ok := st_san.from_dict({
@@ -102,7 +113,7 @@ func _test_all_24_orders_and_sanitization() -> void:
 	_expect(st_san.decoration == "", "Unknown decoration should sanitize to empty")
 	var exported := st_san.to_dict()
 	_expect(not exported.has("held_item"), "Exported save must never persist held item")
-	_expect(exported.keys().size() == 3, "Exported save has only version, placed_parts, decoration")
+	_expect(exported.has("decorations"), "Save includes all installed decorations")
 
 func _test_backup_recovery_and_snapshot() -> void:
 	var path := _test_save_base + "_bak.json"
@@ -232,14 +243,14 @@ func _test_physical_walk_and_interactions() -> void:
 	_expect(joy_events.size() == 4, "Expected exactly 4 joy emissions for 4 fits, got %d" % joy_events.size())
 	if joy_events.size() == 4:
 		_expect(not bool(joy_events[0]["finale"]) and not bool(joy_events[1]["finale"]) and not bool(joy_events[2]["finale"]), "First 3 fits emit non-finale joy")
-		_expect(bool(joy_events[3]["finale"]), "4th completion fit emits finale=true joy")
+		_expect(not bool(joy_events[3]["finale"]), "Fourth fit starts decorating without an early finale")
 
 	# Let snap finish and verify lived-in finish (window glow + resident rabbit + doorstep mat)
 	for _f in range(45):
 		await get_tree().physics_frame
 	_expect(act.builder._window_light.visible, "Warm window light visible on completion")
 	_expect(act.builder._resident_root.visible, "Golden Rabbit resident visible on completion")
-	_expect(act.builder._doorstep_pad.visible, "Doorstep visit pad visible on completion")
+	_expect(not act.builder._doorstep_pad.visible, "Keep porch the only target until decorated")
 
 	act.queue_free()
 	await get_tree().physics_frame
@@ -296,7 +307,7 @@ func _test_reopen_after_two_and_home_during_snap() -> void:
 	act2.queue_free()
 	await get_tree().physics_frame
 
-func _test_return_after_completion_and_decor_swaps() -> void:
+func _test_return_and_housewarming() -> void:
 	var path := _test_save_base + "_done.json"
 	TreehouseState.delete_save_files(path)
 	var pre := TreehouseState.new(path)
@@ -311,7 +322,7 @@ func _test_return_after_completion_and_decor_swaps() -> void:
 	await get_tree().physics_frame
 	_expect(act.state.is_complete(), "Returning after completion restores all 4 parts")
 	_expect(act.builder._resident_root.visible and act.builder._window_light.visible, "Lived-in finish restored on revisit")
-	_expect(act.builder._doorstep_pad.visible, "Doorstep visit pad restored on revisit")
+	_expect(not act.builder._doorstep_pad.visible, "Decorating resumes before visits")
 	_expect(joy_events.is_empty(), "Reloading a completed treehouse must NOT emit joy")
 
 	# Verify post-completion Labrador help uses treehouse.decorate (NOT home.exit) and matches visual hint!
@@ -347,21 +358,29 @@ func _test_return_after_completion_and_decor_swaps() -> void:
 	_expect(act.carried_id == "bunting", "Picked up bunting")
 	_expect(await _walk_to(act, Vector3(-3.05, 0.0, 1.8)), "Step into open lane with bunting")
 	_expect(await _walk_to(act, Vector3(3.15, 0.0, 1.8)), "Cross to porch lane")
-	_expect(await _walk_to(act, TreehouseBuilder.PORCH_DECOR_POS), "Swap to bunting")
-	_expect(act.state.decoration == "bunting", "Bunting replaced planter")
-	_expect(act.builder._decor_stand_nodes["planter"].visible, "Replaced planter returned to stand")
+	_expect(await _walk_to(act, TreehouseBuilder.PORCH_DECOR_POS), "Install bunting")
+	_expect(act.state.decoration == "bunting", "Bunting installed")
+	_expect(not act.builder._decor_stand_nodes["planter"].visible and act.builder._decor_porch_nodes["planter"].visible, "Planter stays installed")
 
 	_expect(await _walk_to(act, Vector3(3.15, 0.0, 1.8)), "Step to open lane")
 	_expect(await _walk_to(act, Vector3(-0.95, 0.0, 1.8)), "Align above lantern")
 	_expect(await _walk_to(act, TreehouseBuilder.DECOR_STAND_POS["lantern"]), "Walk to lantern")
 	_expect(act.carried_id == "lantern", "Picked up lantern")
-	_expect(await _walk_to(act, TreehouseBuilder.PORCH_DECOR_POS), "Swap to lantern")
-	_expect(act.state.decoration == "lantern", "Lantern replaced bunting (2nd replacement)")
-	_expect(act.decor_swap_count == 3, "All 3 decoration placements recorded")
-	_expect(act.state.is_complete(), "Swapping decorations never loses treehouse structure")
-	_expect(joy_events.size() == 3, "Each decoration placement/swap emits joy (expected 3, got %d)" % joy_events.size())
+	_expect(await _walk_to(act, TreehouseBuilder.PORCH_DECOR_POS), "Install lantern")
+	_expect(act.state.decoration == "lantern", "Lantern installed")
+	_expect(act.delivery_count == 3, "All 3 decoration placements recorded")
+	_expect(act.state.is_complete(), "Installing decorations never loses treehouse structure")
+	_expect(joy_events.size() == 3, "Each decoration placement emits joy (expected 3, got %d)" % joy_events.size())
 
+	_expect(not joy_events[0].finale and not joy_events[1].finale and joy_events[2].finale, "Exactly one housewarming, after the third delivery")
+	_expect(act.replay_btn.visible and not act.builder._porch_pad.visible, "Finished yard offers replay and retires the porch target")
+	for id in TreehouseState.DECORATION_IDS:
+		_expect(act.builder._decor_porch_nodes[id].visible, "Kept " + id)
+	for guest in act.builder._guest_nodes:
+		_expect(guest.root.visible, "Housewarming guest " + guest.id)
 	# Reusable completed play space: doorstep visits cycle friendly existing guests & playful window light!
+	_expect(act.doorstep_visit_count == 0, "Last delivery never triggers a visit")
+	_expect(await _walk_to(act, Vector3(2.0,0,3.4)), "Move away after party before a visit")
 	var initial_guest: String = act.builder.get_active_guest_id()
 	var initial_theme: int = act.builder.get_window_theme_index()
 	_expect(await _walk_to(act, TreehouseBuilder.DOORSTEP_VISIT_POS), "Walk onto doorstep welcome mat (visit 1)")
@@ -392,6 +411,15 @@ func _test_return_after_completion_and_decor_swaps() -> void:
 	_expect(act.state.is_complete() and act.state.decoration == "lantern", "Home mid-visit preserves completed treehouse & lantern")
 
 	act.queue_free()
+	await get_tree().physics_frame
+
+	var restored := _spawn_activity(path)
+	await get_tree().physics_frame
+	_expect(restored.state.is_finished() and restored.replay_btn.visible, "All ornaments survive reload")
+	_expect(restored.get_node("PlayFeedback").showpiece.events.is_empty(), "No duplicate party on reload")
+	restored.replay_btn.pressed.emit()
+	_expect(restored.state.placed_parts.is_empty() and restored.state.decorations.is_empty() and not restored.replay_btn.visible, "Build again starts clean")
+	restored.queue_free()
 	await get_tree().physics_frame
 
 func _test_touch_dpad_and_hud_hygiene() -> void:

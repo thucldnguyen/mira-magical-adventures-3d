@@ -61,10 +61,10 @@ func _build_window_bay() -> void:
 	bm.size = Vector3(1.22, 1.04, 0.10)
 	back.mesh = bm
 	_glow_lamp_mat = StandardMaterial3D.new()
-	_glow_lamp_mat.albedo_color = Color(0.64, 0.52, 0.36)
+	_glow_lamp_mat.albedo_color = Color("28445a")
 	_glow_lamp_mat.emission_enabled = true
-	_glow_lamp_mat.emission = Color(0.92, 0.78, 0.48)
-	_glow_lamp_mat.emission_energy_multiplier = 0.14
+	_glow_lamp_mat.emission = Color("f1ad5e")
+	_glow_lamp_mat.emission_energy_multiplier = 0.035
 	back.material_override = _glow_lamp_mat
 	back.position = Vector3(0.0, 0.0, -0.10)
 	_window_frame.add_child(back)
@@ -109,9 +109,9 @@ func _build_door_and_cue() -> void:
 	_mat_node = MeshInstance3D.new()
 	_mat_node.name = "BoardingMat"
 	var mm := BoxMesh.new()
-	mm.size = Vector3(1.55, 0.04, 0.95)
+	mm.size = Vector3(1.32, 0.12, 0.48)
 	_mat_node.mesh = mm
-	_mat_node.position = Vector3(-0.68, 0.03, 1.56)
+	_mat_node.position = Vector3(-0.68, 0.06, 1.16)
 	_mat_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_mat_node)
 
@@ -134,8 +134,8 @@ func apply_rule_visual(p_rule: String, p_trait: String) -> void:
 	for c in _mat_node.get_children():
 		c.queue_free()
 
-	var door_w := 1.06
-	var door_h := 1.58
+	var door_w := 1.26
+	var door_h := 1.82
 	var mat_scale := Vector3.ONE
 	var door_mat: StandardMaterial3D
 	var face_mat: StandardMaterial3D = null
@@ -160,21 +160,54 @@ func apply_rule_visual(p_rule: String, p_trait: String) -> void:
 
 	# Hinged wooden carriage door panel with brass knob and tasteful framed inset emblem!
 	_door_pivot.position = Vector3(-door_w * 0.5, 0.0, 0.02)
-	var d_box := BoxMesh.new()
-	d_box.size = Vector3(door_w, door_h, 0.10)
-	_door_panel.mesh = d_box
-	_door_panel.material_override = Props.make_solid_material(Color(0.46, 0.32, 0.20), 0.76) if rule_id != "size" else door_mat
-	_door_panel.position = Vector3(door_w * 0.5, door_h * 0.5, 0.0)
+	# Reuse Kenney's actual wooden door leaf. Center it about the hinge assembly.
+	var wall := preload("res://activities/treehouse/assets/wallWoodDoor.glb").instantiate()
+	var leaf := wall.find_child("door", true, false) as MeshInstance3D
+	_door_panel.mesh = leaf.mesh
+	wall.free()
+	var size := _door_panel.mesh.get_aabb().size
+	var basis := Basis(Vector3.UP, PI / 2).scaled(Vector3(door_w / size.z, door_h / size.y, 0.1 / size.x))
+	_door_panel.transform = Transform3D(basis, Vector3(door_w / 2, door_h / 2, 0) - basis * _door_panel.mesh.get_aabb().get_center())
+	_door_panel.material_override = door_mat if rule_id == "size" else Props.make_solid_material(Color("315256"))
+	var details := Node3D.new()
+	_door_panel.add_child(details)
+	details.transform = _door_panel.transform.affine_inverse().translated_local(Vector3(door_w / 2, door_h / 2, 0))
 
-	# Tasteful inset cue plaque on the door panel (framed in oak, never screaming edge-to-edge!)
-	if face_mat != null:
-		var q := MeshInstance3D.new()
-		var qm := QuadMesh.new()
-		qm.size = Vector2(door_w * 0.80, door_h * 0.76)
-		q.mesh = qm
-		q.material_override = face_mat
-		q.position = Vector3(0.0, 0.04, 0.056)
-		_door_panel.add_child(q)
+	# One brass porthole per door. Keep the step below it quiet.
+	var port := MeshInstance3D.new()
+	var ring := TorusMesh.new()
+	var radius := minf(door_w * 0.44, door_h * 0.31)
+	ring.outer_radius = radius
+	ring.inner_radius = radius * 0.80
+	port.mesh = ring
+	port.rotation.x = PI / 2
+	port.position = Vector3(0, door_h * 0.105, 0.095)
+	port.material_override = Props.make_solid_material(Color("dbb271"), 0.5)
+	details.add_child(port)
+	var glass := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = radius * 0.89
+	disc.bottom_radius = disc.top_radius
+	disc.height = 0.02
+	glass.mesh = disc
+	glass.rotation.x = PI / 2
+	glass.position = port.position
+	if rule_id != "size":
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE * radius * 1.84
+		glass.mesh = q
+		glass.rotation.x = 0
+		var label := Props.get_pattern_texture(target_trait).get_image()
+		for y in label.get_height():
+			for x in label.get_width():
+				if Vector2(x, y).distance_to(Vector2(64,64)) > 62:
+					label.set_pixel(x, y, Color.TRANSPARENT)
+		face_mat.albedo_texture = ImageTexture.create_from_image(label)
+		face_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	else:
+		face_mat = Props.make_solid_material(Color("acd5da"))
+	glass.material_override = face_mat
+	details.add_child(glass)
 
 	# Matte brass carriage door knob
 	var knob := MeshInstance3D.new()
@@ -183,8 +216,8 @@ func apply_rule_visual(p_rule: String, p_trait: String) -> void:
 	ks.height = 0.13
 	knob.mesh = ks
 	knob.material_override = Props.make_solid_material(Color(0.86, 0.70, 0.28), 0.42, 0.25)
-	knob.position = Vector3(door_w * 0.38, -0.05, 0.08)
-	_door_panel.add_child(knob)
+	knob.position = Vector3(door_w * 0.32, -door_h * 0.23, 0.08)
+	details.add_child(knob)
 
 	# Warm dark-oak arched carriage door frame surround
 	var trim_mat := Props.make_solid_material(Color(0.38, 0.26, 0.16), 0.78)
@@ -207,23 +240,12 @@ func apply_rule_visual(p_rule: String, p_trait: String) -> void:
 
 	# Subtle bordered welcome mat on the oak platform
 	_mat_node.scale = mat_scale
-	_mat_node.material_override = trim_mat
+	_mat_node.material_override = Props.make_solid_material(Color("b58955"))
 	_mat_node.visible = true
-	if face_mat != null:
-		var mq := MeshInstance3D.new()
-		var mqm := PlaneMesh.new()
-		mqm.size = Vector2(1.30, 0.74)
-		mq.mesh = mqm
-		mq.material_override = face_mat
-		mq.position = Vector3(0.0, 0.025, 0.0)
-		mq.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_mat_node.add_child(mq)
-	else:
-		_mat_node.material_override = door_mat
 
 	# Tint window lamp softly warm
 	if _glow_lamp_mat:
-		_glow_lamp_mat.emission_energy_multiplier = 0.14
+		_glow_lamp_mat.emission_energy_multiplier = 0.035
 
 func get_door_world_pos() -> Vector3:
 	return to_global(Vector3(-0.68, 0.0, 1.56))
@@ -233,7 +255,7 @@ func get_window_seat_node() -> Node3D:
 
 func set_illuminated(active: bool) -> void:
 	if _glow_lamp_mat:
-		_glow_lamp_mat.emission_energy_multiplier = 0.52 if active else (0.28 if occupied else 0.14)
+		_glow_lamp_mat.emission_energy_multiplier = 0.52 if active else (0.28 if occupied else 0.035)
 
 func set_mat_visible(vis: bool) -> void:
 	if _mat_node:

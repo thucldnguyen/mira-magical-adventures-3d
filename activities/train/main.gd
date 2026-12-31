@@ -20,16 +20,16 @@ const LOCOMOTIVE_MODEL := "res://activities/train/assets/train-locomotive-a.glb"
 const TRACK_MODEL := "res://activities/train/assets/track-detailed.glb"
 
 const PLAY_MIN := Vector2(-8.6, -2.55)
-const PLAY_MAX := Vector2(8.4, 5.75)
+const PLAY_MAX := Vector2(8.4, 7.35)
 
 const MIRA_SPAWN := Vector3(-1.40, 0.0, 2.05)
 const TRAIN_Z := -4.15
 const CARRIAGE_X := [-4.30, 0.10]
 const LOCOMOTIVE_X := 4.55
-const TUNNEL_POS := Vector3(8.8, 0.0, TRAIN_Z)
+const TUNNEL_POS := Vector3(0.0, 1.8, 4.35)
 
-const BENCH_POS := Vector3(-1.40, 0.0, 5.05)
-const WAIT_SLOTS := [Vector3(-4.25, 0.0, 3.65), Vector3(1.45, 0.0, 3.65)]
+const BENCH_POS := Vector3(-1.40, 0.0, 6.5)
+const WAIT_SLOTS := [Vector3(-4.25, 0.0, 4.35), Vector3(1.45, 0.0, 4.35)]
 const BELL_POS := Vector3(5.45, 0.0, -1.05)
 
 const JOIN_RADIUS := 1.25
@@ -105,6 +105,8 @@ var _touch_holds: Dictionary = {}
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	GameState.active_activity = "train"
+	# Keep the balloons and fireworks. The train supplies its own 3D rainbow.
+	$PlayFeedback.showpiece.draw_rainbow = false
 	GameState.release_all_gameplay_inputs()
 	AudioManager.set_flight_hum(false)
 	AudioManager.clear_dialogue_queue()
@@ -201,14 +203,14 @@ func _build_lighting_and_station() -> void:
 	var plat := MeshInstance3D.new()
 	plat.name = "StationPlatform"
 	var pmesh := BoxMesh.new()
-	pmesh.size = Vector3(18.6, 0.06, 8.8)
+	pmesh.size = Vector3(18.6, 0.06, 10.5)
 	plat.mesh = pmesh
 	var plat_mat := StandardMaterial3D.new()
 	plat_mat.albedo_texture = Props.get_platform_texture()
 	plat_mat.uv1_scale = Vector3(8.5, 4.2, 1.0)
 	plat_mat.roughness = 0.90
 	plat.material_override = plat_mat
-	plat.position = Vector3(-0.2, 0.01, 1.65)
+	plat.position = Vector3(-0.2, 0.01, 2.5)
 	plat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(plat)
 
@@ -249,7 +251,7 @@ func _build_lighting_and_station() -> void:
 	_spawn_scenery("res://assets/quaternius/CommonTree_5.gltf", Vector3(-11.0, 0.0, 3.6), 1.5, 1.1)
 	_spawn_scenery("res://assets/quaternius/Bush_Common_Flowers.gltf", Vector3(-9.9, 0.0, 1.6), 1.25, 0.3)
 	_spawn_scenery("res://assets/quaternius/Bush_Common_Flowers.gltf", Vector3(9.4, 0.0, 2.8), 1.25, 1.6)
-	for fp in [Vector3(-9.5, 0.0, 4.4), Vector3(7.6, 0.0, 4.8), Vector3(-6.2, 0.0, -4.2), Vector3(3.0, 0.0, -4.2)]:
+	for fp in [Vector3(-9.5, 0.0, 4.4), Vector3(10.1, 0.0, 4.8)]:
 		_spawn_scenery("res://assets/quaternius/Flower_3_Group.gltf", fp, 1.35, fp.x)
 
 	for stone in [Vector3(-10.4, 0, -4.5), Vector3(-4.0, 0, -10.2), Vector3(4.5, 0, -10.2), Vector3(10.6, 0, 4.5), Vector3(-9.8, 0, 5.8)]:
@@ -369,10 +371,11 @@ func _build_train_and_props() -> void:
 		car.setup(i, current_rule, _get_slot_trait(i))
 		carriages.append(car)
 
-	# 2. Rainbow Tunnel Arch over the eastern track
+	# 2. The rainbow fills the empty platform when everyone rides.
 	_tunnel_node = Props.build_rainbow_tunnel()
 	_tunnel_node.position = TUNNEL_POS
 	add_child(_tunnel_node)
+	_tunnel_node.hide()
 
 	# 3. Starting Drop-off Bench
 	_bench_node = Props.build_station_bench()
@@ -616,6 +619,7 @@ func trigger_rainbow_ride() -> bool:
 		return false
 	AudioManager.cancel_line("train.bell")
 	is_riding = true
+	_tunnel_node.show()
 	_bell_swing_timer = 1.4
 	AudioManager.play_sfx("reunion_fanfare", 0.72, 1.08)
 	AudioManager.play_sfx("stone_chime", 0.58, 1.24)
@@ -644,7 +648,7 @@ func trigger_rainbow_ride() -> bool:
 		_ride_tween.tween_interval(1.8)
 		_ride_tween.tween_callback(_finish_rainbow_ride)
 	else:
-		# Normal motion: Mira hops aboard, train whistles & rolls through the Rainbow Arch with sparkles!
+		# Normal motion: Mira hops aboard, train whistles and departs above the rainbow!
 		_ride_tween = create_tween()
 		_ride_tween.tween_property(mira, "position", Vector3.ZERO, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_ride_tween.parallel().tween_property(mira, "rotation:y", 0.0, 0.35)
@@ -659,8 +663,8 @@ func trigger_rainbow_ride() -> bool:
 			_cheer_seated_passengers()
 			if vfx:
 				var tun_cols: Array[Color] = [Color.RED, Color.ORANGE, Color.YELLOW, Color.GREEN, Color.CYAN, Color.VIOLET]
-				vfx.spawn_burst(TUNNEL_POS + Vector3(0, 1.8, 0.6), tun_cols, 28, 4.4, 0.90, 0.09, 3.0)
-			joy.emit(TUNNEL_POS + Vector3(0.0, 1.6, 0.0), true)
+				vfx.spawn_burst(TUNNEL_POS, tun_cols, 28, 4.4, 0.90, 0.09, 3.0)
+			joy.emit(TUNNEL_POS, true)
 		)
 		_ride_tween.tween_property(train_root, "position:x", 18.8, 1.15).set_trans(Tween.TRANS_LINEAR)
 		_ride_tween.tween_callback(func():
@@ -673,6 +677,8 @@ func trigger_rainbow_ride() -> bool:
 	return true
 
 func _finish_rainbow_ride() -> void:
+	if is_instance_valid(_tunnel_node):
+		_tunnel_node.hide()
 	is_riding = false
 	ride_completed_count += 1
 	_ride_tween = null
@@ -690,6 +696,8 @@ func _cancel_ride_effects() -> void:
 		_ride_tween.kill()
 	_ride_tween = null
 	var was_on_train := mira_on_train
+	if is_instance_valid(_tunnel_node):
+		_tunnel_node.hide()
 	is_riding = false
 	if is_instance_valid(train_root):
 		train_root.position = Vector3(0.0, 0.08, TRAIN_Z)

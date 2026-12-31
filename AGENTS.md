@@ -8,6 +8,9 @@ Mira is Thuc’s daughter and the sole player, age three. Neon is the Gemini mod
 
 ## Standing decisions for every agent
 
+- Maximize usable walking space in every activity. Lay out the playable routes first. Keep decorative rivers, grass margins, rocks and trees at the edges. Give Mira room to turn, pass behind friends and take a real walk from pickup to destination. Check the farthest positions and touch controls at laptop and phone aspect ratios. Never shrink play into a fenced box.
+- Give each task a clear wordless ending. Retire used targets, reward progress without covering the next action, and reserve the biggest celebration for the actual finish. In Treehouse, fit four parts and keep all three decorations in any order before the housewarming. Replay is optional and Home is always available.
+
 - Walking must never switch a game or rule. Use the shared illustrated selector, keep Home accessible, release held movement, and preserve each mode independently. Missing Toys shuffle has three baskets and three exchanges. Preserve the two-basket arrows picture and exact Watch Again draw.
 - Give every real success a visible, audible consequence. Make milestones feel special with the shared joy signal, layered local effects and playful animation. Avoid duplicate rewards on replay, reload, standing still or restoring a mode. Keep controls usable, Labrador audible and reduced motion meaningful.
 

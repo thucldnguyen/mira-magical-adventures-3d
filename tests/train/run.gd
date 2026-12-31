@@ -271,9 +271,12 @@ func _ready() -> void:
 	check(train._bell_swing_timer > 0.0, "Bell swings visibly on train.bell help")
 
 	# Walk to bell -> Mira's actual model boards train, rolls through Rainbow Arch, emits joy(finale=true)!
+	check(not train._tunnel_node.visible, "No rainbow while sorting")
+	check(train.PLAY_MAX.y - train.PLAY_MIN.y > 9.5, "Long open platform")
 	var joy_before_ride := joy_events.size()
 	await walk_to(Vector3(0.0, 0.0, 1.25), 200, 0.40)
 	await walk_to(train.BELL_POS, 240, 0.70)
+	check(train._tunnel_node.visible, "Rainbow appears when riding")
 	check(train.is_riding, "Walking to bell started magical rainbow ride")
 	check(train.mira_on_train and hero.get_parent() == train._mira_ride_anchor, "Mira's actual model boarded locomotive deck")
 	check(not hero.is_physics_processing(), "Ground physics paused cleanly while Mira rides train")
@@ -293,6 +296,7 @@ func _ready() -> void:
 	check(Input.is_action_pressed("move_right"), "Simulated touch hold pressed move_right")
 	train._cancel_ride_effects()
 	train._clear_touch_holds()
+	check(not train._tunnel_node.visible, "Rainbow retires when ride stops")
 	check(not train.is_riding and not train.mira_on_train, "Mid-ride exit/cancel stopped ride cleanly")
 	check(hero.get_parent() == train, "Mira reparented back to station root on mid-ride exit")
 	check(hero.is_physics_processing(), "Mira controls restored after mid-ride exit")

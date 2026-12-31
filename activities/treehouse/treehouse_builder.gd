@@ -4,7 +4,7 @@ extends Node3D
 # Kenney Platformer Kit + existing Quaternius tree & Golden Rabbit resident.
 # - Stable timber support frame so any of the 24 placement orders looks plausible.
 # - 4 separable parts: platform, ladder, window, roof (with silhouette ghosts & ground guides).
-# - 3 reusable decorations: planter, bunting, lantern (swappable at porch spot).
+# - 3 permanent decorations delivered to the same porch spot.
 # - Lived-in finish: warm glowing window light + Golden Rabbit playing supplied clips only.
 
 const ASSET_DIR := "res://activities/treehouse/assets/"
@@ -28,9 +28,9 @@ const APPROACH_POS := {
 }
 
 const DECOR_STAND_POS := {
-	"planter": Vector3(-6.05, 0.0, 4.55),
-	"bunting": Vector3(-3.05, 0.0, 4.55),
-	"lantern": Vector3(-0.05, 0.0, 4.55),
+	"planter": Vector3(-6.75, 0.0, 5.35),
+	"bunting": Vector3(-3.75, 0.0, 5.35),
+	"lantern": Vector3(-1.05, 0.0, 5.35),
 }
 
 const PORCH_DECOR_POS := Vector3(4.35, 0.0, 1.95)
@@ -51,6 +51,8 @@ const GUEST_ROSTER := [
 ]
 
 var _frame_root: Node3D
+var _palette_meshes := {}
+var _party := false
 var _socket_ghosts: Dictionary = {} # part_id -> Node3D
 var _socket_placed: Dictionary = {} # part_id -> Node3D
 var _socket_pads: Dictionary = {} # part_id -> MeshInstance3D
@@ -78,11 +80,9 @@ var _active_guest_index: int = 0
 var _ghost_mat: StandardMaterial3D
 var _ghost_pulse_mat: StandardMaterial3D
 var _pad_mat_empty: StandardMaterial3D
-var _pad_mat_done: StandardMaterial3D
 var _pad_mat_decor: StandardMaterial3D
 var _pad_rim_mat: StandardMaterial3D
 var _pad_emblem_mat: StandardMaterial3D
-var _pad_emblem_done_mat: StandardMaterial3D
 var _porch_rim_mat: StandardMaterial3D
 var _guide_mat: StandardMaterial3D
 var _socket_emblems: Dictionary = {} # part_id -> Node3D
@@ -122,9 +122,6 @@ func _init_materials() -> void:
 	_pad_mat_empty.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_pad_mat_empty.albedo_color = Color(0.78, 0.70, 0.56)
 
-	_pad_mat_done = StandardMaterial3D.new()
-	_pad_mat_done.albedo_color = Color(0.46, 0.66, 0.38, 0.42)
-	_pad_mat_done.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
 	_pad_rim_mat = StandardMaterial3D.new()
 	_pad_rim_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -134,10 +131,6 @@ func _init_materials() -> void:
 	_pad_emblem_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_pad_emblem_mat.albedo_color = Color(0.24, 0.13, 0.06)
 
-	_pad_emblem_done_mat = StandardMaterial3D.new()
-	_pad_emblem_done_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_pad_emblem_done_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_pad_emblem_done_mat.albedo_color = Color(0.24, 0.44, 0.22, 0.45)
 
 	_pad_mat_decor = StandardMaterial3D.new()
 	_pad_mat_decor.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -152,6 +145,8 @@ func _init_materials() -> void:
 	_guide_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_guide_mat.albedo_color = Color(0.98, 0.88, 0.46, 0.82)
 
+const PALETTE := {"wood":"df9853", "woodDark":"a25f33", "roofRed":"b14047", "roofRedLight":"e05c50", "roof":"177d74", "roofLight":"48b396", "stoneDark":"525165"}
+
 func _load_glb(filename: String) -> Node3D:
 	var path := ASSET_DIR + filename
 	if not ResourceLoader.exists(path):
@@ -159,7 +154,32 @@ func _load_glb(filename: String) -> Node3D:
 	var packed := load(path) as PackedScene
 	if packed == null:
 		return Node3D.new()
-	return packed.instantiate() as Node3D
+	var model := packed.instantiate() as Node3D
+	# Preserve the source mesh and give its different timber surfaces distinct values.
+	for mesh in model.find_children("*", "MeshInstance3D", true, false):
+		var source: Mesh = mesh.mesh
+		if _palette_meshes.has(source):
+			mesh.mesh = _palette_meshes[source]
+			continue
+		var tinted := source.duplicate() as Mesh
+		for i in source.get_surface_count():
+			var original := mesh.mesh.surface_get_material(i) as StandardMaterial3D
+			if not original or not PALETTE.has(original.resource_name):
+				continue
+			var mat := original.duplicate() as StandardMaterial3D
+			mat.albedo_color = Color(PALETTE[original.resource_name])
+			# Compatibility renders the shaded facade nearly black on WebGL.
+			# Use a little reflected color only on these surfaces.
+			if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+				mat.emission_enabled = true
+				mat.emission = mat.albedo_color
+				mat.emission_energy_multiplier = 0.34
+			mat.roughness = 0.94
+			mat.metallic_specular = 0.12
+			tinted.surface_set_material(i, mat)
+		_palette_meshes[source] = tinted
+		mesh.mesh = tinted
+	return model
 
 func _apply_material_recursive(node: Node, mat: Material) -> void:
 	if node is MeshInstance3D:
@@ -181,8 +201,8 @@ func _build_support_tree_and_frame() -> void:
 		if tree_packed:
 			var tree := tree_packed.instantiate() as Node3D
 			tree.name = "HostTree"
-			tree.position = Vector3(2.35, 0.0, -2.15)
-			tree.scale = Vector3.ONE * 1.28
+			tree.position = Vector3(1.58, 0.0, -1.42)
+			tree.scale = Vector3.ONE * 1.05
 			tree.rotation.y = 0.45
 			_frame_root.add_child(tree)
 
@@ -261,7 +281,7 @@ func create_part_visual(part_id: String, for_carry: bool = false) -> Node3D:
 		"platform":
 			var p := _load_glb("planks.glb")
 			# Give platform a warm honey-oak deck + slight thickness so it reads unmistakably!
-			p.scale = Vector3(UNIT, 2.4, UNIT) if not for_carry else Vector3(0.56, 1.6, 0.56)
+			p.scale = Vector3(UNIT * 1.35, 2.4, UNIT * 1.5) if not for_carry else Vector3(0.56, 1.6, 0.56)
 			wrapper.add_child(p)
 		"ladder":
 			var inner := Node3D.new()
@@ -521,12 +541,12 @@ func create_decor_visual(decor_id: String, for_carry: bool = false) -> Node3D:
 			cwrap.scale = Vector3(1.15, 0.72, 1.15) * s
 			root.add_child(cwrap)
 
-			var flw := _load_glb("flowers.glb")
-			flw.position = Vector3(-0.54, 0.0, 0.50)
+			var flw := preload("res://assets/quaternius/Flower_3_Group.gltf").instantiate() as Node3D
+			flw.position = Vector3.ZERO
 			var fwrap := Node3D.new()
 			fwrap.add_child(flw)
 			fwrap.position = Vector3(0.0, 0.34 * s, 0.0)
-			fwrap.scale = Vector3.ONE * 1.25 * s
+			fwrap.scale = Vector3.ONE * 0.76 * s
 			root.add_child(fwrap)
 		"bunting":
 			var pole := _load_glb("pillarWood.glb")
@@ -599,7 +619,10 @@ func _build_decorations() -> void:
 
 		# Installed porch decoration (hidden until chosen)
 		var porch := create_decor_visual(decor_id, false)
-		porch.position = PORCH_DECOR_POS + Vector3(0.0, 0.05, 0.0)
+		match decor_id:
+			"planter": porch.position = TREEHOUSE_POS + Vector3(0.64, 1.68, 1.35)
+			"bunting": porch.position = TREEHOUSE_POS + Vector3(-1.14, 2.87, 1.32)
+			"lantern": porch.position = TREEHOUSE_POS + Vector3(1.28, 1.95, 1.35)
 		porch.scale = Vector3.ONE * 1.15
 		porch.visible = false
 		add_child(porch)
@@ -618,7 +641,7 @@ func _build_lived_in_finish() -> void:
 	_window_glow_mat.albedo_color = WINDOW_LIGHT_THEMES[0]["glow"]
 	_window_glow_mat.emission_enabled = true
 	_window_glow_mat.emission = WINDOW_LIGHT_THEMES[0]["emit"]
-	_window_glow_mat.emission_energy_multiplier = 2.2
+	_window_glow_mat.emission_energy_multiplier = 0.48
 	_window_glow_mesh.material_override = _window_glow_mat
 	_window_glow_mesh.visible = false
 	_frame_root.add_child(_window_glow_mesh)
@@ -626,8 +649,8 @@ func _build_lived_in_finish() -> void:
 	_window_light = OmniLight3D.new()
 	_window_light.name = "WarmWindowLight"
 	_window_light.light_color = WINDOW_LIGHT_THEMES[0]["glow"]
-	_window_light.light_energy = 1.65
-	_window_light.omni_range = 6.8
+	_window_light.light_energy = 0.32
+	_window_light.omni_range = 2.1
 	_window_light.position = Vector3(0.0, DECK_Y + 1.05, UNIT * 0.72)
 	_window_light.visible = false
 	_frame_root.add_child(_window_light)
@@ -703,7 +726,7 @@ func _select_guest(idx: int, play_greet: bool) -> void:
 	for i in range(_guest_nodes.size()):
 		var g: Dictionary = _guest_nodes[i]
 		var r: Node3D = g["root"]
-		r.visible = (i == _active_guest_index)
+		r.visible = _party or i == _active_guest_index
 	var cur: Dictionary = _guest_nodes[_active_guest_index]
 	_resident_root = cur["root"]
 	_resident_anim = cur["anim"]
@@ -743,7 +766,7 @@ func get_active_guest_id() -> String:
 func get_window_theme_index() -> int:
 	return _window_theme_index
 
-func sync_from_state(placed_parts: Array[String], active_decor: String, carried_id: String, carried_kind: String) -> void:
+func sync_from_state(placed_parts: Array[String], installed: Array[String], carried_id: String, carried_kind: String) -> void:
 	for part_id: String in ["platform", "ladder", "window", "roof"]:
 		var is_placed: bool = placed_parts.has(part_id)
 		var is_carried: bool = (carried_kind == "part" and carried_id == part_id)
@@ -754,36 +777,60 @@ func sync_from_state(placed_parts: Array[String], active_decor: String, carried_
 		if _socket_guides.has(part_id):
 			(_socket_guides[part_id] as Node3D).visible = not is_placed
 		if _socket_pads.has(part_id):
-			(_socket_pads[part_id] as MeshInstance3D).material_override = _pad_mat_done if is_placed else _pad_mat_empty
+			(_socket_pads[part_id] as MeshInstance3D).visible = not is_placed
 		if _socket_emblems.has(part_id):
 			var emb: Node3D = _socket_emblems[part_id]
-			_apply_material_recursive(emb, _pad_emblem_done_mat if is_placed else _pad_emblem_mat)
+			emb.visible = not is_placed
 		if _supply_nodes.has(part_id):
 			(_supply_nodes[part_id] as Node3D).visible = (not is_placed) and (not is_carried)
 		if _supply_pads.has(part_id):
 			(_supply_pads[part_id] as MeshInstance3D).visible = not is_placed
 
 	for decor_id: String in DECOR_STAND_POS.keys():
-		var is_active: bool = (active_decor == decor_id)
+		var is_active := installed.has(decor_id)
+		var remaining := placed_parts.size() == 4 and not is_active
+		get_node("DecorStandPad_" + decor_id).visible = remaining
 		var is_carried: bool = (carried_kind == "decor" and carried_id == decor_id)
 		if _decor_porch_nodes.has(decor_id):
 			(_decor_porch_nodes[decor_id] as Node3D).visible = is_active
 		if _decor_stand_nodes.has(decor_id):
-			(_decor_stand_nodes[decor_id] as Node3D).visible = (not is_active) and (not is_carried)
+			(_decor_stand_nodes[decor_id] as Node3D).visible = remaining and not is_carried
 
 	var complete := placed_parts.size() >= 4
+	var finished := complete and installed.size() == DECOR_STAND_POS.size()
+	_porch_pad.visible = complete and not finished
+	if finished:
+		_porch_pulse_ring.hide()
+		_help_pulse_timer = 0.0
 	if _window_glow_mesh:
 		_window_glow_mesh.visible = complete
 	if _window_light:
 		_window_light.visible = complete
 	if _doorstep_pad:
-		_doorstep_pad.visible = complete
+		_doorstep_pad.visible = finished
 	if not _guest_nodes.is_empty():
-		var was_vis := is_instance_valid(_resident_root) and _resident_root.visible
+		_party = finished
+		if not complete:
+			_active_guest_index = 0
+			_window_theme_index = 0
+			_apply_window_theme(0)
+			_select_guest(0, false)
 		for i in range(_guest_nodes.size()):
-			(_guest_nodes[i]["root"] as Node3D).visible = complete and (i == _active_guest_index)
-		if complete and not was_vis:
-			play_resident_reaction(str(_guest_nodes[_active_guest_index]["react"]))
+			var guest: Node3D = _guest_nodes[i]["root"]
+			guest.position = [RESIDENT_POS, Vector3(0.85,0,0.5), Vector3(2.0,0,2.85)][i]
+			guest.rotation.y = -0.68 if i == 0 else 0.58
+			guest.visible = complete and (i == _active_guest_index or finished)
+		if finished:
+			play_party_clips(false)
+
+func play_party_clips(celebrating: bool) -> void:
+	for guest in _guest_nodes:
+		var anim := guest.anim as AnimationPlayer
+		var clip := str(guest.clips.get(guest.react if celebrating else guest.idle, ""))
+		if anim and not clip.is_empty():
+			anim.play(clip, 0.12)
+			if celebrating and guest.clips.has(guest.idle):
+				anim.queue(guest.clips[guest.idle])
 
 func play_resident_reaction(clip_short: String = "Cheer") -> void:
 	if not is_instance_valid(_resident_anim):
@@ -818,7 +865,8 @@ func start_part_snap(part_id: String, start_global_pos: Vector3, reduced_motion:
 	if guide:
 		guide.visible = false
 	if _socket_pads.has(part_id):
-		(_socket_pads[part_id] as MeshInstance3D).material_override = _pad_mat_done
+		_socket_pads[part_id].hide()
+		_socket_emblems[part_id].hide()
 
 	var target_local := _part_installed_local_transform(part_id)
 	placed.visible = true

@@ -5,7 +5,7 @@ extends Node3D
 # - 4 wooden treehouse parts (platform, ladder, window, roof) in any order.
 # - Carry one scaled copy at a time with Mira's face always visible; put down at own supply spot.
 # - Mismatch leaves piece with Mira; fit persists BEFORE snap + gentle golden hammer flourish.
-# - Reusable decorations (planter, bunting, lantern) swappable freely at porch spot.
+# - Reusable decorations (planter, bunting, lantern) kept together at the house.
 # - Lived-in finish: warm window glow + Golden Rabbit resident (supplied clips only).
 # - Always-reachable Home (top-left + Esc) and quiet Labrador guide (top-right + H).
 
@@ -64,7 +64,7 @@ var _touch_holds: Dictionary = {}
 # Telemetry for automated tests
 var mismatch_count: int = 0
 var fit_count: int = 0
-var decor_swap_count: int = 0
+var delivery_count: int = 0
 var putdown_count: int = 0
 var doorstep_visit_count: int = 0
 var last_help_cue: String = ""
@@ -93,7 +93,8 @@ func _ready() -> void:
 	_build_camera()
 	_build_hud()
 	_sync_visuals()
-	labrador.offer_once(_get_treehouse_help_cue())
+	if not state.is_finished():
+		labrador.offer_once(_get_treehouse_help_cue())
 
 func _exit_tree() -> void:
 	_clear_touch_holds()
@@ -225,7 +226,7 @@ func _build_camera() -> void:
 	camera.far = 110.0
 	add_child(camera)
 	camera.global_position = Vector3(0.0, 12.2, 15.0)
-	camera.look_at(Vector3(0.15, 1.40, 0.35), Vector3.UP)
+	camera.look_at(Vector3(0.15, 1.40, -0.55), Vector3.UP)
 	camera.current = true
 
 func _fit_camera() -> void:
@@ -236,9 +237,9 @@ func _fit_camera() -> void:
 
 func _sync_visuals() -> void:
 	if is_instance_valid(builder):
-		builder.sync_from_state(state.placed_parts, state.decoration, carried_id, carried_kind)
+		builder.sync_from_state(state.placed_parts, state.decorations, carried_id, carried_kind)
 	if is_instance_valid(replay_btn):
-		replay_btn.visible = state.is_complete() and not state.decoration.is_empty()
+		replay_btn.visible = state.is_finished()
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(mira):
@@ -330,6 +331,8 @@ func _check_supply_spots() -> void:
 			return
 
 func _check_decor_stands() -> void:
+	if not state.is_complete() or _active_snap_count > 0:
+		return
 	for decor_id in TreehouseBuilder.DECOR_STAND_POS.keys():
 		var pos: Vector3 = TreehouseBuilder.DECOR_STAND_POS[decor_id]
 		var d := _dist_xz(mira.global_position, pos)
@@ -340,7 +343,7 @@ func _check_decor_stands() -> void:
 			continue
 		if d > PICKUP_ENTRY_RADIUS:
 			continue
-		if state.decoration == decor_id:
+		if state.decorations.has(decor_id):
 			continue
 		if carried_kind.is_empty():
 			_inside_decor_stand[decor_id] = true
@@ -388,7 +391,7 @@ func _commit_part_fit(part_id: String) -> void:
 	carried_id = ""
 	fit_count += 1
 	AudioManager.cancel_line("treehouse.fit")
-	if state.is_complete():
+	if state.is_complete() and not state.is_finished():
 		AudioManager.cancel_line("treehouse.placed")
 		labrador.offer_once("treehouse.decorate")
 	else:
@@ -405,7 +408,7 @@ func _commit_part_fit(part_id: String) -> void:
 
 	# 3. Snap from carried scale to installed pose (immediate in reduced motion!)
 	_active_snap_count += 1
-	var just_completed: bool = state.is_complete()
+	var just_completed: bool = state.is_finished()
 	var finale_pos := TreehouseBuilder.TREEHOUSE_POS + Vector3(0.0, 3.6, 0.5)
 	joy.emit(finale_pos if just_completed else socket_pos, just_completed)
 
@@ -476,7 +479,7 @@ func _check_porch_decor() -> void:
 	_clear_carried_visual()
 	carried_kind = ""
 	carried_id = ""
-	decor_swap_count += 1
+	delivery_count += 1
 	AudioManager.cancel_line("treehouse.decorate")
 	_sync_visuals()
 	var decor_pos := TreehouseBuilder.PORCH_DECOR_POS + Vector3(0.0, 0.7, 0.0)
@@ -492,23 +495,19 @@ func _check_porch_decor() -> void:
 			AudioManager.play_sfx("mushroom_chime", 0.46, 1.08)
 		_:
 			AudioManager.play_sfx("flower_bloom", 0.62, 1.12)
-	if state.is_complete():
-		# Grand satisfying ending when decorating the finished treehouse:
-		# fanfare, cheer, Mira celebrates, rabbit cheers, balloons/fireworks/rainbow finale, and Replay button appears!
-		builder.play_resident_reaction("Cheer")
-		AudioManager.play_sfx("reunion_fanfare", 0.64, 1.04)
-		AudioManager.play_sfx("cheer", 0.60, 1.04)
-		if is_instance_valid(mira) and mira.animator:
-			mira.animator.trigger_celebrate(1.4)
-		if vfx:
-			var cnt := 10 if GameState.reduced_motion else 24
-			vfx.spawn_burst(TreehouseBuilder.TREEHOUSE_POS + Vector3(0.0, 3.4, 0.4), [Color.GOLD, Color.WHITE, Color(1.0, 0.68, 0.82), Color(0.45, 0.90, 1.0)], cnt, 4.2, 0.95, 0.09, 2.8)
-		joy.emit(TreehouseBuilder.TREEHOUSE_POS + Vector3(0.0, 3.4, 0.4), true)
+	if state.is_finished():
+		# Require a fresh approach before the welcome mat can start a guest visit.
+		_inside_doorstep = true
+		builder.play_party_clips(true)
+		var center := TreehouseBuilder.TREEHOUSE_POS + Vector3(0, 3.4, 0.4)
+		_play_completion_finale(center)
+		joy.emit(center, true)
 	else:
 		joy.emit(decor_pos, false)
+		builder.trigger_help_pulse("decor")
 
 func _check_doorstep_visit() -> void:
-	if not state.is_complete():
+	if not state.is_finished():
 		_inside_doorstep = false
 		return
 	var d := _dist_xz(mira.global_position, TreehouseBuilder.DOORSTEP_VISIT_POS)
@@ -541,6 +540,11 @@ func _dist_xz(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 func replay_treehouse() -> void:
+	if not state.is_finished():
+		return
+	delivery_count = 0
+	get_node("PlayFeedback").clear()
+	GameState.release_all_gameplay_inputs()
 	_clear_touch_holds()
 	_clear_carried_visual()
 	carried_kind = ""
@@ -579,6 +583,8 @@ func go_home() -> void:
 	GameState.return_to_home(get_tree())
 
 func _get_treehouse_help_cue() -> String:
+	if state.is_finished():
+		return "home.exit"
 	if state.is_complete():
 		return "treehouse.decorate"
 	return "treehouse.fit"
