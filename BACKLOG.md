@@ -1,6 +1,8 @@
 # Shared Mira playground backlog
 
 ## Current
+- Astra • [Silent launch](docs/parallel/boot-review/loader.jpg) and [Missing Toys](docs/parallel/boot-review/baskets.jpg). Boot passed plus 200 checks across Toys, Joy, PlaygroundSlice and M23Verify. Local builds verified on Mac and touch Chrome at 844 × 390. Keep Home hidden and input blocked through the browser download, six scene loads and Rescue warmup. Start audio only at menu readiness. Home returns immediately. Test with `tests/Boot.tscn` and export the full Web shell including index.html. The bar uses actual download progress and weighted game milestones.
+- Reused the Poly by Google basket with two animated lids and a taller handle. Preserve the 0.64 collision radius and the three exchanges. Check first launch and the toy landing with Mira on a physical phone before the next release.
 - [Round three integrated and tested](docs/parallel/joy-review/README.md). Local Mac and Web builds prepared. Physical phone and production release pending. The previous website checkout is 615657b. Keep the recorded Gemini conversations for follow-ups.
 - Confirm the pace of three swaps with Mira. Never switch rules through movement. The arrows picture stays unchanged. Keep all 14 recorded Labrador lines from 5293e9d. No regeneration.
 - Revisit the previous pass’s locally made pig and monkey only with prebuilt, licensed alternatives and verified clips.

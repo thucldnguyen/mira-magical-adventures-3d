@@ -10,6 +10,9 @@ config_version=5
 
 [application]
 
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.137255, 0.113725, 0.278431, 1)
+
 config/name="Mira's Magical Adventures 3D"
 config/description="Episode 1 · Mira và ba chú thỏ đi lạc"
 run/main_scene="res://scenes/StartScreen.tscn"

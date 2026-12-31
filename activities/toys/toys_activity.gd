@@ -86,10 +86,6 @@ var _rabbit_clips: Dictionary = {}
 var _rabbit_anim_serial: int = 0
 var _heart_node: Node3D = null
 
-var _shared_lid_mat: StandardMaterial3D
-var _shared_rim_mat: StandardMaterial3D
-var _shared_inner_mat: StandardMaterial3D
-
 var _variant_states: Dictionary = {} # variant -> saved per-variant round state
 var swaps_completed := 0
 var _swapped_this_round: bool = false
@@ -113,7 +109,6 @@ func _ready() -> void:
 
 	save_store = ToysSaveScript.new(custom_save_path)
 	_init_empty_variant_states()
-	_create_shared_basket_materials()
 	_build_lighting_and_grove()
 	_build_rabbit()
 	_build_mira()
@@ -144,24 +139,6 @@ func _init_empty_variant_states() -> void:
 # ---------------------------------------------------------------------------
 # WORLD & CHARACTERS (Sunny Cottage Grove, zero scenery occlusion)
 # ---------------------------------------------------------------------------
-func _create_shared_basket_materials() -> void:
-	# Every basket uses these EXACT shared StandardMaterial3D instances (identical fairness!).
-	# Matte non-glare values tuned for both Vulkan and WebGL gl_compatibility.
-	_shared_lid_mat = StandardMaterial3D.new()
-	_shared_lid_mat.albedo_color = Color(0.58, 0.36, 0.17)
-	_shared_lid_mat.roughness = 0.95
-	_shared_lid_mat.metallic_specular = 0.0
-
-	_shared_rim_mat = StandardMaterial3D.new()
-	_shared_rim_mat.albedo_color = Color(0.40, 0.22, 0.10)
-	_shared_rim_mat.roughness = 0.95
-	_shared_rim_mat.metallic_specular = 0.0
-
-	_shared_inner_mat = StandardMaterial3D.new()
-	_shared_inner_mat.albedo_color = Color(0.15, 0.09, 0.04)
-	_shared_inner_mat.roughness = 1.0
-	_shared_inner_mat.metallic_specular = 0.0
-
 func _build_lighting_and_grove() -> void:
 	vfx = VFXManager.new()
 	vfx.name = "VFXManager"
@@ -648,7 +625,7 @@ func _rebuild_baskets() -> void:
 	var slots := _slot_positions_for_variant(variant)
 	for i in range(slots.size()):
 		var b: Node3D = ToyBasketScript.new()
-		b.setup(i, i, _shared_lid_mat, _shared_rim_mat, _shared_inner_mat)
+		b.setup(i, i)
 		b.position = slots[i]
 		_basket_container.add_child(b)
 		baskets.append(b)
@@ -1171,17 +1148,13 @@ func verify_closed_fairness() -> Dictionary:
 		if is_instance_valid(m) and m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			toy_shadows_off = false
 	var identical_baskets := true
-	if baskets.size() >= 2:
-		var ref_cap := baskets[0].find_child("LidCap", true, false) as MeshInstance3D
-		var ref_rim := baskets[0].find_child("LidRim", true, false) as MeshInstance3D
-		for i in range(1, baskets.size()):
-			var cap := baskets[i].find_child("LidCap", true, false) as MeshInstance3D
-			var rim := baskets[i].find_child("LidRim", true, false) as MeshInstance3D
-			if cap == null or rim == null or cap.material_override != ref_cap.material_override or rim.material_override != ref_rim.material_override:
-				identical_baskets = false
-			if baskets[i].scale != baskets[0].scale:
-				identical_baskets = false
-			if (baskets[i].find_child("LidCap", true, false) as GeometryInstance3D).cast_shadow != ref_cap.cast_shadow:
+	for part in ["Wicker", "LeftLid", "RightLid"]:
+		if baskets.is_empty():
+			break
+		var reference := baskets[0].find_child(part, true, false) as MeshInstance3D
+		for basket in baskets:
+			var mesh := basket.find_child(part, true, false) as MeshInstance3D
+			if not reference or not mesh or mesh.mesh != reference.mesh or mesh.material_override != reference.material_override or mesh.cast_shadow != reference.cast_shadow or basket.scale != baskets[0].scale:
 				identical_baskets = false
 	return {
 		"toy_hidden": toy_hidden,

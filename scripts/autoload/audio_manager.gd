@@ -3,6 +3,7 @@ extends Node
 signal caption_changed(text: String, speaker: String)
 signal speaking_changed(is_speaking: bool, line_id: String)
 
+var boot_muted := false
 var _music_player: AudioStreamPlayer
 var _ambience_player: AudioStreamPlayer
 var _voice_player: AudioStreamPlayer
@@ -114,8 +115,16 @@ func _ready() -> void:
 		_sfx_pool.append(p)
 
 	apply_volumes()
+
+func prepare_home_audio() -> void:
 	_preload_common_sfx()
-	_start_background_audio()
+	_prepare_background_audio()
+
+func start_home_audio() -> void:
+	boot_muted = false
+	for player in [_music_player, _ambience_player]:
+		if player.stream and not player.playing:
+			player.play()
 
 func _preload_common_sfx() -> void:
 	for nm in [
@@ -170,7 +179,7 @@ func _load_stream(path: String) -> AudioStream:
 		_stream_cache[path] = st
 	return st
 
-func _start_background_audio() -> void:
+func _prepare_background_audio() -> void:
 	# Play upbeat Rainbow Valley adventure soundtrack (falls back to picnic.mp3 if needed)
 	var music := _load_stream("res://assets/audio/music/valley_adventure.mp3")
 	if music == null:
@@ -179,13 +188,12 @@ func _start_background_audio() -> void:
 		if music is AudioStreamMP3:
 			music.loop = true
 		_music_player.stream = music
-		_music_player.play()
 	var amb := _load_stream("res://assets/audio/sfx/ambience_valley.wav")
 	if amb:
 		if amb is AudioStreamWAV:
+			amb.loop_end = roundi(amb.get_length() * amb.mix_rate)
 			amb.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		_ambience_player.stream = amb
-		_ambience_player.play()
 
 func _process(delta: float) -> void:
 	# Smooth music ducking ONLY when real voice audio is actually playing!
@@ -239,6 +247,8 @@ func play_labrador_cue(line_id: String, interrupt_current: bool = false) -> bool
 	return last_cue_had_audio
 
 func queue_dialogue(line_id: String, priority: int = 1, cooldown_sec: float = 0.0) -> void:
+	if boot_muted:
+		return
 	if (is_voice_actually_playing() and current_line == line_id) or not VOICE_MANIFEST.has(line_id):
 		return
 	if cooldown_sec > 0.0 and _hint_cooldowns.has(line_id):
@@ -320,6 +330,8 @@ func clear_dialogue_queue() -> void:
 	speaking_changed.emit(false, "")
 
 func play_sfx(sfx_name: String, volume_scale: float = 1.0, pitch: float = 1.0) -> void:
+	if boot_muted:
+		return
 	var candidates := [
 		"res://assets/audio/sfx/%s.wav" % sfx_name,
 		"res://assets/audio/sfx/%s.ogg" % sfx_name,
@@ -340,6 +352,8 @@ func play_sfx(sfx_name: String, volume_scale: float = 1.0, pitch: float = 1.0) -
 	p.play()
 
 func set_flight_hum(active: bool) -> void:
+	if boot_muted:
+		return
 	if active:
 		if not _flight_hum_player.playing:
 			var st := _load_stream("res://assets/audio/sfx/flight_hum.wav")

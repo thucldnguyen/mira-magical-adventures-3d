@@ -58,7 +58,7 @@ const ACTIVITY_CATALOG := [
 
 var _bg: TextureRect
 var _hero_font: Font
-var _loading_overlay: PanelContainer
+var _loading_overlay: CanvasLayer
 var _progress_bar: ProgressBar
 var _cards_grid: GridContainer
 var _activity_cards: Array[Dictionary] = []
@@ -76,7 +76,9 @@ var _picnic_btn: Button
 var _load_started: bool = false
 var _scene_ready: bool = false
 var _prewarmed_main: Node3D = null
-var _display_progress: float = 0.0
+var _boot_step := 0
+var _boot_scenes: Dictionary = {}
+var _boot_queue: Array[Dictionary] = []
 var _time: float = 0.0
 var _prewarm_frames: int = 0
 var _loading_phase: int = 0 # 0=threaded load, 1=prewarm shaders, 2=ready!
@@ -96,28 +98,39 @@ func _ready() -> void:
 	AudioManager.set_flight_hum(false)
 	AudioManager.clear_dialogue_queue()
 
-	if ResourceLoader.exists("res://assets/fonts/BeVietnamPro-ExtraBold.ttf"):
-		_hero_font = load("res://assets/fonts/BeVietnamPro-ExtraBold.ttf") as Font
-
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	if GameState.has_booted_once:
+		_input_guard_timer = 0.28
+		_build_menu()
+		_unlock_menu()
+	else:
+		hide()
+		AudioManager.boot_muted = true
+		_build_loader()
+
+func _build_menu() -> void:
+	_hero_font = load("res://assets/fonts/BeVietnamPro-ExtraBold.ttf") as Font
 	_build_ui()
 	AudioManager.caption_changed.connect(_on_caption_changed)
 
-	# Prevent an exit tap from the previous activity from activating a menu card underneath!
-	_input_guard_timer = 0.28 if GameState.has_booted_once else 0.0
+func _unlock_menu() -> void:
+	GameState.release_all_gameplay_inputs()
+	GameState.has_booted_once = true
+	_loading_phase = 2
+	_scene_ready = true
+	show()
+	_set_cards_enabled(true)
+	_update_card_selection(0)
+	if _loading_overlay:
+		_loading_overlay.hide()
+		_loading_overlay.queue_free()
+		if OS.has_feature("web"):
+			JavaScriptBridge.eval("document.getElementById('mira-load')?.remove()")
+		AudioManager.start_home_audio()
 
-	if not GameState.has_booted_once:
-		# Cold boot: prewarm Main.tscn shaders behind the word-free loading bar for zero stutter!
-		ResourceLoader.load_threaded_request(MAIN_SCENE_PATH)
-		_load_started = true
-		_loading_phase = 0
-	else:
-		# Returning Home from an activity: show all available cards immediately!
-		_loading_phase = 2
-		_scene_ready = true
-		_loading_overlay.visible = false
-		_set_cards_enabled(true)
-		_update_card_selection(0)
+func _input(_event: InputEvent) -> void:
+	if not _scene_ready:
+		get_viewport().set_input_as_handled()
 
 func _exit_tree() -> void:
 	if AudioManager.caption_changed.is_connected(_on_caption_changed):
@@ -258,21 +271,18 @@ func _build_ui() -> void:
 	_parent_btn.pressed.connect(_toggle_parent_menu)
 	add_child(_parent_btn)
 
-	# 4. Word-free Loading Progress Bar overlay (visible ONLY during cold-boot prewarm!)
-	_loading_overlay = PanelContainer.new()
-	_loading_overlay.anchor_left = 0.30
-	_loading_overlay.anchor_right = 0.70
-	_loading_overlay.anchor_top = 0.82
-	_loading_overlay.anchor_bottom = 0.92
-	var lsb := StyleBoxFlat.new()
-	lsb.bg_color = Color(0.14, 0.12, 0.28, 0.88)
-	lsb.border_color = Color(1.0, 0.86, 0.30, 0.95)
-	lsb.set_border_width_all(4)
-	lsb.set_corner_radius_all(24)
-	lsb.set_content_margin_all(14)
-	_loading_overlay.add_theme_stylebox_override("panel", lsb)
-	add_child(_loading_overlay)
+	# 5. Optional Captions Bar (hidden by default; adult toggle in Parent Menu!)
+	_build_caption_bar()
+	_build_parent_menu()
 
+func _build_loader() -> void:
+	_loading_overlay = CanvasLayer.new()
+	_loading_overlay.layer = 120
+	add_child(_loading_overlay)
+	var curtain := ColorRect.new()
+	curtain.color = Color("231d47")
+	curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loading_overlay.add_child(curtain)
 	_progress_bar = ProgressBar.new()
 	_progress_bar.min_value = 0.0
 	_progress_bar.max_value = 100.0
@@ -290,11 +300,18 @@ func _build_ui() -> void:
 	fill_sb.set_corner_radius_all(12)
 	_progress_bar.add_theme_stylebox_override("background", bg_sb)
 	_progress_bar.add_theme_stylebox_override("fill", fill_sb)
-	_loading_overlay.add_child(_progress_bar)
+	curtain.add_child(_progress_bar)
+	_progress_bar.anchor_left = 0.27
+	_progress_bar.anchor_right = 0.73
+	_progress_bar.anchor_top = 0.48
+	_progress_bar.anchor_bottom = 0.52
+	_progress_bar.custom_minimum_size.y = 16
+	_set_progress(3)
 
-	# 5. Optional Captions Bar (hidden by default; adult toggle in Parent Menu!)
-	_build_caption_bar()
-	_build_parent_menu()
+func _set_progress(percent: float) -> void:
+	_progress_bar.value = maxf(_progress_bar.value, percent)
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.miraProgress?.(%f)" % (50 + _progress_bar.value * 0.5))
 
 func _create_activity_card(act: Dictionary, index: int, card_size: Vector2) -> Dictionary:
 	var btn := Button.new()
@@ -424,53 +441,67 @@ func _process(delta: float) -> void:
 	if _input_guard_timer > 0.0:
 		_input_guard_timer = maxf(0.0, _input_guard_timer - delta)
 
-	if _loading_phase == 0 and _load_started:
-		var prog := []
-		var status := ResourceLoader.load_threaded_get_status(MAIN_SCENE_PATH, prog)
-		var target_pct := float(prog[0]) * 68.0 if not prog.is_empty() else 40.0
-		_display_progress = lerpf(_display_progress, target_pct, clampf(delta * 8.0, 0.0, 1.0))
-		_progress_bar.value = _display_progress
-		if status == ResourceLoader.THREAD_LOAD_LOADED:
-			_loading_phase = 1
-			var packed := ResourceLoader.load_threaded_get(MAIN_SCENE_PATH) as PackedScene
-			if packed:
-				_prewarmed_main = packed.instantiate() as Node3D
-				_prewarmed_main.set("defer_intro_dialogue", true)
-				_prewarmed_main.visible = true
-				_prewarmed_main.process_mode = Node.PROCESS_MODE_PAUSABLE
-				get_tree().root.add_child(_prewarmed_main)
-				if _prewarmed_main.has_method("prewarm_effects"):
-					_prewarmed_main.call("prewarm_effects")
-			_prewarm_frames = 0
-		elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-			_loading_phase = 2
-			_scene_ready = true
-			_loading_overlay.visible = false
-			_set_cards_enabled(true)
-
-	elif _loading_phase == 1:
-		_prewarm_frames += 1
-		_display_progress = lerpf(_display_progress, 70.0 + float(_prewarm_frames) * 6.0, clampf(delta * 10.0, 0.0, 1.0))
-		_progress_bar.value = minf(99.0, _display_progress)
-		if _prewarm_frames >= 6:
-			if is_instance_valid(_prewarmed_main):
-				_prewarmed_main.process_mode = Node.PROCESS_MODE_DISABLED
-				_prewarmed_main.visible = false
-			_loading_phase = 2
-			_scene_ready = true
-			GameState.has_booted_once = true
-			_progress_bar.value = 100.0
-			_loading_overlay.visible = false
-			_set_cards_enabled(true)
-			_update_card_selection(0)
-			AudioManager.play_sfx("flower_bloom", 0.65, 1.1)
-
+	if not _scene_ready:
+		_advance_boot()
 	elif _loading_phase == 2 and not _activity_cards.is_empty():
 		# Gentle border pulse on currently highlighted picture card (respects reduced motion)
 		var card: Dictionary = _activity_cards[_selected_index]
 		var sb: StyleBoxFlat = card["selected_sb"]
 		if sb:
 			sb.border_color.a = 1.0 if GameState.reduced_motion else (0.72 + 0.28 * sin(_time * 4.2))
+
+# Separate frames let the renderer present each milestone before expensive work.
+func _advance_boot() -> void:
+	if _boot_step == 0:
+		_boot_step += 1
+		return
+	if _boot_step == 1:
+		AudioManager.prepare_home_audio()
+		_set_progress(12)
+		_boot_step += 1
+		return
+	if _boot_step == 2:
+		_build_menu()
+		_boot_queue = _get_available_activities()
+		_set_progress(25)
+		_boot_step += 1
+		return
+	if not _boot_queue.is_empty():
+		var path := str(_boot_queue[0].scene)
+		if not _load_started:
+			_load_started = ResourceLoader.load_threaded_request(path) == OK
+		var progress := []
+		var status := ResourceLoader.load_threaded_get_status(path, progress)
+		var fraction := float(progress[0]) if not progress.is_empty() else 0.0
+		_set_progress(25 + 40 * (_boot_scenes.size() + fraction) / (_boot_scenes.size() + _boot_queue.size()))
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
+		var packed := (ResourceLoader.load_threaded_get(path) if status == ResourceLoader.THREAD_LOAD_LOADED else load(path)) as PackedScene
+		if not packed:
+			push_error("Cannot load " + path)
+			set_process(false)
+			return
+		_boot_scenes[path] = packed
+		_boot_queue.pop_front()
+		_load_started = false
+		_set_progress(25 + 40.0 * _boot_scenes.size() / (_boot_scenes.size() + _boot_queue.size()))
+		return
+	if _loading_phase == 0:
+		_loading_phase = 1
+		_prewarmed_main = (_boot_scenes[MAIN_SCENE_PATH] as PackedScene).instantiate() as Node3D
+		_prewarmed_main.set("defer_intro_dialogue", true)
+		get_tree().root.add_child(_prewarmed_main)
+		_prewarmed_main.process_mode = Node.PROCESS_MODE_DISABLED
+		_prewarmed_main.hud.process_mode = Node.PROCESS_MODE_DISABLED
+		_prewarmed_main.call("prewarm_effects")
+		_set_progress(76)
+		return
+	if _prewarm_frames < 6:
+		_prewarm_frames += 1
+		_set_progress(76 + 4 * _prewarm_frames)
+		return
+	_prewarmed_main.hide()
+	_unlock_menu()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _parent_overlay and _parent_overlay.visible:
@@ -564,6 +595,7 @@ func _enter_rescue(expected_token: int) -> void:
 		var main_node := _prewarmed_main
 		_prewarmed_main = null
 		main_node.visible = true
+		main_node.hud.process_mode = Node.PROCESS_MODE_ALWAYS
 		main_node.process_mode = Node.PROCESS_MODE_PAUSABLE
 		get_tree().current_scene = main_node
 		if main_node.has_method("begin_adventure"):
