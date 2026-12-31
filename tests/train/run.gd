@@ -109,7 +109,7 @@ func _test_rule_matrix(rule: String, rev_flag: int) -> void:
 	var prev_mismatches: int = train.mismatch_count
 	var prev_joy: int = joy_events.size()
 	var wrong_pos := _wrong_door_pos_for(t0)
-	await walk_to(Vector3(wrong_pos.x, 0.0, 0.05), 220, 0.45)
+	await walk_to(Vector3(wrong_pos.x, 0.0, wrong_pos.z + 0.35), 260, 0.45)
 	check(train.mismatch_count == prev_mismatches + 1, label_prefix + " mismatch registered once")
 	check(train.escorted_passenger == train.passengers[t0], label_prefix + " passenger stays after mismatch")
 	check(joy_events.size() == prev_joy, label_prefix + " no joy emitted on mismatch")
@@ -120,7 +120,7 @@ func _test_rule_matrix(rule: String, rev_flag: int) -> void:
 	# Step back & walk to matching door -> boards into window and emits joy(pos, false) once!
 	await walk_to(Vector3(0.0, 0.0, 1.35), 200, 0.40)
 	var right_pos := _door_pos_for(t0)
-	await walk_to(Vector3(right_pos.x, 0.0, 0.05), 220, 0.45)
+	await walk_to(Vector3(right_pos.x, 0.0, right_pos.z + 0.35), 260, 0.45)
 	check(train.escorted_passenger == null, label_prefix + " escort cleared on boarding " + t0)
 	var car0: Node3D = _carriage_for(t0)
 	check(car0.occupied and car0.seated_passenger == train.passengers[t0], label_prefix + " seated " + t0)
@@ -134,7 +134,7 @@ func _test_rule_matrix(rule: String, rev_flag: int) -> void:
 
 	# Try already-occupied door first -> must not double-board or steal seat!
 	var joy_before_dup := joy_events.size()
-	await walk_to(Vector3(right_pos.x, 0.0, 0.05), 220, 0.45)
+	await walk_to(Vector3(right_pos.x, 0.0, right_pos.z + 0.35), 260, 0.45)
 	check(train.escorted_passenger == train.passengers[t1], label_prefix + " occupied seat protected")
 	check(car0.seated_passenger == train.passengers[t0], label_prefix + " first seat preserved")
 	check(joy_events.size() == joy_before_dup, label_prefix + " no joy emitted on occupied seat")
@@ -142,7 +142,7 @@ func _test_rule_matrix(rule: String, rev_flag: int) -> void:
 	# Now walk to second passenger's matching door!
 	await walk_to(Vector3(0.0, 0.0, 1.35), 200, 0.40)
 	var right_pos1 := _door_pos_for(t1)
-	await walk_to(Vector3(right_pos1.x, 0.0, 0.05), 220, 0.45)
+	await walk_to(Vector3(right_pos1.x, 0.0, right_pos1.z + 0.35), 260, 0.45)
 	var car1: Node3D = _carriage_for(t1)
 	check(car1.occupied and car1.seated_passenger == train.passengers[t1], label_prefix + " seated " + t1)
 	check(car0 != car1, label_prefix + " two distinct seats reserved")
@@ -199,7 +199,7 @@ func _ready() -> void:
 	await walk_to(Vector3(-1.85, 0.0, 1.35), 200, 0.35)
 	await walk_to(train.passengers["blue_waves"].global_position, 220, 0.55)
 	var blue_door := _door_pos_for("blue_waves")
-	await walk_to(Vector3(blue_door.x, 0.0, 0.05), 220, 0.45)
+	await walk_to(Vector3(blue_door.x, 0.0, blue_door.z + 0.35), 260, 0.45)
 	await walk_to(Vector3(0.0, 0.0, 1.35), 200, 0.35)
 	await walk_to(train.passengers["gold_dots"].global_position, 220, 0.55)
 	check(train.boarded_ids == ["blue_waves"] and train.escorted_passenger == train.passengers["gold_dots"], "Color has 1 boarded + 1 active escort")
@@ -217,7 +217,7 @@ func _ready() -> void:
 	await get_tree().create_timer(0.4).timeout
 	await walk_to(train.passengers["circle"].global_position, 220, 0.55)
 	var circle_door := _door_pos_for("circle")
-	await walk_to(Vector3(circle_door.x, 0.0, 0.05), 220, 0.45)
+	await walk_to(Vector3(circle_door.x, 0.0, circle_door.z + 0.35), 260, 0.45)
 	check(train.boarded_ids == ["circle"], "Shape mode boarded circle")
 
 	# Switch back to color -> MUST restore color's boarded blue_waves, reversed=true, and escort gold_dots!

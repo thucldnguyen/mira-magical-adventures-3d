@@ -19,18 +19,18 @@ const CarriageScript := preload("res://activities/train/train_carriage.gd")
 const LOCOMOTIVE_MODEL := "res://activities/train/assets/train-locomotive-a.glb"
 const TRACK_MODEL := "res://activities/train/assets/track-detailed.glb"
 
-const PLAY_MIN := Vector2(-8.2, -0.95)
-const PLAY_MAX := Vector2(8.0, 4.95)
+const PLAY_MIN := Vector2(-8.6, -2.55)
+const PLAY_MAX := Vector2(8.4, 5.75)
 
-const MIRA_SPAWN := Vector3(-1.85, 0.0, 1.15)
-const TRAIN_Z := -2.45
-const CARRIAGE_X := [-4.20, 0.10]
-const LOCOMOTIVE_X := 4.45
-const TUNNEL_POS := Vector3(8.6, 0.0, TRAIN_Z)
+const MIRA_SPAWN := Vector3(-1.40, 0.0, 2.05)
+const TRAIN_Z := -4.15
+const CARRIAGE_X := [-4.30, 0.10]
+const LOCOMOTIVE_X := 4.55
+const TUNNEL_POS := Vector3(8.8, 0.0, TRAIN_Z)
 
-const BENCH_POS := Vector3(-1.35, 0.0, 3.95)
-const WAIT_SLOTS := [Vector3(-3.35, 0.0, 2.35), Vector3(0.35, 0.0, 2.35)]
-const BELL_POS := Vector3(4.65, 0.0, 0.45)
+const BENCH_POS := Vector3(-1.40, 0.0, 5.05)
+const WAIT_SLOTS := [Vector3(-4.25, 0.0, 3.65), Vector3(1.45, 0.0, 3.65)]
+const BELL_POS := Vector3(5.45, 0.0, -1.05)
 
 const JOIN_RADIUS := 1.25
 const BENCH_ENTRY_RADIUS := 1.20
@@ -152,29 +152,29 @@ func _build_lighting_and_station() -> void:
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.52, 0.80, 0.98)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.84, 0.89, 0.96)
+	e.ambient_light_color = Color(0.84, 0.89, 0.94)
 	e.ambient_light_energy = 0.34
 	e.ambient_light_sky_contribution = 0.0
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.tonemap_exposure = 0.94
+	e.tonemap_exposure = 0.78
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.08
-	e.adjustment_contrast = 1.03
+	e.adjustment_saturation = 1.02
+	e.adjustment_contrast = 0.98
 	env.environment = e
 	add_child(env)
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "WarmSun"
 	sun.light_color = Color(1.0, 0.95, 0.86)
-	sun.light_energy = 0.78
+	sun.light_energy = 0.70
 	sun.shadow_enabled = true
-	sun.shadow_opacity = 0.38
+	sun.shadow_opacity = 0.36
 	sun.shadow_blur = 1.4
 	sun.directional_shadow_max_distance = 40.0
 	sun.rotation_degrees = Vector3(-46.0, -24.0, 0.0)
 	add_child(sun)
 
-	# Lush Rainbow Valley meadow ground
+	# Calm, matte meadow ground (no specular glare or white right-side sand!)
 	var ground := StaticBody3D.new()
 	ground.name = "StationGround"
 	ground.collision_layer = 1
@@ -185,9 +185,7 @@ func _build_lighting_and_station() -> void:
 	plane.subdivide_depth = 16
 	mi.mesh = plane
 	var tmat := ShaderMaterial.new()
-	tmat.shader = load("res://shaders/terrain.gdshader")
-	var empty_mask := Image.create(8, 8, false, Image.FORMAT_R8)
-	tmat.set_shader_parameter("trails", ImageTexture.create_from_image(empty_mask))
+	tmat.shader = load("res://activities/garden/garden_ground.gdshader")
 	mi.material_override = tmat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ground.add_child(mi)
@@ -199,52 +197,52 @@ func _build_lighting_and_station() -> void:
 	ground.add_child(col)
 	add_child(ground)
 
-	# Warm honey-wood plank station platform apron (stays rich & detailed on WebGL, zero whiteout!)
+	# Generous honey-oak wooden station platform maximizing Mira's walking space!
 	var plat := MeshInstance3D.new()
 	plat.name = "StationPlatform"
 	var pmesh := BoxMesh.new()
-	pmesh.size = Vector3(17.4, 0.06, 6.4)
+	pmesh.size = Vector3(18.6, 0.06, 8.8)
 	plat.mesh = pmesh
 	var plat_mat := StandardMaterial3D.new()
 	plat_mat.albedo_texture = Props.get_platform_texture()
-	plat_mat.uv1_scale = Vector3(8.0, 3.0, 1.0)
-	plat_mat.roughness = 0.86
+	plat_mat.uv1_scale = Vector3(8.5, 4.2, 1.0)
+	plat_mat.roughness = 0.90
 	plat.material_override = plat_mat
-	plat.position = Vector3(-0.3, 0.01, 2.00)
+	plat.position = Vector3(-0.2, 0.01, 1.65)
 	plat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(plat)
 
-	# Warm golden-ochre platform safety edge strip beside the track
+	# Subtle warm brass-oak platform safety edge strip beside the track (calm, not screaming yellow!)
 	var edge := MeshInstance3D.new()
 	var emesh := BoxMesh.new()
-	emesh.size = Vector3(17.4, 0.07, 0.34)
+	emesh.size = Vector3(18.6, 0.07, 0.28)
 	edge.mesh = emesh
-	edge.material_override = Props.make_solid_material(Color(0.76, 0.56, 0.16), 0.65)
-	edge.position = Vector3(-0.3, 0.015, -1.05)
+	edge.material_override = Props.make_solid_material(Color(0.64, 0.48, 0.24), 0.78)
+	edge.position = Vector3(-0.2, 0.015, -2.72)
 	edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(edge)
 
-	# Crystal River sparkling in the background behind the tracks (zero interference with play!)
+	# Subtle distant river ribbon tucked cleanly behind the tracks
 	var river := MeshInstance3D.new()
 	river.name = "CrystalRiver"
 	var rmesh := PlaneMesh.new()
-	rmesh.size = Vector2(76.0, 5.2)
+	rmesh.size = Vector2(76.0, 2.2)
 	rmesh.subdivide_width = 20
-	rmesh.subdivide_depth = 8
+	rmesh.subdivide_depth = 6
 	river.mesh = rmesh
 	var wmat := ShaderMaterial.new()
 	wmat.shader = load("res://shaders/water.gdshader")
 	river.material_override = wmat
-	river.position = Vector3(0.0, 0.04, -7.1)
+	river.position = Vector3(0.0, 0.04, -8.8)
 	river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(river)
 
-	# Riverbank waterlilies, reeds, watermill & distant hills (clearly outside play space)
-	_spawn_scenery("res://assets/kaykit/buildings/blue/building_watermill_blue.gltf", Vector3(-7.6, 0.0, -10.8), 3.6, 0.32)
+	# Distant riverbank scenery pushed well back behind the narrowed river
+	_spawn_scenery("res://assets/kaykit/buildings/blue/building_watermill_blue.gltf", Vector3(-7.8, 0.0, -11.4), 3.4, 0.32)
 	for lx in [-9.2, -3.5, 2.2, 7.8]:
-		_spawn_scenery("res://assets/kaykit/decoration/nature/waterlily_A.gltf", Vector3(lx, 0.06, -6.5 + sin(lx) * 0.6), 1.6, lx)
+		_spawn_scenery("res://assets/kaykit/decoration/nature/waterlily_A.gltf", Vector3(lx, 0.06, -8.6 + sin(lx) * 0.35), 1.4, lx)
 	for rx in [-10.5, -5.8, -0.4, 5.2, 10.6]:
-		_spawn_scenery("res://assets/kaykit/decoration/nature/waterplant_B.gltf", Vector3(rx, 0.02, -4.6), 1.4, rx * 0.5)
+		_spawn_scenery("res://assets/kaykit/decoration/nature/waterplant_B.gltf", Vector3(rx, 0.02, -7.2), 1.25, rx * 0.5)
 
 	_spawn_scenery("res://assets/quaternius/CommonTree_3.gltf", Vector3(-11.4, 0.0, -2.5), 1.7, 0.4)
 	_spawn_scenery("res://assets/quaternius/CherryBlossom_5.gltf", Vector3(11.8, 0.0, -6.2), 1.85, -0.5)
@@ -317,14 +315,14 @@ func _build_camera() -> void:
 	camera.near = 0.3
 	camera.far = 110.0
 	add_child(camera)
-	camera.global_position = Vector3(0.0, 11.0, 13.6)
-	camera.look_at(Vector3(0.0, 0.85, 0.25), Vector3.UP)
+	camera.global_position = Vector3(0.0, 11.4, 14.0)
+	camera.look_at(Vector3(0.0, 0.65, 0.65), Vector3.UP)
 	camera.current = true
 
 func _fit_camera() -> void:
 	var viewport := get_viewport().get_visible_rect().size
 	if viewport.x > 0.0:
-		camera.size = maxf(11.8, 20.4 * viewport.y / viewport.x)
+		camera.size = maxf(11.6, 20.6 * viewport.y / viewport.x)
 
 func _build_train_and_props() -> void:
 	# 1. Rainbow Train assembly (moves smoothly along +X during the rainbow ride payoff)

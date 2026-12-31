@@ -14,9 +14,9 @@ signal joy(world_pos: Vector3, finale: bool)
 const TreehouseState := preload("res://activities/treehouse/treehouse_state.gd")
 const TreehouseBuilder := preload("res://activities/treehouse/treehouse_builder.gd")
 
-const PLAY_MIN := Vector2(-7.85, -4.65)
-const PLAY_MAX := Vector2(7.65, 5.25)
-const MIRA_SPAWN := Vector3(-0.35, 0.0, 1.65)
+const PLAY_MIN := Vector2(-8.6, -5.2)
+const PLAY_MAX := Vector2(8.6, 5.8)
+const MIRA_SPAWN := Vector3(-1.25, 0.0, 2.25)
 
 const PICKUP_ENTRY_RADIUS := 0.96
 const PICKUP_EXIT_RADIUS := 1.38
@@ -52,6 +52,7 @@ var _active_snap_count: int = 0
 # Word-free, numeral-free child HUD
 var hud_layer: CanvasLayer
 var home_btn: Button
+var replay_btn: Button
 var labrador: LabradorGuide
 var _parent_overlay: Control
 var _caption_panel: PanelContainer
@@ -111,29 +112,29 @@ func _build_lighting_and_clearing() -> void:
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.54, 0.82, 0.98)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.86, 0.92, 0.95)
-	e.ambient_light_energy = 0.46
+	e.ambient_light_color = Color(0.84, 0.89, 0.93)
+	e.ambient_light_energy = 0.34
 	e.ambient_light_sky_contribution = 0.0
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.tonemap_exposure = 0.90
+	e.tonemap_exposure = 0.74
 	e.adjustment_enabled = true
-	e.adjustment_saturation = 1.10
-	e.adjustment_contrast = 1.04
+	e.adjustment_saturation = 1.04
+	e.adjustment_contrast = 0.98
 	env.environment = e
 	add_child(env)
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "WarmSun"
-	sun.light_color = Color(1.0, 0.95, 0.85)
-	sun.light_energy = 0.96
+	sun.light_color = Color(1.0, 0.95, 0.86)
+	sun.light_energy = 0.68
 	sun.shadow_enabled = true
-	sun.shadow_opacity = 0.40
+	sun.shadow_opacity = 0.38
 	sun.shadow_blur = 1.4
-	sun.directional_shadow_max_distance = 36.0
+	sun.directional_shadow_max_distance = 38.0
 	sun.rotation_degrees = Vector3(-46.0, -30.0, 0.0)
 	add_child(sun)
 
-	# Sunlit woodland clearing ground using Rainbow Valley's painterly grass shader
+	# Calm, matte woodland meadow ground (no specular glare or white right-side sand!)
 	var ground := StaticBody3D.new()
 	ground.name = "TreehouseGround"
 	ground.collision_layer = 1
@@ -144,9 +145,7 @@ func _build_lighting_and_clearing() -> void:
 	plane.subdivide_depth = 16
 	mi.mesh = plane
 	var tmat := ShaderMaterial.new()
-	tmat.shader = load("res://shaders/terrain.gdshader")
-	var empty_mask := Image.create(8, 8, false, Image.FORMAT_R8)
-	tmat.set_shader_parameter("trails", ImageTexture.create_from_image(empty_mask))
+	tmat.shader = load("res://activities/garden/garden_ground.gdshader")
 	mi.material_override = tmat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ground.add_child(mi)
@@ -158,18 +157,18 @@ func _build_lighting_and_clearing() -> void:
 	ground.add_child(col)
 	add_child(ground)
 
-	# Open woodland perimeter (well outside walking bounds — zero barriers or camera occlusion!)
-	_spawn_scenery("res://assets/quaternius/CommonTree_5.gltf", Vector3(-9.6, 0.0, -4.4), 1.65, 0.6)
-	_spawn_scenery("res://assets/quaternius/CherryBlossom_5.gltf", Vector3(-2.6, 0.0, -8.2), 1.75, -0.5)
-	_spawn_scenery("res://assets/quaternius/Pine_4.gltf", Vector3(9.8, 0.0, -5.8), 1.65, 0.3)
-	_spawn_scenery("res://assets/quaternius/CommonTree_3.gltf", Vector3(10.6, 0.0, 1.8), 1.5, 1.2)
-	_spawn_scenery("res://assets/quaternius/Bush_Common_Flowers.gltf", Vector3(-8.8, 0.0, -1.2), 1.35, 0.2)
-	_spawn_scenery("res://assets/quaternius/Bush_Common_Flowers.gltf", Vector3(8.8, 0.0, -2.0), 1.35, 1.4)
-	_spawn_scenery("res://assets/quaternius/Mushroom_RedCap.gltf", Vector3(-7.4, 0.0, -4.6), 1.4, 0.4)
-	_spawn_scenery("res://assets/quaternius/Mushroom_RedCap.gltf", Vector3(0.6, 0.0, -5.4), 1.2, -0.3)
-	for fp in [Vector3(-8.4, 0.0, 2.2), Vector3(-6.8, 0.0, -5.6), Vector3(8.5, 0.0, 2.4), Vector3(-0.6, 0.0, -5.8)]:
+	# Open woodland perimeter pushed well outside walking bounds to maximize play space!
+	_spawn_scenery("res://assets/quaternius/CommonTree_5.gltf", Vector3(-11.0, 0.0, -4.8), 1.65, 0.6)
+	_spawn_scenery("res://assets/quaternius/CherryBlossom_5.gltf", Vector3(-2.6, 0.0, -8.8), 1.75, -0.5)
+	_spawn_scenery("res://assets/quaternius/Pine_4.gltf", Vector3(11.2, 0.0, -5.8), 1.65, 0.3)
+	_spawn_scenery("res://assets/quaternius/CommonTree_3.gltf", Vector3(11.4, 0.0, 2.2), 1.5, 1.2)
+	_spawn_scenery("res://assets/quaternius/Bush_Common_Flowers.gltf", Vector3(-10.2, 0.0, -1.2), 1.35, 0.2)
+	_spawn_scenery("res://assets/quaternius/Bush_Common_Flowers.gltf", Vector3(10.2, 0.0, -2.0), 1.35, 1.4)
+	_spawn_scenery("res://assets/quaternius/Mushroom_RedCap.gltf", Vector3(-8.8, 0.0, -5.0), 1.4, 0.4)
+	_spawn_scenery("res://assets/quaternius/Mushroom_RedCap.gltf", Vector3(0.2, 0.0, -6.2), 1.2, -0.3)
+	for fp in [Vector3(-9.6, 0.0, 2.8), Vector3(-7.6, 0.0, -6.2), Vector3(9.8, 0.0, 2.8), Vector3(-0.8, 0.0, -6.4)]:
 		_spawn_scenery("res://assets/quaternius/Flower_3_Group.gltf", fp, 1.35, fp.x)
-	for stone in [Vector3(-9.2, 0.0, 4.4), Vector3(-4.2, 0.0, -7.2), Vector3(2.2, 0.0, -7.6), Vector3(9.2, 0.0, 4.6)]:
+	for stone in [Vector3(-10.4, 0.0, 5.0), Vector3(-4.4, 0.0, -7.8), Vector3(2.0, 0.0, -8.2), Vector3(10.4, 0.0, 5.2)]:
 		var rock := _spawn_scenery("res://assets/quaternius/Rock_Big_1.gltf", stone, 0.34 if stone.z > 0 else 0.50, stone.x)
 		_disable_shadows(rock)
 	for hx in [-18.0, -6.0, 6.0, 18.0]:
@@ -225,19 +224,21 @@ func _build_camera() -> void:
 	camera.near = 0.3
 	camera.far = 110.0
 	add_child(camera)
-	camera.global_position = Vector3(0.0, 11.4, 14.2)
-	camera.look_at(Vector3(0.15, 1.55, -0.35), Vector3.UP)
+	camera.global_position = Vector3(0.0, 12.2, 15.0)
+	camera.look_at(Vector3(0.15, 1.40, 0.35), Vector3.UP)
 	camera.current = true
 
 func _fit_camera() -> void:
 	var viewport := get_viewport().get_visible_rect().size
 	if viewport.x <= 0.0:
 		return
-	camera.size = maxf(12.2, 21.8 * viewport.y / viewport.x)
+	camera.size = maxf(12.8, 22.6 * viewport.y / viewport.x)
 
 func _sync_visuals() -> void:
 	if is_instance_valid(builder):
 		builder.sync_from_state(state.placed_parts, state.decoration, carried_id, carried_kind)
+	if is_instance_valid(replay_btn):
+		replay_btn.visible = state.is_complete() and not state.decoration.is_empty()
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(mira):
@@ -492,16 +493,19 @@ func _check_porch_decor() -> void:
 		_:
 			AudioManager.play_sfx("flower_bloom", 0.62, 1.12)
 	if state.is_complete():
-		builder.play_resident_reaction("Waving")
-	if vfx:
-		var colors: Array[Color] = [Color(1.0, 0.78, 0.88), Color(1.0, 0.94, 0.52), Color.WHITE]
-		if chosen == "bunting":
-			colors = [Color(1.0, 0.38, 0.42), Color(0.42, 0.88, 0.56), Color.GOLD]
-		elif chosen == "lantern":
-			colors = [Color(1.0, 0.92, 0.42), Color(1.0, 0.78, 0.32), Color.WHITE]
-		vfx.spawn_burst(decor_pos, colors, 8 if GameState.reduced_motion else 16, 2.8, 0.68, 0.07, 2.2)
-		vfx.spawn_ring(Vector3(TreehouseBuilder.PORCH_DECOR_POS.x, 0.08, TreehouseBuilder.PORCH_DECOR_POS.z), Color(1.0, 0.84, 0.52, 0.82), 0.35, 1.35, 0.48)
-	joy.emit(decor_pos, false)
+		# Grand satisfying ending when decorating the finished treehouse:
+		# fanfare, cheer, Mira celebrates, rabbit cheers, balloons/fireworks/rainbow finale, and Replay button appears!
+		builder.play_resident_reaction("Cheer")
+		AudioManager.play_sfx("reunion_fanfare", 0.64, 1.04)
+		AudioManager.play_sfx("cheer", 0.60, 1.04)
+		if is_instance_valid(mira) and mira.animator:
+			mira.animator.trigger_celebrate(1.4)
+		if vfx:
+			var cnt := 10 if GameState.reduced_motion else 24
+			vfx.spawn_burst(TreehouseBuilder.TREEHOUSE_POS + Vector3(0.0, 3.4, 0.4), [Color.GOLD, Color.WHITE, Color(1.0, 0.68, 0.82), Color(0.45, 0.90, 1.0)], cnt, 4.2, 0.95, 0.09, 2.8)
+		joy.emit(TreehouseBuilder.TREEHOUSE_POS + Vector3(0.0, 3.4, 0.4), true)
+	else:
+		joy.emit(decor_pos, false)
 
 func _check_doorstep_visit() -> void:
 	if not state.is_complete():
@@ -535,6 +539,30 @@ func _check_doorstep_visit() -> void:
 
 func _dist_xz(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
+
+func replay_treehouse() -> void:
+	_clear_touch_holds()
+	_clear_carried_visual()
+	carried_kind = ""
+	carried_id = ""
+	_inside_supply.clear()
+	_inside_decor_stand.clear()
+	_inside_socket.clear()
+	_inside_porch = false
+	_inside_doorstep = false
+	if is_instance_valid(builder):
+		builder.cancel_all_effects()
+	if is_instance_valid(labrador):
+		labrador.stop_speech()
+	else:
+		AudioManager.clear_dialogue_queue()
+	state.reset_in_memory()
+	state.save()
+	if is_instance_valid(mira):
+		mira.global_position = MIRA_SPAWN
+		mira.velocity = Vector3.ZERO
+	_sync_visuals()
+	AudioManager.play_sfx("flower_bloom", 0.62, 1.15)
 
 func go_home() -> void:
 	_clear_touch_holds()
@@ -602,6 +630,27 @@ func _build_hud() -> void:
 	home_btn.add_theme_stylebox_override("pressed", hsb_h)
 	home_btn.pressed.connect(go_home)
 	hud_layer.add_child(home_btn)
+
+	# 1b. Pictorial Replay / Build Again button — appears ONLY once the treehouse is BOTH built AND decorated!
+	replay_btn = Button.new()
+	replay_btn.name = "TreehouseReplayButton"
+	replay_btn.icon = load("res://assets/ui/replay_icon.svg") as Texture2D
+	replay_btn.expand_icon = true
+	replay_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	replay_btn.focus_mode = Control.FOCUS_NONE
+	replay_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	replay_btn.position = Vector2(110, 18)
+	replay_btn.size = Vector2(78, 78)
+	var rsb := _make_btn_style(Color(0.90, 0.52, 0.16, 0.95), Color(1.0, 0.94, 0.62, 0.98), 24, 4)
+	rsb.set_content_margin_all(14)
+	var rsb_h := rsb.duplicate() as StyleBoxFlat
+	rsb_h.bg_color = Color(1.0, 0.62, 0.22, 0.98)
+	replay_btn.add_theme_stylebox_override("normal", rsb)
+	replay_btn.add_theme_stylebox_override("hover", rsb_h)
+	replay_btn.add_theme_stylebox_override("pressed", rsb_h)
+	replay_btn.pressed.connect(replay_treehouse)
+	replay_btn.visible = false
+	hud_layer.add_child(replay_btn)
 
 	# 2. Top-Right: Quiet Labrador 2D portrait help button + Parent Gear
 	labrador = LabradorGuide.new()

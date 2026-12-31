@@ -133,7 +133,7 @@ func _spawn_activity(save_path: String) -> Node3D:
 	add_child(act)
 	return act
 
-func _walk_to(act: Node3D, target: Vector3, max_frames: int = 240) -> bool:
+func _walk_to(act: Node3D, target: Vector3, max_frames: int = 340) -> bool:
 	var mira: MiraController = act.mira
 	for _i in range(max_frames):
 		var dx := target.x - mira.global_position.x
@@ -259,11 +259,11 @@ func _test_reopen_after_two_and_home_during_snap() -> void:
 	_expect(act.state.is_part_placed("ladder"), "Ladder persisted")
 
 	# Fit 2nd part (window) and IMMEDIATELY press Home mid-snap while holding a touch direction!
-	_expect(await _walk_to(act, Vector3(-0.6, 0.0, 2.1)), "Clear roof supply via front lane")
-	_expect(await _walk_to(act, Vector3(-5.15, 0.0, 2.1)), "Align below window supply")
+	_expect(await _walk_to(act, Vector3(-0.6, 0.0, 2.6)), "Clear roof supply via front lane")
+	_expect(await _walk_to(act, Vector3(TreehouseBuilder.SUPPLY_POS["window"].x, 0.0, 2.6)), "Align below window supply")
 	_expect(await _walk_to(act, TreehouseBuilder.SUPPLY_POS["window"]), "Walk to window")
-	_expect(await _walk_to(act, Vector3(-5.15, 0.0, 2.1)), "Step to open lane carrying window")
-	_expect(await _walk_to(act, Vector3(4.30, 0.0, 2.1)), "Walk to window socket lane")
+	_expect(await _walk_to(act, Vector3(TreehouseBuilder.SUPPLY_POS["window"].x, 0.0, 2.6)), "Step to open lane carrying window")
+	_expect(await _walk_to(act, Vector3(TreehouseBuilder.APPROACH_POS["window"].x, 0.0, 2.6)), "Walk to window socket lane")
 	_expect(await _walk_to(act, TreehouseBuilder.APPROACH_POS["window"]), "Fit window")
 	_expect(act._active_snap_count > 0 or act._hammer_flourish_timer > 0.0, "Snap/hammer flourish active right after fit")
 
@@ -355,11 +355,11 @@ func _test_return_after_completion_and_decor_swaps() -> void:
 	_expect(await _walk_to(act, Vector3(-0.95, 0.0, 1.8)), "Align above lantern")
 	_expect(await _walk_to(act, TreehouseBuilder.DECOR_STAND_POS["lantern"]), "Walk to lantern")
 	_expect(act.carried_id == "lantern", "Picked up lantern")
-	_expect(await _walk_to(act, Vector3(3.15, 0.0, 2.55)), "Swap to lantern")
+	_expect(await _walk_to(act, TreehouseBuilder.PORCH_DECOR_POS), "Swap to lantern")
 	_expect(act.state.decoration == "lantern", "Lantern replaced bunting (2nd replacement)")
 	_expect(act.decor_swap_count == 3, "All 3 decoration placements recorded")
 	_expect(act.state.is_complete(), "Swapping decorations never loses treehouse structure")
-	_expect(joy_events.size() == 3, "Each decoration placement/swap emits non-finale joy (expected 3, got %d)" % joy_events.size())
+	_expect(joy_events.size() == 3, "Each decoration placement/swap emits joy (expected 3, got %d)" % joy_events.size())
 
 	# Reusable completed play space: doorstep visits cycle friendly existing guests & playful window light!
 	var initial_guest: String = act.builder.get_active_guest_id()

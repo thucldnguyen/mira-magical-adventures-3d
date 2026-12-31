@@ -9,33 +9,33 @@ extends Node3D
 
 const ASSET_DIR := "res://activities/treehouse/assets/"
 
-const TREEHOUSE_POS := Vector3(3.15, 0.0, -1.65)
+const TREEHOUSE_POS := Vector3(4.35, 0.0, -2.35)
 const DECK_Y := 1.75
 const UNIT := 2.10
 
 const SUPPLY_POS := {
-	"platform": Vector3(-5.15, 0.0, -1.95),
-	"ladder": Vector3(-2.55, 0.0, -1.95),
-	"window": Vector3(-5.15, 0.0, 0.55),
-	"roof": Vector3(-2.55, 0.0, 0.55),
+	"platform": Vector3(-6.75, 0.0, -2.05),
+	"ladder": Vector3(-4.15, 0.0, -2.05),
+	"window": Vector3(-6.75, 0.0, 1.05),
+	"roof": Vector3(-4.15, 0.0, 1.05),
 }
 
 const APPROACH_POS := {
-	"platform": Vector3(0.75, 0.0, -1.55),
-	"ladder": Vector3(2.15, 0.0, 0.65),
-	"window": Vector3(4.30, 0.0, 0.65),
-	"roof": Vector3(5.55, 0.0, -1.55),
+	"platform": Vector3(1.85, 0.0, -2.15),
+	"ladder": Vector3(3.15, 0.0, 0.15),
+	"window": Vector3(5.55, 0.0, 0.15),
+	"roof": Vector3(6.85, 0.0, -2.15),
 }
 
 const DECOR_STAND_POS := {
-	"planter": Vector3(-5.15, 0.0, 3.65),
-	"bunting": Vector3(-3.05, 0.0, 3.65),
-	"lantern": Vector3(-0.95, 0.0, 3.65),
+	"planter": Vector3(-6.05, 0.0, 4.55),
+	"bunting": Vector3(-3.05, 0.0, 4.55),
+	"lantern": Vector3(-0.05, 0.0, 4.55),
 }
 
-const PORCH_DECOR_POS := Vector3(3.15, 0.0, 2.55)
-const DOORSTEP_VISIT_POS := Vector3(4.55, 0.0, 1.55)
-const RESIDENT_POS := Vector3(6.15, 0.0, 0.85)
+const PORCH_DECOR_POS := Vector3(4.35, 0.0, 1.95)
+const DOORSTEP_VISIT_POS := Vector3(5.75, 0.0, 1.25)
+const RESIDENT_POS := Vector3(7.05, 0.0, 0.45)
 
 const WINDOW_LIGHT_THEMES := [
 	{"glow": Color(1.0, 0.90, 0.52), "emit": Color(1.0, 0.84, 0.36)}, # Warm Honey Gold
@@ -103,25 +103,27 @@ func _ready() -> void:
 	_build_lived_in_finish()
 
 func _init_materials() -> void:
+	# Keep unplaced ghost previews invisible at rest so the treehouse looks like a crisp solid
+	# oak timber frame (NEVER a washed-out ghost house!), glowing softly only on Labrador help!
 	_ghost_mat = StandardMaterial3D.new()
 	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_ghost_mat.albedo_color = Color(0.84, 0.94, 1.0, 0.28)
-	_ghost_mat.emission_enabled = true
-	_ghost_mat.emission = Color(0.62, 0.86, 1.0)
-	_ghost_mat.emission_energy_multiplier = 0.24
-	_ghost_mat.roughness = 0.45
+	_ghost_mat.albedo_color = Color(0.86, 0.72, 0.44, 0.0)
+	_ghost_mat.roughness = 0.85
 
-	_ghost_pulse_mat = _ghost_mat.duplicate() as StandardMaterial3D
-	_ghost_pulse_mat.albedo_color = Color(1.0, 0.95, 0.62, 0.52)
-	_ghost_pulse_mat.emission = Color(1.0, 0.88, 0.36)
-	_ghost_pulse_mat.emission_energy_multiplier = 0.95
+	_ghost_pulse_mat = StandardMaterial3D.new()
+	_ghost_pulse_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ghost_pulse_mat.albedo_color = Color(0.96, 0.82, 0.36, 0.38)
+	_ghost_pulse_mat.emission_enabled = true
+	_ghost_pulse_mat.emission = Color(0.96, 0.80, 0.30)
+	_ghost_pulse_mat.emission_energy_multiplier = 0.55
+	_ghost_pulse_mat.roughness = 0.65
 
 	_pad_mat_empty = StandardMaterial3D.new()
 	_pad_mat_empty.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_pad_mat_empty.albedo_color = Color(0.99, 0.95, 0.82)
+	_pad_mat_empty.albedo_color = Color(0.78, 0.70, 0.56)
 
 	_pad_mat_done = StandardMaterial3D.new()
-	_pad_mat_done.albedo_color = Color(0.56, 0.78, 0.48, 0.42)
+	_pad_mat_done.albedo_color = Color(0.46, 0.66, 0.38, 0.42)
 	_pad_mat_done.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
 	_pad_rim_mat = StandardMaterial3D.new()
@@ -139,11 +141,11 @@ func _init_materials() -> void:
 
 	_pad_mat_decor = StandardMaterial3D.new()
 	_pad_mat_decor.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_pad_mat_decor.albedo_color = Color(0.99, 0.86, 0.91)
+	_pad_mat_decor.albedo_color = Color(0.84, 0.70, 0.76)
 
 	_porch_rim_mat = StandardMaterial3D.new()
 	_porch_rim_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_porch_rim_mat.albedo_color = Color(0.76, 0.30, 0.46)
+	_porch_rim_mat.albedo_color = Color(0.64, 0.28, 0.42)
 
 	_guide_mat = StandardMaterial3D.new()
 	_guide_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

@@ -5,17 +5,18 @@ extends RefCounted
 # - Shape mode: identical teal-cream color & size, distinguished ONLY by Circle vs Triangle.
 # - Size mode: identical warm coral-red color & plain shape, distinguished ONLY by Small vs Large.
 
-const COLOR_BLUE_BG := Color(0.08, 0.38, 0.78)
-const COLOR_BLUE_STRIPE := Color(0.90, 0.94, 0.98)
-const COLOR_GOLD_BG := Color(0.84, 0.58, 0.06)
-const COLOR_GOLD_DOT := Color(0.68, 0.12, 0.12)
+# Calm, cohesive storybook palette (colorblind-safe & high contrast without screaming neon!)
+const COLOR_BLUE_BG := Color(0.18, 0.44, 0.66)
+const COLOR_BLUE_STRIPE := Color(0.92, 0.90, 0.84)
+const COLOR_GOLD_BG := Color(0.82, 0.60, 0.24)
+const COLOR_GOLD_DOT := Color(0.68, 0.26, 0.24)
 
-const SHAPE_BASE_COLOR := Color(0.09, 0.48, 0.52)
-const SHAPE_EMBLEM_COLOR := Color(0.94, 0.92, 0.84)
-const SHAPE_BORDER_COLOR := Color(0.08, 0.20, 0.30)
+const SHAPE_BASE_COLOR := Color(0.20, 0.48, 0.48)
+const SHAPE_EMBLEM_COLOR := Color(0.92, 0.88, 0.78)
+const SHAPE_BORDER_COLOR := Color(0.14, 0.24, 0.30)
 
-const SIZE_BASE_COLOR := Color(0.76, 0.24, 0.20)
-const SIZE_TRIM_COLOR := Color(0.88, 0.80, 0.62)
+const SIZE_BASE_COLOR := Color(0.68, 0.34, 0.28)
+const SIZE_TRIM_COLOR := Color(0.84, 0.76, 0.60)
 
 static var _tex_cache: Dictionary = {}
 
@@ -179,43 +180,56 @@ static func build_patterned_hat(pattern_id: String) -> Node3D:
 	return root
 
 static func build_shaped_suitcase(shape_id: String) -> Node3D:
-	# Suitcase with unmistakable matching silhouette + front emblem badge.
-	# Both circle and triangle suitcases share identical color and scale!
+	# Rounded storybook travel valise with warm leather straps, arched handle, brass clasps,
+	# and an unmistakable sculpted 3D Circle or Triangle medallion!
 	var root := Node3D.new()
 	root.name = "Suitcase_" + shape_id
-	var body_mat := make_solid_material(SHAPE_BASE_COLOR, 0.42)
-	var handle_mat := make_solid_material(SHAPE_BORDER_COLOR, 0.5)
-	var badge_mat := make_pattern_material(shape_id, 0.35)
+	var body_mat := make_solid_material(SHAPE_BASE_COLOR, 0.68)
+	var leather_mat := make_solid_material(Color(0.46, 0.28, 0.16), 0.72)
+	var brass_mat := make_solid_material(Color(0.86, 0.70, 0.28), 0.42, 0.25)
+	var emblem_mat := make_solid_material(Color(0.94, 0.86, 0.48), 0.50)
 
 	if shape_id == "circle":
-		# Round hatbox-style suitcase
+		# Classic round vintage hatbox suitcase with leather rim & strap
 		var body := MeshInstance3D.new()
 		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.32
-		cyl.bottom_radius = 0.32
+		cyl.top_radius = 0.33
+		cyl.bottom_radius = 0.33
 		cyl.height = 0.22
+		cyl.radial_segments = 24
 		body.mesh = cyl
 		body.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 		body.material_override = body_mat
-		body.position = Vector3(0.0, 0.32, 0.0)
+		body.position = Vector3(0.0, 0.33, 0.0)
 		root.add_child(body)
+
+		var rim := MeshInstance3D.new()
+		var rtor := TorusMesh.new()
+		rtor.inner_radius = 0.29
+		rtor.outer_radius = 0.34
+		rim.mesh = rtor
+		rim.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+		rim.material_override = leather_mat
+		rim.position = Vector3(0.0, 0.33, 0.09)
+		root.add_child(rim)
 
 		var badge := MeshInstance3D.new()
 		var b_cyl := CylinderMesh.new()
-		b_cyl.top_radius = 0.26
-		b_cyl.bottom_radius = 0.26
-		b_cyl.height = 0.24
+		b_cyl.top_radius = 0.19
+		b_cyl.bottom_radius = 0.19
+		b_cyl.height = 0.25
+		b_cyl.radial_segments = 24
 		badge.mesh = b_cyl
 		badge.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-		badge.material_override = badge_mat
-		badge.position = Vector3(0.0, 0.32, 0.0)
+		badge.material_override = emblem_mat
+		badge.position = Vector3(0.0, 0.33, 0.0)
 		root.add_child(badge)
 	else:
-		# Triangular prism suitcase
+		# Classic wooden-trimmed triangular prism travel case with leather trim & brass clasp
 		var body := MeshInstance3D.new()
 		var prism := PrismMesh.new()
 		prism.left_to_right = 0.5
-		prism.size = Vector3(0.64, 0.58, 0.22)
+		prism.size = Vector3(0.66, 0.58, 0.22)
 		body.mesh = prism
 		body.material_override = body_mat
 		body.position = Vector3(0.0, 0.30, 0.0)
@@ -224,20 +238,31 @@ static func build_shaped_suitcase(shape_id: String) -> Node3D:
 		var badge := MeshInstance3D.new()
 		var b_prism := PrismMesh.new()
 		b_prism.left_to_right = 0.5
-		b_prism.size = Vector3(0.46, 0.42, 0.25)
+		b_prism.size = Vector3(0.42, 0.38, 0.25)
 		badge.mesh = b_prism
-		badge.material_override = make_solid_material(Color(0.99, 0.90, 0.34), 0.35)
+		badge.material_override = emblem_mat
 		badge.position = Vector3(0.0, 0.28, 0.0)
 		root.add_child(badge)
 
-	# Suitcase handle on top
+	# Arched leather handle & brass clasps on top
 	var handle := MeshInstance3D.new()
-	var h_box := BoxMesh.new()
-	h_box.size = Vector3(0.22, 0.07, 0.07)
-	handle.mesh = h_box
-	handle.material_override = handle_mat
-	handle.position = Vector3(0.0, 0.65, 0.0)
+	var htor := TorusMesh.new()
+	htor.inner_radius = 0.08
+	htor.outer_radius = 0.12
+	handle.mesh = htor
+	handle.scale = Vector3(1.25, 0.85, 0.65)
+	handle.material_override = leather_mat
+	handle.position = Vector3(0.0, 0.64, 0.0)
 	root.add_child(handle)
+
+	for sx in [-0.11, 0.11]:
+		var clasp := MeshInstance3D.new()
+		var cb := BoxMesh.new()
+		cb.size = Vector3(0.05, 0.06, 0.08)
+		clasp.mesh = cb
+		clasp.material_override = brass_mat
+		clasp.position = Vector3(sx, 0.62, 0.0)
+		root.add_child(clasp)
 	return root
 
 static func build_station_bench() -> Node3D:
@@ -452,59 +477,69 @@ static func build_train_bell() -> Dictionary:
 	return {"root": root, "pivot": bell_pivot, "brass_mat": brass_mat, "glow_ring": glow_ring}
 
 static func build_rainbow_tunnel() -> Node3D:
-	# Iconic 3D storybook 7-band Rainbow Arch over the eastern track so the camera
-	# clearly sees the curved rainbow bands as the train rolls right through it!
+	# Smooth, seamless storybook 7-band curved Rainbow Arch (no jagged block stair-stepping!)
+	# with soft matte pastel-warm hues and fluffy cloud clusters at both bases.
 	var root := Node3D.new()
 	root.name = "RainbowTunnel"
 	var colors := [
-		Color(0.96, 0.24, 0.26),
-		Color(0.98, 0.54, 0.16),
-		Color(0.98, 0.86, 0.18),
-		Color(0.24, 0.80, 0.34),
-		Color(0.20, 0.66, 0.96),
-		Color(0.38, 0.34, 0.88),
-		Color(0.72, 0.32, 0.90),
+		Color(0.86, 0.34, 0.36),
+		Color(0.90, 0.56, 0.28),
+		Color(0.92, 0.80, 0.32),
+		Color(0.38, 0.74, 0.44),
+		Color(0.32, 0.64, 0.86),
+		Color(0.46, 0.44, 0.80),
+		Color(0.68, 0.44, 0.80),
 	]
-	# Angle the arch slightly toward the camera so the curved rainbow silhouette is unmistakable!
 	var arch_holder := Node3D.new()
-	arch_holder.rotation.y = 0.32
+	arch_holder.rotation.y = 0.28
 	root.add_child(arch_holder)
 
+	var tube_seg := CylinderMesh.new()
+	tube_seg.top_radius = 0.115
+	tube_seg.bottom_radius = 0.115
+	tube_seg.radial_segments = 12
+
 	for idx in range(colors.size()):
-		var radius := 3.45 - float(idx) * 0.20
+		var radius := 3.55 - float(idx) * 0.20
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = colors[idx]
 		mat.emission_enabled = true
 		mat.emission = colors[idx]
-		mat.emission_energy_multiplier = 0.22
-		mat.roughness = 0.42
+		mat.emission_energy_multiplier = 0.14
+		mat.roughness = 0.72
+		mat.metallic_specular = 0.05
 
-		var segments := 16
+		var segments := 40
+		var seg_len := (PI * radius / float(segments)) * 1.22
+		var b_cyl := tube_seg.duplicate() as CylinderMesh
+		b_cyl.height = seg_len
 		for s in range(segments):
-			var a0 := float(s) / float(segments) * PI
-			var a1 := float(s + 1) / float(segments) * PI
-			var amid := (a0 + a1) * 0.5
+			var amid := (float(s) + 0.5) / float(segments) * PI
 			var seg := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = Vector3(0.55, 0.21, (PI * radius / float(segments)) * 1.18)
-			seg.mesh = bm
+			seg.mesh = b_cyl
 			seg.material_override = mat
 			seg.position = Vector3(0.0, sin(amid) * radius, cos(amid) * radius)
-			seg.rotation.x = amid - PI * 0.5
+			seg.rotation.x = amid
 			seg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			arch_holder.add_child(seg)
 
-	# Fluffy cloud bases anchoring both sides of the rainbow arch (soft sky-tinted for WebGL contrast)
-	var cloud_mat := make_solid_material(Color(0.76, 0.82, 0.90), 0.78)
-	for cz in [-2.6, 2.5]:
-		for off in [Vector3(0.0, 0.45, cz), Vector3(0.38, 0.35, cz + 0.35), Vector3(-0.35, 0.35, cz - 0.32)]:
+	# Soft fluffy cloud clusters anchoring both sides of the rainbow arch
+	var cloud_mat := make_solid_material(Color(0.82, 0.86, 0.90), 0.92)
+	cloud_mat.metallic_specular = 0.04
+	for cz in [-2.75, 2.75]:
+		for off_r in [
+			[Vector3(0.0, 0.45, cz), 0.72],
+			[Vector3(0.45, 0.34, cz + 0.38), 0.56],
+			[Vector3(-0.42, 0.32, cz - 0.36), 0.54],
+			[Vector3(0.22, 0.68, cz - 0.12), 0.48],
+		]:
 			var puff := MeshInstance3D.new()
 			var sp := SphereMesh.new()
-			sp.radius = 0.65
-			sp.height = 1.15
+			sp.radius = float(off_r[1])
+			sp.height = float(off_r[1]) * 1.75
 			puff.mesh = sp
 			puff.material_override = cloud_mat
-			puff.position = off
+			puff.position = off_r[0]
 			puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			arch_holder.add_child(puff)
 	return root

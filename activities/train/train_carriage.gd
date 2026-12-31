@@ -158,56 +158,68 @@ func apply_rule_visual(p_rule: String, p_trait: String) -> void:
 			door_h = 1.92
 			mat_scale = Vector3(1.24, 1.0, 1.18)
 
-	# Hinged door panel (pivots from left edge)
+	# Hinged wooden carriage door panel with brass knob and tasteful framed inset emblem!
 	_door_pivot.position = Vector3(-door_w * 0.5, 0.0, 0.02)
 	var d_box := BoxMesh.new()
 	d_box.size = Vector3(door_w, door_h, 0.10)
 	_door_panel.mesh = d_box
-	_door_panel.material_override = door_mat
+	_door_panel.material_override = Props.make_solid_material(Color(0.46, 0.32, 0.20), 0.76) if rule_id != "size" else door_mat
 	_door_panel.position = Vector3(door_w * 0.5, door_h * 0.5, 0.0)
 
-	# Full-UV front face quad on door panel so patterns & shape emblems are 100% crisp & uncropped!
+	# Tasteful inset cue plaque on the door panel (framed in oak, never screaming edge-to-edge!)
 	if face_mat != null:
 		var q := MeshInstance3D.new()
 		var qm := QuadMesh.new()
-		qm.size = Vector2(door_w * 0.94, door_h * 0.92)
+		qm.size = Vector2(door_w * 0.80, door_h * 0.76)
 		q.mesh = qm
 		q.material_override = face_mat
-		q.position = Vector3(0.0, 0.0, 0.056)
+		q.position = Vector3(0.0, 0.04, 0.056)
 		_door_panel.add_child(q)
 
-	# Door frame surround (warm sandstone-cream so it reads crisply on WebGL without clipping)
-	var trim_mat := Props.make_solid_material(Color(0.72, 0.65, 0.54), 0.52)
+	# Matte brass carriage door knob
+	var knob := MeshInstance3D.new()
+	var ks := SphereMesh.new()
+	ks.radius = 0.065
+	ks.height = 0.13
+	knob.mesh = ks
+	knob.material_override = Props.make_solid_material(Color(0.86, 0.70, 0.28), 0.42, 0.25)
+	knob.position = Vector3(door_w * 0.38, -0.05, 0.08)
+	_door_panel.add_child(knob)
+
+	# Warm dark-oak arched carriage door frame surround
+	var trim_mat := Props.make_solid_material(Color(0.38, 0.26, 0.16), 0.78)
 	var top_bar := MeshInstance3D.new()
 	var tb := BoxMesh.new()
-	tb.size = Vector3(door_w + 0.18, 0.11, 0.16)
+	tb.size = Vector3(door_w + 0.20, 0.13, 0.16)
 	top_bar.mesh = tb
 	top_bar.material_override = trim_mat
-	top_bar.position = Vector3(0.0, door_h + 0.05, 0.02)
+	top_bar.position = Vector3(0.0, door_h + 0.06, 0.02)
 	_frame_node.add_child(top_bar)
 
 	for sx in [-1.0, 1.0]:
 		var side_bar := MeshInstance3D.new()
 		var sb := BoxMesh.new()
-		sb.size = Vector3(0.10, door_h + 0.06, 0.16)
+		sb.size = Vector3(0.11, door_h + 0.06, 0.16)
 		side_bar.mesh = sb
 		side_bar.material_override = trim_mat
-		side_bar.position = Vector3(sx * (door_w * 0.5 + 0.05), door_h * 0.5, 0.02)
+		side_bar.position = Vector3(sx * (door_w * 0.5 + 0.055), door_h * 0.5, 0.02)
 		_frame_node.add_child(side_bar)
 
-	# Matching boarding mat on the platform (with full-UV top quad!)
+	# Subtle bordered welcome mat on the oak platform
 	_mat_node.scale = mat_scale
-	_mat_node.material_override = door_mat
+	_mat_node.material_override = trim_mat
 	_mat_node.visible = true
 	if face_mat != null:
 		var mq := MeshInstance3D.new()
 		var mqm := PlaneMesh.new()
-		mqm.size = Vector2(1.42, 0.84)
+		mqm.size = Vector2(1.30, 0.74)
 		mq.mesh = mqm
 		mq.material_override = face_mat
 		mq.position = Vector3(0.0, 0.025, 0.0)
 		mq.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_mat_node.add_child(mq)
+	else:
+		_mat_node.material_override = door_mat
 
 	# Tint window lamp softly warm
 	if _glow_lamp_mat:
