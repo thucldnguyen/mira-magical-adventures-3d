@@ -88,7 +88,7 @@ var _launching_activity: String = ""
 
 func _ready() -> void:
 	if "--smoke" in OS.get_cmdline_user_args():
-		get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+		get_tree().change_scene_to_file.call_deferred(MAIN_SCENE_PATH)
 		return
 
 	GameState.active_activity = "home"
@@ -168,7 +168,7 @@ func _build_ui() -> void:
 	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	var available := _get_available_activities()
 	var playground := available.size() > 2
-	var tex := load("res://assets/ui/playground_bg.png" if playground else "res://assets/ui/start_screen_bg.png") as Texture2D
+	var tex := GameState.shared_asset("res://assets/ui/playground_bg.png" if playground else "res://assets/ui/start_screen_bg.png") as Texture2D
 	if tex:
 		_bg.texture = tex
 	add_child(_bg)
@@ -373,7 +373,7 @@ func _create_activity_card(act: Dictionary, index: int, card_size: Vector2) -> D
 	art_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var art_path := str(act.get("art", ""))
 	if not art_path.is_empty() and ResourceLoader.exists(art_path):
-		art_rect.texture = load(art_path) as Texture2D
+		art_rect.texture = GameState.shared_asset(art_path) as Texture2D
 	art_clip.add_child(art_rect)
 
 	btn.mouse_entered.connect(func(): _update_card_selection(index))
@@ -487,6 +487,10 @@ func _advance_boot() -> void:
 		_set_progress(25 + 40.0 * _boot_scenes.size() / (_boot_scenes.size() + _boot_queue.size()))
 		return
 	if _loading_phase == 0:
+		# These are also used by the other five activities. Keep the packed
+		# scenery alive when the warm Rescue instance is discarded.
+		for kind in ["CommonTree_3", "CommonTree_5", "CherryBlossom_5", "Pine_4", "Rock_Big_1"]:
+			GameState.shared_asset("res://assets/quaternius/%s.gltf" % kind)
 		_loading_phase = 1
 		_prewarmed_main = (_boot_scenes[MAIN_SCENE_PATH] as PackedScene).instantiate() as Node3D
 		_prewarmed_main.set("defer_intro_dialogue", true)

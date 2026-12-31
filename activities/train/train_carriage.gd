@@ -197,12 +197,7 @@ func apply_rule_visual(p_rule: String, p_trait: String) -> void:
 		q.size = Vector2.ONE * radius * 1.84
 		glass.mesh = q
 		glass.rotation.x = 0
-		var label := Props.get_pattern_texture(target_trait).get_image()
-		for y in label.get_height():
-			for x in label.get_width():
-				if Vector2(x, y).distance_to(Vector2(64,64)) > 62:
-					label.set_pixel(x, y, Color.TRANSPARENT)
-		face_mat.albedo_texture = ImageTexture.create_from_image(label)
+		face_mat.albedo_texture = Props.get_door_texture(target_trait)
 		face_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	else:
 		face_mat = Props.make_solid_material(Color("acd5da"))

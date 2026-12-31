@@ -35,6 +35,8 @@ func _ready() -> void:
 	valley.name = "RainbowValley"
 	add_child(valley)
 	valley.build_world(mira, vfx)
+	if DisplayServer.get_name() != "headless" and RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		vfx.warm_rescue_materials(mira.position + Vector3.UP)
 
 	hud = HUDController.new()
 	hud.name = "HUD"

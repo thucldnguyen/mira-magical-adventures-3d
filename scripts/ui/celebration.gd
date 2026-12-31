@@ -51,21 +51,46 @@ func _draw() -> void:
 		if e.big:
 			_festival(size,t,still)
 
-func _star(p: Vector2, r: float, c: Color) -> void:
-	var corners := PackedVector2Array()
-	for j in 8:
-		corners.append(p+Vector2.from_angle(j*PI/4)*(r if j%2==0 else r*0.32))
-	draw_colored_polygon(corners,c)
-	draw_circle(p,r*0.24,Color(Color.WHITE,c.a))
+# Batch each firework into one triangle list. The two fans are the
+# four-point star and its white centre. Reuse topology across frames.
+var _fans := {}
+var _shape := PackedVector2Array()
+
+func _prepare_stars(count: int) -> void:
+	if _shape.is_empty():
+		for core in [false, true]:
+			_shape.append(Vector2.ZERO)
+			for j in 8:
+				var radius := 0.24 if core else (1.0 if j%2 == 0 else 0.32)
+				_shape.append(Vector2.from_angle(j*PI/4) * radius)
+	if not _fans.has(count):
+		var indices := PackedInt32Array()
+		for fan in count*2:
+			var base := fan*9
+			for j in 8:
+				indices.append(base)
+				indices.append(base+1+j)
+				indices.append(base+1+(j+1)%8)
+		_fans[count] = indices
 
 func _blossom(at: Vector2, u: float, alpha: float, count: int, reach: float) -> void:
+	_prepare_stars(count)
+	var points := PackedVector2Array()
+	var colors := PackedColorArray()
+	points.resize(count*18)
+	colors.resize(count*18)
+	var r := 6.0+6.0*(1-u)
+	var white := Color(Color.WHITE,alpha)
 	var d := reach * (1.0-pow(1.0-u,3))
 	for i in count:
 		var ray := Vector2.from_angle(TAU*i/count+0.15)
 		var c := Color(COLORS[i%7],alpha)
 		var p := at + ray*d*(0.78 if i%2 else 1.0) + Vector2.DOWN*reach*u*u*0.52
 		draw_line(p-ray*20*(1-u),p,c,4.0,true)
-		_star(p,6.0+6.0*(1-u),c)
+		for j in 18:
+			points[i*18+j] = p + _shape[j]*r
+			colors[i*18+j] = c if j < 9 else white
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),_fans[count],points,colors)
 
 func _festival(size: Vector2,t: float,still: bool) -> void:
 	var a := smoothstep(0,0.32,t)*(1.0-smoothstep(2.48,3.36,t))

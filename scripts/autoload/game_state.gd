@@ -70,8 +70,30 @@ var total_takeoffs: int = 0
 var total_tree_detours: int = 0
 var reactions_triggered: Dictionary = {}
 
+# Keep only reusable resources across scene changes. Never retain a game node.
+var _shared_assets := {}
+
+func shared_asset(path: String) -> Resource:
+	if not _shared_assets.has(path):
+		_shared_assets[path] = load(path)
+	return _shared_assets[path]
+
 func _ready() -> void:
 	reset_progress_in_memory()
+	if DisplayServer.get_name() != "headless":
+		get_window().size_changed.connect(_fit_render_budget)
+		_fit_render_budget()
+
+func _fit_render_budget() -> void:
+	# Bound the 3D pass on Retina and external displays. Keep the canvas,
+	# picture cards and touch coordinates at native resolution.
+	var window := get_window()
+	var pixels := float(window.size.x) * window.size.y
+	if pixels <= 0:
+		return
+	var compatibility := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	var budget := 1280.0 * 720 if compatibility else 1920.0 * 1080
+	window.scaling_3d_scale = clampf(sqrt(budget / pixels), 0.25, 1.0)
 
 func reset_progress_in_memory() -> void:
 	for rid in RABBIT_IDS:

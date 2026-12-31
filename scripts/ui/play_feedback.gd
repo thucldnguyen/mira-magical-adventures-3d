@@ -21,6 +21,11 @@ func _bind() -> void:
 		selector = Selector.new()
 		add_child(selector)
 		selector.setup(activity,activity.has_method("select_rule"))
+	# The five fixed cameras have no perspective falloff. One shadow map
+	# covers the whole board without rendering it in overlapping cascades.
+	for light in activity.get_children():
+		if light is DirectionalLight3D:
+			light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	# Web and desktop Compatibility use the same lighting path. Preserve the
 	# native Mobile renderer's art direction and tame only the brighter path.
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":

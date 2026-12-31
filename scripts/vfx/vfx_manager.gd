@@ -104,6 +104,19 @@ func _init_shared_vfx_resources() -> void:
 		add_child(rm)
 		_ring_pool.append({"node": rm, "mat": rmat, "busy": false})
 
+# The menu parks Rescue with processing disabled, so queued particles alone
+# cannot warm the spark shader. Submit a transparent instance immediately.
+# Repeat on direct re-entry when the original Rescue world has been freed.
+func warm_rescue_materials(point: Vector3) -> void:
+	_add_spark(point, Vector3.ZERO, 0.01, Color.TRANSPARENT, 0.25, false)
+	_update_sparks(0.0)
+	spawn_ring(point, Color.TRANSPARENT, 0.001, 0.001, 0.1)
+	var sample := preload("res://scripts/vfx/rescue.gd").new()
+	add_child(sample)
+	sample.start(point, false)
+	sample.scale = Vector3.ONE * 0.0001
+	RenderingServer.frame_post_draw.connect(sample.queue_free, CONNECT_ONE_SHOT)
+
 func prewarm() -> void:
 	if _prewarmed:
 		return

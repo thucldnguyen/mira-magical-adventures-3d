@@ -36,7 +36,7 @@ func _ready() -> void:
 	_load_mira_model()
 
 func _load_mira_model() -> void:
-	var mira_scene := load("res://assets/models/mira.glb") as PackedScene
+	var mira_scene := GameState.shared_asset("res://assets/models/mira.glb") as PackedScene
 	if mira_scene:
 		model_root = mira_scene.instantiate() as Node3D
 		add_child(model_root)
@@ -104,6 +104,10 @@ func _tune_mira_materials(node: Node) -> void:
 		for s in range(node.mesh.get_surface_count()):
 			var mat: Material = node.get_active_material(s)
 			if mat is StandardMaterial3D:
+				# Never carry an interrupted bump flash into the next game.
+				if mat != hammer_crystal_mat:
+					mat = mat.duplicate()
+					node.set_surface_override_material(s, mat)
 				mat.roughness = clampf(mat.roughness, 0.50, 0.80)
 				mat.metallic = minf(mat.metallic, 0.12)
 				# Pre-enable emission at energy 0.0 so trigger_ouch() only tweaks uniforms (zero shader recompile!)
@@ -136,7 +140,7 @@ func _attach_hammer() -> void:
 	hammer_node.rotation_degrees = Vector3(10.0, 0.0, 90.0)
 	hammer_node.scale = Vector3.ONE * 0.85
 
-	var h_scene := load("res://assets/models/hammer.glb") as PackedScene
+	var h_scene := GameState.shared_asset("res://assets/models/hammer.glb") as PackedScene
 	if h_scene:
 		var h_mesh := h_scene.instantiate() as Node3D
 		hammer_node.add_child(h_mesh)

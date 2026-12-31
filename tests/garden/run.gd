@@ -102,6 +102,9 @@ func _ready() -> void:
 		runner_root.add_child.call_deferred(placeholder)
 		get_tree().set_deferred("current_scene", placeholder)
 	SaveManager.save_enabled = false
+	# Mounting Garden directly skips the silent first boot. Model a player
+	# entering from the ready menu so Escape uses the normal return path.
+	GameState.has_booted_once = true
 	GameState.captions_enabled = false
 	GameState.reduced_motion = false
 	call_deferred("_run")
@@ -315,6 +318,7 @@ func _run() -> void:
 	await _wait_frames(5)
 	var prev_home_1 := get_tree().current_scene
 	if is_instance_valid(prev_home_1):
+		_check(prev_home_1.get("_scene_ready") == true, "Home ready before Garden re-entry")
 		prev_home_1.queue_free()
 	await _wait_frames(2)
 

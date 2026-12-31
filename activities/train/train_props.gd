@@ -18,116 +18,29 @@ const SHAPE_BORDER_COLOR := Color(0.14, 0.24, 0.30)
 const SIZE_BASE_COLOR := Color("366665")
 const SIZE_TRIM_COLOR := Color(0.84, 0.76, 0.60)
 
-static var _tex_cache: Dictionary = {}
+# Baked from the original Train patterns. Use separate masked portholes
+# so rule switches need neither procedural pixel loops nor GPU readbacks.
+const PATTERNS := {
+	"blue_waves": preload("res://activities/train/assets/patterns/blue_waves.png"),
+	"circle": preload("res://activities/train/assets/patterns/circle.png"),
+	"door_blue_waves": preload("res://activities/train/assets/patterns/door_blue_waves.png"),
+	"door_circle": preload("res://activities/train/assets/patterns/door_circle.png"),
+	"door_gold_dots": preload("res://activities/train/assets/patterns/door_gold_dots.png"),
+	"door_triangle": preload("res://activities/train/assets/patterns/door_triangle.png"),
+	"gold_dots": preload("res://activities/train/assets/patterns/gold_dots.png"),
+	"platform": preload("res://activities/train/assets/patterns/platform.png"),
+	"triangle": preload("res://activities/train/assets/patterns/triangle.png"),
+}
 
-static func get_platform_texture() -> ImageTexture:
-	if _tex_cache.has("platform_wood"):
-		return _tex_cache["platform_wood"]
-	var size := 256
-	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
-	var base := Color(0.56, 0.43, 0.30)
-	var plank_alt := Color(0.52, 0.39, 0.27)
-	var seam := Color(0.36, 0.26, 0.17)
-	for y in range(size):
-		var plank_row := int(y / 32)
-		var row_col := base if (plank_row % 2 == 0) else plank_alt
-		var is_h_seam := (y % 32) < 2
-		for x in range(size):
-			var v_offset := 64 if (plank_row % 2 == 1) else 0
-			var is_v_seam := ((x + v_offset) % 128) < 2
-			if is_h_seam or is_v_seam:
-				img.set_pixel(x, y, seam)
-			else:
-				var grain := sin(float(x) * 0.18 + float(plank_row) * 1.7) * 0.018
-				img.set_pixel(x, y, Color(
-					clampf(row_col.r + grain, 0.0, 1.0),
-					clampf(row_col.g + grain * 0.8, 0.0, 1.0),
-					clampf(row_col.b + grain * 0.6, 0.0, 1.0)
-				))
-	var tex := ImageTexture.create_from_image(img)
-	_tex_cache["platform_wood"] = tex
-	return tex
+static func get_platform_texture() -> Texture2D:
+	return PATTERNS.platform
 
-static func get_pattern_texture(pattern_id: String) -> ImageTexture:
-	if _tex_cache.has(pattern_id):
-		return _tex_cache[pattern_id]
-	var size := 128
-	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
-	match pattern_id:
-		"blue_waves":
-			img.fill(COLOR_BLUE_BG)
-			for y in range(size):
-				for x in range(size):
-					var wave := sin(float(x) / float(size) * TAU * 2.0) * 8.5
-					var band := fposmod(float(y) + wave, 32.0)
-					if band < 10.5:
-						img.set_pixel(x, y, COLOR_BLUE_STRIPE)
-		"gold_dots":
-			img.fill(COLOR_GOLD_BG)
-			var centers := [
-				Vector2(24, 24), Vector2(88, 24),
-				Vector2(56, 56), Vector2(120, 56),
-				Vector2(24, 88), Vector2(88, 88),
-				Vector2(56, 120), Vector2(120, 120),
-			]
-			for y in range(size):
-				for x in range(size):
-					var p := Vector2(x, y)
-					for c in centers:
-						if p.distance_to(c) <= 13.5:
-							img.set_pixel(x, y, COLOR_GOLD_DOT)
-							break
-						elif p.distance_to(c) <= 16.5:
-							img.set_pixel(x, y, Color(1.0, 0.97, 0.86))
-							break
-		"circle":
-			img.fill(SHAPE_BASE_COLOR)
-			var center := Vector2(64, 64)
-			for y in range(size):
-				for x in range(size):
-					var d := Vector2(x, y).distance_to(center)
-					if d <= 42.0 and d >= 28.0:
-						img.set_pixel(x, y, SHAPE_EMBLEM_COLOR)
-					elif d < 28.0:
-						img.set_pixel(x, y, Color(0.99, 0.90, 0.34))
-					elif d <= 47.0:
-						img.set_pixel(x, y, SHAPE_BORDER_COLOR)
-		"triangle":
-			img.fill(SHAPE_BASE_COLOR)
-			var a := Vector2(64, 18)
-			var b := Vector2(16, 108)
-			var c := Vector2(112, 108)
-			var ai := Vector2(64, 34)
-			var bi := Vector2(30, 98)
-			var ci := Vector2(98, 98)
-			for y in range(size):
-				for x in range(size):
-					var p := Vector2(x, y)
-					if _point_in_tri(p, ai, bi, ci):
-						img.set_pixel(x, y, Color(0.99, 0.90, 0.34))
-					elif _point_in_tri(p, a, b, c):
-						img.set_pixel(x, y, SHAPE_EMBLEM_COLOR)
-		_:
-			img.fill(SIZE_BASE_COLOR)
-			for y in range(size):
-				for x in range(size):
-					if x < 10 or x >= size - 10 or y < 10 or y >= size - 10:
-						img.set_pixel(x, y, SIZE_TRIM_COLOR)
-	var tex := ImageTexture.create_from_image(img)
-	_tex_cache[pattern_id] = tex
-	return tex
-
-static func _point_in_tri(p: Vector2, a: Vector2, b: Vector2, c: Vector2) -> bool:
-	var d1 := (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y)
-	var d2 := (p.x - c.x) * (b.y - c.y) - (b.x - c.x) * (p.y - c.y)
-	var d3 := (p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y)
-	var has_neg := (d1 < 0.0) or (d2 < 0.0) or (d3 < 0.0)
-	var has_pos := (d1 > 0.0) or (d2 > 0.0) or (d3 > 0.0)
-	return not (has_neg and has_pos)
+static func get_door_texture(pattern_id: String) -> Texture2D:
+	return PATTERNS["door_" + pattern_id]
 
 static func make_pattern_material(pattern_id: String, roughness: float = 0.45) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = get_pattern_texture(pattern_id)
+	mat.albedo_texture = PATTERNS[pattern_id]
 	mat.roughness = roughness
 	return mat
 
