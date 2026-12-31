@@ -17,6 +17,6 @@ Astra reviewed Gemini’s f3ddcfb and kept its platform, supply layout and quiet
 
 ## Verification
 
-Godot 4.8 passed Train 187, Treehouse 470, Joy 27, PlaygroundSlice 54 and the silent startup and immediate Home checks. The Treehouse suite covers 24 assembly orders, six decorating orders, mid-task reload, a single finale, return and replay. The existing Rescue suite still reports 31 passes and 14 failures. Some headless runs print shutdown resource warnings. No physical phone test or production deployment was performed.
+Godot 4.8 passed Train 187, Treehouse 470, Joy 27, PlaygroundSlice 54 and the silent startup and immediate Home checks. The Treehouse suite covers 24 assembly orders, six decorating orders, mid-task reload, a single finale, return and replay. The existing Rescue suite still reports 31 passes and 14 failures. Some headless runs print shutdown resource warnings. The subsequent production release shipped game 8fcc967 through website commit 8644f00. The live package SHA-256 matched the tested game. Physical phone testing remains pending.
 
 Screenshots are gameplay captures from native Godot and local Chromium with an 844 by 390 touch viewport. Verify the physical phone and ask Mira to play through without coaching. Watch whether she understands the last delivery and the replay arrow.

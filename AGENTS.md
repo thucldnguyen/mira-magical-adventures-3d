@@ -30,6 +30,10 @@ Read [Mira’s playground plan](docs/MIRA_PLAYGROUND.md) before changing gamepla
 - If a suitable model or action is unavailable, change the species and food pairing. Do not force a particular animal. Verify the actual silhouette, clip playback and handoff on this Mac at gameplay scale. Record origin, license, changes and attribution. Prefer downloaded reusable props over re-creating common objects. No placeholders, paid purchases or untested asset recommendations.
 - Keep the fixed picnic camera and screen-aligned movement. Mira must be free to walk around and behind the animals. Preserve an open landscape with scattered rocks and hills at the edges. Never fence in the play area or put a barrier between Mira and her friends. Keep the cottage garden gate. Keep scenery opaque, with no camera cutouts or fading. Move obstructive scenery away from important sightlines. Keep demo videos temporary and delete on either verdict.
 
+## Shipping isolated changes
+
+Thuc wants isolated, verified changes to this game shipped as part of implementation without a separate release prompt. Respect any request to hold, plan or review only. Keep unrelated changes out. Push the game to its existing GitHub repo, update only the game's folder in the personal website, and retain the previous revision for rollback. Preserve the website's mobile controls, Vietnamese metadata and analytics when merging the exported loader. Include public asset credits. Verify the live package checksum and launch before reporting success.
+
 ## Passing the baton
 1. Run `bash tools/handoff.sh` to read BACKLOG.md and inspect this checkout. Run `git status -sb`, `git log -5 --oneline`, `git diff` and `git diff --cached`. Inspect untracked files. The working tree can contain a partial checkpoint after an abrupt credit cutoff.
 2. Use this same local checkout across Antigravity, Cursor and Codex. Keep one writer per task and file. Reserve overlapping files in the backlog. On an explicit switch, take over the active item, preserving unfinished edits. If a writer may still be running, coordinate before overlapping changes.
