@@ -154,6 +154,9 @@ func _test_visual_integration_and_layouts() -> void:
 	await _shot("03b_banana_refusal.png")
 
 	# Tap Labrador after refusal -> triggers picnic.return + one-time basket visual pulse!
+	var greeting_deadline := Time.get_ticks_msec() + 3000
+	while AudioManager.current_line == "picnic.open" and Time.get_ticks_msec() < greeting_deadline:
+		await get_tree().process_frame
 	picnic.labrador.request_help()
 	await _wait_frames(3)
 	_check(AudioManager.last_requested_line == "picnic.return", "Labrador requested 'picnic.return' after banana refusal")

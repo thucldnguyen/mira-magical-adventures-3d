@@ -353,10 +353,7 @@ func _physics_process(delta: float) -> void:
 	if _post_drop_cooldown > 0.0:
 		_post_drop_cooldown = maxf(0.0, _post_drop_cooldown - delta)
 
-	# If Mira moves, stop any introductory welcome cue cleanly!
-	if Vector2(mira.velocity.x, mira.velocity.z).length() > 0.35 and is_instance_valid(labrador):
-		labrador.notify_player_action()
-
+	# The rabbit is greeting Mira, not giving a movement hint. Let it finish.
 	_check_food_pickup()
 	_check_return_basket()
 	_check_guest_offer()
@@ -380,8 +377,6 @@ func _check_food_pickup() -> void:
 		_mira_in_basket = true # Prevent accidental instant drop if near basket
 		var anchor: Node3D = mira.animator.get_carry_anchor() if mira.animator else mira
 		best.pick_up(anchor, mira)
-		if is_instance_valid(labrador):
-			labrador.notify_player_action()
 		AudioManager.cancel_line("picnic.pick")
 		AudioManager.play_sfx("rabbit_hop", 0.62, 1.25)
 		if vfx:

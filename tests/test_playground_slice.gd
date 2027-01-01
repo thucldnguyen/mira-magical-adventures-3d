@@ -141,6 +141,8 @@ func _run() -> void:
 	await _shot("02_picnic_start")
 
 	# 2. Verify screen-aligned 4-direction movement from fixed camera!
+	var finished := [false]
+	AudioManager._voice_player.finished.connect(func(): finished[0] = true, CONNECT_ONE_SHOT)
 	var cam := picnic.camera
 	var mira := picnic.mira
 	var dir_tests := [
@@ -162,8 +164,11 @@ func _run() -> void:
 		var dot := delta_px.dot(dt["expect"])
 		_check(dot > 0.85, "Screen-aligned direction %s moves visibly in expected screen axis (dot=%.2f)" % [dt["name"], dot])
 
-	# Wait for welcome cue to finish or clear via movement (already moved -> welcome stopped!)
-	_check(not AudioManager.is_speaking(), "Welcome cue stopped automatically once Mira started moving")
+	_check(finished[0] or AudioManager.current_line == "picnic.open", "Walking keeps the rabbit greeting intact")
+	var deadline := Time.get_ticks_msec() + 3200
+	while not finished[0] and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	_check(finished[0], "Rabbit greeting reaches natural audio completion")
 
 	# 3. Walk to Banana -> auto pickup -> offer to Elephant -> nonverbal refusal!
 	await _walk_mira_to(mira, PicnicActivity.BANANA_SPOT, 0.75)

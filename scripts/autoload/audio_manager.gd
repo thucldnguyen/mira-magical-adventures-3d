@@ -93,8 +93,10 @@ func _ready() -> void:
 	_setup_buses()
 	_music_player = AudioStreamPlayer.new()
 	_music_player.bus = "Music"
-	# Stream the long track on Web so loop points are handled by Godot.
-	_music_player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+	# The single-thread Web export cannot feed a stream during expensive 3D frames.
+	# Decode once and let the browser loop the buffer on its audio thread.
+	if OS.has_feature("web"):
+		_music_player.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE
 	_music_player.finished.connect(_ensure_music)
 	add_child(_music_player)
 
