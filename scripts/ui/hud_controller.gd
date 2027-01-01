@@ -85,6 +85,10 @@ func _build_home_and_labrador() -> void:
 	_home_btn.add_theme_stylebox_override("pressed", hsb_h)
 	_home_btn.pressed.connect(_go_home)
 	add_child(_home_btn)
+	GameState.UI.replay(self, func():
+		_clear_touch_holds()
+		GameState.replay_requested.emit()
+	)
 
 	# Labrador 2D portrait help button in the top-right safe corner (zero text, never chases Mira!)
 	_labrador = LabradorGuide.new()
@@ -126,7 +130,7 @@ func _apply_font(ctrl: Control, sz: int) -> void:
 
 func _build_rabbit_portraits() -> void:
 	var hbox := HBoxContainer.new()
-	hbox.position = Vector2(110, 18)
+	hbox.position = Vector2(202, 18)
 	hbox.add_theme_constant_override("separation", 10)
 	add_child(hbox)
 
@@ -282,8 +286,8 @@ func _build_onscreen_controls() -> void:
 	left_box.anchor_bottom = 1.0
 	left_box.offset_left = 20
 	left_box.offset_right = 266
-	left_box.offset_top = -104
-	left_box.offset_bottom = -18
+	left_box.offset_top = -132 if GameState.mobile_controls else -104
+	left_box.offset_bottom = -20 if GameState.mobile_controls else -18
 	left_box.add_theme_constant_override("separation", 12)
 	add_child(left_box)
 
@@ -340,7 +344,7 @@ func _build_onscreen_controls() -> void:
 func _add_action_key(parent: Control, action: String, label_text: String, icon_path: String,
 		bg: Color, border: Color, active_bg: Color, active_border: Color, on_tap: Callable) -> void:
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(88, 82)
+	btn.custom_minimum_size = GameState.TOUCH_KEY if GameState.mobile_controls else Vector2(88, 82)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.text = label_text
@@ -548,6 +552,7 @@ func _build_parent_menu() -> void:
 		b.add_theme_stylebox_override("normal", bsb)
 		b.pressed.connect(btn_def["cb"])
 		row.add_child(b)
+	GameState.UI.settings(_parent_overlay, panel)
 
 func _add_slider_row(parent: VBoxContainer, label_text: String, init_val: float, cb: Callable) -> void:
 	var h := HBoxContainer.new()

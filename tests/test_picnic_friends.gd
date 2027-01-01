@@ -45,7 +45,7 @@ func _ready() -> void:
 	await deliver("monkey","banana","Cheer")
 	await deliver("chicken","corn","Dance")
 	await deliver("bunny","carrot","Cheer")
-	check(not picnic.replay_btn.visible, "Final reward waits for all five guests")
+	check(picnic.replay_btn.visible and not picnic._all_fed(), "Replay available before final reward")
 	await deliver("elephant","apple","")
 	check(picnic.replay_btn.visible, "All five plates full")
 	await walk(0, 0.0)

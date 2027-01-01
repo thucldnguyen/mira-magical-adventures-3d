@@ -126,12 +126,12 @@ func _run() -> void:
 	var cam: Camera3D = g.get("camera")
 	var beds: Dictionary = g.get("beds")
 
-	# Zero child-facing text/numerals check + NO destructive ReplayButton in child HUD
+	# Zero child-facing text/numerals check
 	var texts: Array[String] = []
 	_collect_visible_child_text(g, texts)
 	_check(texts.is_empty(), "Zero visible text/numerals in Little Garden child HUD (found: %s)" % str(texts))
 	var hud_node: Node = g.get("hud_layer")
-	_check(hud_node.find_child("ReplayButton", true, false) == null, "No destructive Replay button exists in child HUD")
+	_check(hud_node.find_child("ReplayButton", true, false) != null, "Garden replay beside Home")
 	_check(g.CARROT_SEED_POS.distance_to(g.CORN_SEED_POS) >= 4.0, "Carrot and Corn seed crates flank an open lower-center spawn lane (>= 4.0m apart)")
 	var dpad_node: Control = hud_node.find_child("RightArrowPad", true, false) as Control
 	var can_screen := cam.unproject_position(g.CAN_STAND_POS)
@@ -410,6 +410,11 @@ func _run() -> void:
 	var beds3: Dictionary = g3.get("beds")
 	_check(beds3["bed_left"].water_count == 2 and beds3["bed_left"].get_filled_droplet_count() == 2 and beds3["bed_left"].get_pulsing_droplet_index() == 2, "Reload restores 2/3 filled droplets and pulses 3rd droplet cleanly")
 	_check(g3_joys.is_empty(), "Reloading saved progress does NOT emit joy")
+
+	g3.find_child("ReplayButton",true,false).pressed.emit()
+	await _wait_frames(2)
+	_check(g3.get("_state").basket_crops.size() == 10, "Quick replay keeps harvest")
+	_check(g3.get("beds")["bed_left"].growth_state == "empty", "Quick replay clears beds")
 
 	# 11. Adult-confirmed full reset inside Parent Controls wipes garden & save cleanly!
 	g3.call("_toggle_parent_menu")

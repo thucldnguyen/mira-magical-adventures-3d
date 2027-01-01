@@ -276,7 +276,7 @@ func _run() -> void:
 	_check(GameState.get_picnic_delivery_count("elephant") == 1, "Elephant apple delivery counted exactly once")
 	_check(picnic2.elephant.is_spraying(), "Elephant lifts trunk and enters rainbow water spray celebration")
 	_check(picnic2.elephant.get_active_droplet_count() > 0, "Sparkling rainbow water arc droplets emitted from trunk tip")
-	_check(not picnic2.replay_btn.visible, "Picnic remains open for three hungry friends")
+	_check(picnic2.replay_btn.visible, "Picnic remains open for three hungry friends")
 	await _shot("05_elephant_rainbow_spray")
 
 	# Mid-spray Esc switch back Home!
@@ -290,7 +290,7 @@ func _run() -> void:
 	menu4.call("_launch_activity", "picnic")
 	await _wait_frames(8)
 	var picnic3 := get_tree().current_scene as PicnicActivity
-	_check(picnic3 != null and picnic3.elephant.is_fed and not picnic3.replay_btn.visible, "Elephant delivery persists while the other plates remain open")
+	_check(picnic3 != null and picnic3.elephant.is_fed and picnic3.replay_btn.visible, "Elephant delivery persists while the other plates remain open")
 
 	GameState.set_rabbit_state("white", GameState.RabbitState.HOME)
 	picnic3.replay_picnic()

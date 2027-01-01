@@ -80,6 +80,9 @@ func shared_asset(path: String) -> Resource:
 		_shared_assets[path] = load(path)
 	return _shared_assets[path]
 
+const UI = preload("res://scripts/ui/playground_ui.gd")
+const TOUCH_KEY := Vector2(112,112)
+
 func _ready() -> void:
 	reset_progress_in_memory()
 	if OS.has_feature("web"):
@@ -110,7 +113,7 @@ func setup_mobile_pad(pad: GridContainer, release: Callable) -> void:
 		return
 	# 62 -> 112 logical pixels, roughly 61 CSS pixels on a 390px-high phone.
 	for key in pad.get_children():
-		key.custom_minimum_size = Vector2(112,112)
+		key.custom_minimum_size = TOUCH_KEY
 	pad.offset_left = -380
 	pad.offset_right = -28
 	pad.offset_top = -252

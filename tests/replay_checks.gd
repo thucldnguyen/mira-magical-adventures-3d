@@ -26,6 +26,13 @@ func run() -> void:
 		await get_tree().process_frame
 		var pad = a.find_child("RightArrowPad",true,false)
 		check(pad != null and pad.get_child(1).custom_minimum_size.x == 112,id+" touch")
+		var home = a.find_child("HomeButton",true,false)
+		var replay = a.find_child("ReplayButton",true,false)
+		check(replay != null and replay.visible and replay.position.y == home.position.y and replay.position.x > home.position.x, id+" quick replay")
+		if id == "rescue":
+			var powers = a.find_child("LeftActionPad",true,false)
+			for power in powers.get_children():
+				check(power.size == pad.get_child(1).size, "powers match touch pad")
 		for round_id in 4:
 			var cue := ""
 			match id:
@@ -44,7 +51,7 @@ func run() -> void:
 					var before := {}
 					for key in a.foods:
 						before[key] = a.foods[key].home_pos
-					a.replay_picnic()
+					replay.pressed.emit()
 					cue = "picnic.open"
 					for key in a.foods:
 						check(before[key] != a.foods[key].home_pos and a.foods[key].position == a.foods[key].home_pos,key)
@@ -54,24 +61,24 @@ func run() -> void:
 					check(layout == GameState.picnic_state.slots,"saved blanket")
 				"garden":
 					var before: Vector3 = a._station(2)
-					a.reset_garden_confirmed()
+					replay.pressed.emit()
 					cue = "garden.seed"
 					check(before != a._station(2) and a.watering_can.stand_pos.x == a._station(2).x,"watering station")
 					check(a._carrot_stand_node.global_position.is_equal_approx(a._station(0)) and a._corn_stand_node.global_position.is_equal_approx(a._station(1)),"seed stations")
 					check(a._save.sanitize_state(a._state).stations == a._state.stations,"saved stations")
 				"toys":
 					var old := [a.target_basket_id,a.toy_index]
-					a.start_new_round()
+					replay.pressed.emit()
 					check(old != [a.target_basket_id,a.toy_index],"new hide")
 					cue = "toys.observe"
 				"train":
 					var old: bool = a.passengers_swapped != a.reversed_targets
-					a.replay_trip()
+					replay.pressed.emit()
 					check(old != (a.passengers_swapped != a.reversed_targets),"different route")
 					cue = "train."+a.current_rule
 				"treehouse":
 					var old = a.builder.supply_positions.duplicate()
-					a.replay_treehouse()
+					replay.pressed.emit()
 					for key in old:
 						check(a.builder._supply_nodes[key].position != old[key],"new part "+key)
 					cue = "treehouse.fit"
@@ -90,7 +97,7 @@ func run() -> void:
 	get_tree().root.add_child(main)
 	get_tree().current_scene = main
 	for attempt in 2:
-		GameState.replay_requested.emit()
+		main.find_child("ReplayButton",true,false).pressed.emit()
 		await get_tree().scene_changed
 		main = get_tree().current_scene
 		check(SaveManager.replay and AudioManager.current_line == "intro_mother","repeated Rescue restart")

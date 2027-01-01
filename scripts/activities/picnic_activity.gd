@@ -331,16 +331,12 @@ func _restore_saved_state() -> void:
 			guests[id].reset_guest()
 		if done:
 			foods[menu[id]].place_delivered_instant(_plate(id))
-	_refresh_replay_visibility()
 
 func _all_fed() -> bool:
 	for id in guests:
 		if not GameState.is_picnic_friend_fed(id):
 			return false
 	return true
-
-func _refresh_replay_visibility() -> void:
-	replay_btn.visible = _all_fed()
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(mira):
@@ -450,7 +446,6 @@ func _reward(id: String) -> void:
 		for friend in guests:
 			if friend != id and friend != "elephant":
 				guests[friend].respond(true)
-	_refresh_replay_visibility()
 
 func _dist_xz(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
@@ -484,7 +479,6 @@ func replay_picnic() -> void:
 		mira.global_position = MIRA_SPAWN
 		mira.velocity = Vector3.ZERO
 		mira.boundary.clear_contact()
-	_refresh_replay_visibility()
 	AudioManager.play_sfx("flower_bloom", 0.65, 1.15)
 
 func go_home() -> void:
@@ -534,26 +528,7 @@ func _build_hud() -> void:
 	home_btn.pressed.connect(go_home)
 	hud_layer.add_child(home_btn)
 
-	# 2. Top-Left beside Home: Pictorial Replay button (shown after all four deliveries, resets picnic only)
-	replay_btn = Button.new()
-	replay_btn.name = "ReplayButton"
-	replay_btn.icon = load("res://assets/ui/replay_icon.svg") as Texture2D
-	replay_btn.expand_icon = true
-	replay_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	replay_btn.focus_mode = Control.FOCUS_NONE
-	replay_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	replay_btn.position = Vector2(110, 18)
-	replay_btn.size = Vector2(78, 78)
-	var rsb := _make_btn_style(Color(0.92, 0.52, 0.16, 0.95), Color(1.0, 0.94, 0.62, 0.98), 24, 4)
-	rsb.set_content_margin_all(14)
-	var rsb_h := rsb.duplicate() as StyleBoxFlat
-	rsb_h.bg_color = Color(1.0, 0.62, 0.20, 0.98)
-	replay_btn.add_theme_stylebox_override("normal", rsb)
-	replay_btn.add_theme_stylebox_override("hover", rsb_h)
-	replay_btn.add_theme_stylebox_override("pressed", rsb_h)
-	replay_btn.pressed.connect(replay_picnic)
-	replay_btn.visible = false
-	hud_layer.add_child(replay_btn)
+	replay_btn = GameState.UI.replay(hud_layer, replay_picnic)
 
 	# 3. Top-Right: Labrador 2D portrait help button + compact icon-only Adult Parent Controls!
 	labrador = LabradorGuide.new()
@@ -853,6 +828,7 @@ func _build_parent_menu() -> void:
 		b.add_theme_stylebox_override("normal", bsb)
 		b.pressed.connect(btn_def["cb"])
 		row.add_child(b)
+	GameState.UI.settings(_parent_overlay, panel)
 
 func _add_slider_row(parent: VBoxContainer, label_text: String, init_val: float, cb: Callable) -> void:
 	var h := HBoxContainer.new()

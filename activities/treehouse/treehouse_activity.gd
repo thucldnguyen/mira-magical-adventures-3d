@@ -239,8 +239,6 @@ func _fit_camera() -> void:
 func _sync_visuals() -> void:
 	if is_instance_valid(builder):
 		builder.sync_from_state(state.placed_parts, state.decorations, carried_id, carried_kind)
-	if is_instance_valid(replay_btn):
-		replay_btn.visible = state.is_complete()
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(mira):
@@ -651,26 +649,7 @@ func _build_hud() -> void:
 	home_btn.pressed.connect(go_home)
 	hud_layer.add_child(home_btn)
 
-	# 1b. Build again from any completed structure, including older one-decoration saves.
-	replay_btn = Button.new()
-	replay_btn.name = "TreehouseReplayButton"
-	replay_btn.icon = load("res://assets/ui/replay_icon.svg") as Texture2D
-	replay_btn.expand_icon = true
-	replay_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	replay_btn.focus_mode = Control.FOCUS_NONE
-	replay_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	replay_btn.position = Vector2(110, 18)
-	replay_btn.size = Vector2(78, 78)
-	var rsb := _make_btn_style(Color(0.90, 0.52, 0.16, 0.95), Color(1.0, 0.94, 0.62, 0.98), 24, 4)
-	rsb.set_content_margin_all(14)
-	var rsb_h := rsb.duplicate() as StyleBoxFlat
-	rsb_h.bg_color = Color(1.0, 0.62, 0.22, 0.98)
-	replay_btn.add_theme_stylebox_override("normal", rsb)
-	replay_btn.add_theme_stylebox_override("hover", rsb_h)
-	replay_btn.add_theme_stylebox_override("pressed", rsb_h)
-	replay_btn.pressed.connect(replay_treehouse)
-	replay_btn.visible = false
-	hud_layer.add_child(replay_btn)
+	replay_btn = GameState.UI.replay(hud_layer, replay_treehouse)
 
 	# 2. Top-Right: Quiet Labrador 2D portrait help button + Parent Gear
 	labrador = LabradorGuide.new()
@@ -956,6 +935,7 @@ func _build_parent_menu() -> void:
 		b.add_theme_stylebox_override("pressed", bsb)
 		b.pressed.connect(btn_def["cb"])
 		row.add_child(b)
+	GameState.UI.settings(_parent_overlay, panel)
 
 func _add_slider_row(parent: Control, label_text: String, initial: float, on_change: Callable) -> void:
 	var h := HBoxContainer.new()

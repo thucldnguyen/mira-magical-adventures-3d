@@ -678,8 +678,9 @@ func replay_garden() -> void:
 	labrador.restart_guidance(_get_garden_help_cue())
 	AudioManager.play_sfx("flower_bloom", 0.55, 1.12)
 
-func reset_garden_confirmed() -> void:
-	# Adult-confirmed full reset of Little Garden ONLY (never touches Rescue or Picnic!)
+func reset_garden_confirmed(keep_harvest: bool = false) -> void:
+	# Quick replay starts fresh beds. Only the confirmed parent action empties the basket.
+	var harvest: Array = _state.get("basket_crops", []).duplicate() if keep_harvest else []
 	if is_instance_valid(labrador):
 		labrador.stop_speech()
 	else:
@@ -697,6 +698,7 @@ func reset_garden_confirmed() -> void:
 	var next_stations := GameState.fresh_slots(_state.get("stations"), 3)
 	_state = GardenSave.make_default_state()
 	_state["stations"] = next_stations
+	_state["basket_crops"] = harvest
 	_arrange_stations()
 	$PlayFeedback.clear()
 	_save.save_state(_state)
@@ -705,7 +707,7 @@ func reset_garden_confirmed() -> void:
 		var bed: GardenBed = b
 		bed.mira_in_zone = false
 		bed.apply_state_instant("empty", "")
-	harvest_basket.sync_contents([])
+	harvest_basket.sync_contents(harvest)
 	if is_instance_valid(mira):
 		mira.global_position = MIRA_SPAWN
 		mira.velocity = Vector3.ZERO
@@ -936,7 +938,7 @@ func _build_hud() -> void:
 	home_btn.pressed.connect(go_home)
 	hud_layer.add_child(home_btn)
 
-	# Note: No destructive Replay button in child HUD! Full garden reset requires adult confirmation in Parent Controls.
+	GameState.UI.replay(hud_layer, reset_garden_confirmed.bind(true))
 
 	# 2. Top-Right: Labrador 2D portrait help button + compact icon-only Parent Gear
 	labrador = LabradorGuide.new()
@@ -1277,6 +1279,7 @@ func _build_parent_menu() -> void:
 	)
 	_parent_confirm_reset_btn.name = "ConfirmResetButton"
 	crow.add_child(_parent_confirm_reset_btn)
+	GameState.UI.settings(_parent_overlay, panel)
 
 func _make_parent_action_btn(label: String, col: Color, cb: Callable) -> Button:
 	var b := Button.new()

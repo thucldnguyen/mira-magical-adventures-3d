@@ -419,7 +419,7 @@ func _test_return_and_housewarming() -> void:
 	_expect(restored.state.is_finished() and restored.replay_btn.visible, "All ornaments survive reload")
 	_expect(restored.get_node("PlayFeedback").showpiece.events.is_empty(), "No duplicate party on reload")
 	restored.replay_btn.pressed.emit()
-	_expect(restored.state.placed_parts.is_empty() and restored.state.decorations.is_empty() and not restored.replay_btn.visible, "Build again starts clean")
+	_expect(restored.state.placed_parts.is_empty() and restored.state.decorations.is_empty() and restored.replay_btn.visible, "Build again starts clean")
 	restored.queue_free()
 	await get_tree().physics_frame
 
@@ -441,7 +441,7 @@ func _test_legacy_replay_and_parent_restart() -> void:
 		_expect(act.builder._supply_nodes[id].visible, "Replay restores " + id)
 	act._pick_up_item("part", "roof", TreehouseBuilder.SUPPLY_POS.roof)
 	act._commit_part_fit("roof")
-	_expect(act.state.is_part_placed("roof") and not act.replay_btn.visible, "One part fitted before parent restart")
+	_expect(act.state.is_part_placed("roof") and act.replay_btn.visible, "One part fitted before parent restart")
 	act._toggle_parent_menu()
 	var restart := act._parent_overlay.find_child("RestartTreehouse", true, false) as Button
 	_expect(restart.is_visible_in_tree(), "Parent restart available mid-build")

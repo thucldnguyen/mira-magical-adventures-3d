@@ -87,6 +87,7 @@ func _button(parent: Node, pos: Vector2, extent: Vector2, color: Color) -> Butto
 	for state in ["normal","hover","pressed"]:
 		b.add_theme_stylebox_override(state,style)
 	parent.add_child(b)
+	GameState.UI.button(b)
 	return b
 
 func _current() -> int:
@@ -112,9 +113,10 @@ func open() -> void:
 
 func _highlight() -> void:
 	for i in 3:
-		var style := cards[i].get_theme_stylebox("normal") as StyleBoxFlat
-		style.border_color = Color("ffbd29") if i == cursor else Color("fff8df")
-		style.set_border_width_all(12 if i == cursor else 4)
+		for state in ["normal","hover","pressed","hover_pressed"]:
+			var style := cards[i].get_theme_stylebox(state) as StyleBoxFlat
+			style.border_color = Color("ffbd29") if i == cursor else Color("fff8df")
+			style.set_border_width_all(12 if i == cursor else 4)
 
 func close() -> void:
 	if not shade.visible:

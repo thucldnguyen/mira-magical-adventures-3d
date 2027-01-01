@@ -476,7 +476,7 @@ func _setup_trip_entities(restore_saved: bool) -> void:
 					)
 				_in_bench = true
 
-	_refresh_bell_and_replay()
+	_refresh_bell()
 
 func is_all_boarded() -> bool:
 	for car in carriages:
@@ -484,14 +484,12 @@ func is_all_boarded() -> bool:
 			return false
 	return carriages.size() > 0
 
-func _refresh_bell_and_replay() -> void:
+func _refresh_bell() -> void:
 	var ready := is_all_boarded()
 	if _bell_parts.has("glow_ring"):
 		_bell_parts["glow_ring"].visible = ready
 	if _bell_parts.has("brass_mat"):
 		(_bell_parts["brass_mat"] as StandardMaterial3D).emission_energy_multiplier = 0.85 if ready else 0.0
-	if is_instance_valid(replay_btn):
-		replay_btn.visible = ready or is_riding
 
 func _persist_state() -> void:
 	_snapshot_active_mode_fields()
@@ -687,7 +685,7 @@ func trigger_rainbow_ride() -> bool:
 		_ride_tween.tween_property(train_root, "position:x", 0.0, 2.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		_ride_tween.tween_callback(_finish_rainbow_ride)
 
-	_refresh_bell_and_replay()
+	_refresh_bell()
 	return true
 
 func _finish_rainbow_ride() -> void:
@@ -703,7 +701,7 @@ func _finish_rainbow_ride() -> void:
 	_restore_mira_to_platform()
 	AudioManager.play_sfx("cheer", 0.56, 1.06)
 	AudioManager.play_sfx("land_soft", 0.52, 1.12)
-	_refresh_bell_and_replay()
+	_refresh_bell()
 
 func _cancel_ride_effects() -> void:
 	if _ride_tween and _ride_tween.is_valid():
@@ -859,7 +857,7 @@ func _check_door_boarding() -> void:
 		AudioManager.cancel_line(_get_rule_cue(current_rule))
 		labrador.offer_once("train.bell")
 		AudioManager.play_sfx("cheer", 0.58, 1.04)
-	_refresh_bell_and_replay()
+	_refresh_bell()
 
 func _check_train_bell() -> void:
 	var d := _dist_xz(mira.global_position, BELL_POS)
@@ -937,26 +935,7 @@ func _build_hud() -> void:
 	home_btn.pressed.connect(go_home)
 	hud_layer.add_child(home_btn)
 
-	# 2. Top-Left beside Home: Pictorial Replay button (shown when trip is boarded/complete)
-	replay_btn = Button.new()
-	replay_btn.name = "ReplayButton"
-	replay_btn.icon = load("res://assets/ui/replay_icon.svg") as Texture2D
-	replay_btn.expand_icon = true
-	replay_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	replay_btn.focus_mode = Control.FOCUS_NONE
-	replay_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	replay_btn.position = Vector2(110, 18)
-	replay_btn.size = Vector2(78, 78)
-	var rsb := _make_btn_style(Color(0.92, 0.52, 0.16, 0.95), Color(1.0, 0.94, 0.62, 0.98), 24, 4)
-	rsb.set_content_margin_all(14)
-	var rsb_h := rsb.duplicate() as StyleBoxFlat
-	rsb_h.bg_color = Color(1.0, 0.62, 0.20, 0.98)
-	replay_btn.add_theme_stylebox_override("normal", rsb)
-	replay_btn.add_theme_stylebox_override("hover", rsb_h)
-	replay_btn.add_theme_stylebox_override("pressed", rsb_h)
-	replay_btn.pressed.connect(replay_trip)
-	replay_btn.visible = false
-	hud_layer.add_child(replay_btn)
+	replay_btn = GameState.UI.replay(hud_layer, replay_trip)
 
 	# 3. Top-Right: Labrador 2D portrait help button + Adult Parent Gear
 	labrador = LabradorGuide.new()
@@ -1253,6 +1232,7 @@ func _build_parent_menu() -> void:
 		b.add_theme_stylebox_override("normal", bsb)
 		b.pressed.connect(btn_def["cb"])
 		row.add_child(b)
+	GameState.UI.settings(_parent_overlay, panel)
 
 func _add_slider_row(parent: VBoxContainer, label_text: String, init_val: float, cb: Callable) -> void:
 	var h := HBoxContainer.new()

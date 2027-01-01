@@ -349,6 +349,7 @@ func _create_activity_card(act: Dictionary, index: int, card_size: Vector2) -> D
 	btn.add_theme_stylebox_override("normal", normal_sb)
 	btn.add_theme_stylebox_override("hover", selected_sb)
 	btn.add_theme_stylebox_override("pressed", pressed_sb)
+	btn.add_theme_stylebox_override("hover_pressed", pressed_sb)
 	btn.add_theme_stylebox_override("focus", selected_sb)
 	btn.add_theme_stylebox_override("disabled", disabled_sb)
 
@@ -743,6 +744,7 @@ func _build_parent_menu() -> void:
 		b.add_theme_stylebox_override("normal", bsb)
 		b.pressed.connect(btn_def["cb"])
 		row.add_child(b)
+	GameState.UI.settings(_parent_overlay, panel)
 
 func _on_parent_delete_save() -> void:
 	# The parked valley still contains the old family and encounter nodes.

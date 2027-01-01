@@ -34,11 +34,9 @@ func _exit_tree() -> void:
 	if AudioManager.caption_changed.is_connected(_on_caption_changed):
 		AudioManager.caption_changed.disconnect(_on_caption_changed)
 
-func set_round_controls(show_watch_again: bool, show_new_round: bool) -> void:
+func set_round_controls(show_watch_again: bool, _show_new_round: bool) -> void:
 	if is_instance_valid(watch_again_btn):
 		watch_again_btn.visible = show_watch_again
-	if is_instance_valid(new_round_btn):
-		new_round_btn.visible = show_new_round
 
 func clear_touch_holds() -> void:
 	for action in _touch_holds.keys():
@@ -84,12 +82,12 @@ func _build_controls() -> void:
 	# 2. Top-Left beside Home: Illustrated Watch-Again button (repeats exact same hide & swap)
 	watch_again_btn = Button.new()
 	watch_again_btn.name = "WatchAgainButton"
-	watch_again_btn.icon = load("res://assets/ui/replay_icon.svg") as Texture2D
+	watch_again_btn.icon = load("res://activities/toys/assets/new_round_icon.svg") as Texture2D
 	watch_again_btn.expand_icon = true
 	watch_again_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	watch_again_btn.focus_mode = Control.FOCUS_NONE
 	watch_again_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	watch_again_btn.position = Vector2(110, 18)
+	watch_again_btn.position = Vector2(298, 18)
 	watch_again_btn.size = Vector2(78, 78)
 	var wsb := _make_btn_style(Color(0.92, 0.52, 0.16, 0.95), Color(1.0, 0.94, 0.62, 0.98), 24, 4)
 	wsb.set_content_margin_all(14)
@@ -101,28 +99,7 @@ func _build_controls() -> void:
 	watch_again_btn.pressed.connect(func(): watch_again_pressed.emit())
 	add_child(watch_again_btn)
 
-	# 3. Top-Left: Illustrated New-Round button (distinct from Watch Again & Labrador help!)
-	new_round_btn = Button.new()
-	new_round_btn.name = "NewRoundButton"
-	var nr_icon := "res://activities/toys/assets/new_round_icon.svg"
-	if ResourceLoader.exists(nr_icon):
-		new_round_btn.icon = load(nr_icon) as Texture2D
-	new_round_btn.expand_icon = true
-	new_round_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	new_round_btn.focus_mode = Control.FOCUS_NONE
-	new_round_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	new_round_btn.position = Vector2(110, 18)
-	new_round_btn.size = Vector2(78, 78)
-	var nsb := _make_btn_style(Color(0.18, 0.66, 0.34, 0.96), Color(1.0, 0.95, 0.60, 0.98), 24, 4)
-	nsb.set_content_margin_all(14)
-	var nsb_h := nsb.duplicate() as StyleBoxFlat
-	nsb_h.bg_color = Color(0.24, 0.76, 0.42, 0.98)
-	new_round_btn.add_theme_stylebox_override("normal", nsb)
-	new_round_btn.add_theme_stylebox_override("hover", nsb_h)
-	new_round_btn.add_theme_stylebox_override("pressed", nsb_h)
-	new_round_btn.pressed.connect(func(): new_round_pressed.emit())
-	new_round_btn.visible = false
-	add_child(new_round_btn)
+	new_round_btn = GameState.UI.replay(self, new_round_pressed.emit)
 
 	# 4. Top-Right: Labrador 2D portrait help button + compact icon-only Parent Gear
 	labrador = LabradorGuide.new()
@@ -377,6 +354,7 @@ func _build_parent_menu() -> void:
 		b.add_theme_stylebox_override("normal", bsb)
 		b.pressed.connect(btn_def["cb"])
 		row.add_child(b)
+	GameState.UI.settings(_parent_overlay, panel)
 
 func _add_slider_row(parent: VBoxContainer, label_text: String, init_val: float, cb: Callable) -> void:
 	var h := HBoxContainer.new()
