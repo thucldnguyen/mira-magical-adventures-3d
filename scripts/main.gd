@@ -76,15 +76,13 @@ func begin_adventure() -> void:
 func _on_reset_or_replay(temporary: bool) -> void:
 	if not SaveManager.save_enabled:
 		return
-	if temporary and SaveManager.replay:
-		SaveManager.replay = false
-	elif temporary:
-		SaveManager.replay = true
-	else:
-		SaveManager.replay = false
-	if not temporary:
-		SaveManager.delete_save()
+	var next_route := GameState.new_rescue_route()
+	SaveManager.replay = temporary
 	GameState.reset_progress_in_memory()
+	GameState.rescue_route = next_route
+	if not temporary:
+		SaveManager.save_game()
+	GameState.release_all_gameplay_inputs()
 	AudioManager.set_flight_hum(false)
 	AudioManager.clear_dialogue_queue()
 	get_tree().paused = false

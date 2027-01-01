@@ -53,6 +53,7 @@ func delete_save() -> void:
 
 static func sanitize_state(raw: Dictionary) -> Dictionary:
 	var out := make_default_state()
+	out["stations"] = GameState.slots(raw.get("stations"), 3)
 	var raw_beds = raw.get("beds", {})
 	if typeof(raw_beds) == TYPE_DICTIONARY:
 		for bid in BED_IDS:

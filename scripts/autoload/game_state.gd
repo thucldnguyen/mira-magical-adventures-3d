@@ -40,6 +40,7 @@ var creatures_cleared: Dictionary = {
 	"grumpy_cloud": false,
 }
 
+var rescue_route: Array = []
 var arrived_order: Array[String] = []
 var reunion_completed: bool = false
 var has_started_move: bool = false
@@ -49,6 +50,7 @@ var active_activity: String = "home"
 var has_booted_once: bool = false
 var home_welcomed: bool = false
 var picnic_state: Dictionary = {
+	"slots": fresh_slots([], 5),
 	"fed_friends": {},
 	"delivered_counts": {},
 	"mode": "blanket",
@@ -80,6 +82,8 @@ func shared_asset(path: String) -> Resource:
 
 func _ready() -> void:
 	reset_progress_in_memory()
+	if OS.has_feature("web"):
+		mobile_controls = bool(JavaScriptBridge.eval("matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)"))
 	if DisplayServer.get_name() != "headless":
 		get_window().size_changed.connect(_fit_render_budget)
 		_fit_render_budget()
@@ -95,7 +99,59 @@ func _fit_render_budget() -> void:
 	var budget := 1280.0 * 720 if compatibility else 1920.0 * 1080
 	window.scaling_3d_scale = clampf(sqrt(budget / pixels), 0.25, 1.0)
 
+# Match the web shell's touch test. Canvas units scale with the short edge.
+var mobile_controls := OS.has_feature("android") or OS.has_feature("ios")
+var _rotation_callback: JavaScriptObject
+var _portrait_blocked := false
+var _already_paused := false
+
+func setup_mobile_pad(pad: GridContainer, release: Callable) -> void:
+	if not mobile_controls:
+		return
+	# 62 -> 112 logical pixels, roughly 61 CSS pixels on a 390px-high phone.
+	for key in pad.get_children():
+		key.custom_minimum_size = Vector2(112,112)
+	pad.offset_left = -380
+	pad.offset_right = -28
+	pad.offset_top = -252
+	pad.offset_bottom = -20
+	if not mobile_interrupted.is_connected(release):
+		mobile_interrupted.connect(release)
+
+signal mobile_interrupted
+
+func enable_rotation_guard() -> void:
+	if not OS.has_feature("web") or not mobile_controls:
+		return
+	_rotation_callback = JavaScriptBridge.create_callback(_on_orientation)
+	var browser := JavaScriptBridge.get_interface("window")
+	browser.miraSetPortrait = _rotation_callback
+	JavaScriptBridge.eval("window.miraSyncOrientation?.()")
+
+func _on_orientation(args: Array) -> void:
+	var blocked := bool(args[0])
+	if blocked == _portrait_blocked:
+		return
+	_portrait_blocked = blocked
+	mobile_interrupted.emit()
+	release_all_gameplay_inputs()
+	if blocked:
+		_already_paused = get_tree().paused
+		get_tree().paused = true
+	else:
+		get_tree().paused = _already_paused
+
+func _load_route(data: Dictionary) -> Array:
+	var raw: Variant = data.get("rescue_route")
+	return slots(raw, 3) if raw is Array and raw.size() == 3 else []
+
+func new_rescue_route() -> Array:
+	# The original closest den from the cottage is Golden.
+	var previous: Array = rescue_route if not rescue_route.is_empty() else [1, 0, 2]
+	return fresh_slots(previous, 3)
+
 func reset_progress_in_memory() -> void:
+	rescue_route.clear()
 	for rid in RABBIT_IDS:
 		rabbit_states[rid] = RabbitState.GUARDED
 	for cid in CREATURE_IDS:
@@ -183,13 +239,36 @@ func record_picnic_delivery(friend_id: String, target_count: int = 1) -> int:
 	SaveManager.save_game()
 	return current
 
-func reset_picnic_progress() -> void:
+# Save slot indices only. Legacy, duplicate or out-of-range layouts use the
+# original board. JSON decodes numbers as floats.
+func slots(raw: Variant, count: int) -> Array:
+	if not raw is Array or raw.size() != count:
+		return range(count)
+	var result := []
+	for value in raw:
+		if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or value != int(value) or value < 0 or value >= count or result.has(int(value)):
+			return range(count)
+		result.append(int(value))
+	return result
+
+func fresh_slots(previous: Variant, count: int) -> Array:
+	# Sattolo shuffle moves every item to a different tested location.
+	var order := slots(previous, count)
+	for i in range(count - 1, 0, -1):
+		var j := randi_range(0, i - 1)
+		var tmp: int = order[i]
+		order[i] = order[j]
+		order[j] = tmp
+	return order
+
+func reset_picnic_progress(new_round: bool = false, welcome_now: bool = false) -> void:
 	# Replay resets ONLY Animal Picnic, never Rabbit Rescue or other activities!
 	picnic_state = {
 		"fed_friends": {},
 		"delivered_counts": {},
 		"mode": str(picnic_state.get("mode", "blanket")),
-		"welcomed": bool(picnic_state.get("welcomed", false)),
+		"welcomed": welcome_now,
+		"slots": fresh_slots(picnic_state.get("slots"), 5) if new_round else range(5),
 	}
 	picnic_state_changed.emit()
 	SaveManager.save_game()
@@ -233,12 +312,14 @@ func export_state_dict() -> Dictionary:
 		"rabbit_states": rabbit_states.duplicate(),
 		"creatures_cleared": creatures_cleared.duplicate(),
 		"arrived_order": arrived_order.duplicate(),
+		"rescue_route": rescue_route.duplicate(),
 		"reunion_completed": reunion_completed,
 		"picnic_state": {
 			"fed_friends": (picnic_state.get("fed_friends", {}) as Dictionary).duplicate(),
 			"delivered_counts": (picnic_state.get("delivered_counts", {}) as Dictionary).duplicate(),
 			"mode": str(picnic_state.get("mode", "blanket")),
 			"welcomed": bool(picnic_state.get("welcomed", false)),
+			"slots": slots(picnic_state.get("slots"), 5),
 		},
 		"settings": {
 			"music_volume": music_volume,
@@ -261,6 +342,7 @@ func import_rescue_only_dict(data: Dictionary) -> bool:
 		for cid in CREATURE_IDS:
 			creatures_cleared[cid] = false
 
+	rescue_route = _load_route(data)
 	arrived_order.clear()
 	if data.has("arrived_order") and typeof(data["arrived_order"]) == TYPE_ARRAY:
 		for item in data["arrived_order"]:
@@ -317,12 +399,14 @@ func import_state_dict(data: Dictionary) -> bool:
 			"delivered_counts": clean_cnt,
 			"mode": str(ps.get("mode", "blanket")),
 			"welcomed": bool(ps.get("welcomed", false)),
+			"slots": fresh_slots([], 5) if not ps.has("slots") and clean_fed.is_empty() else slots(ps.get("slots"), 5),
 		}
 
 	if data.has("creatures_cleared") and typeof(data["creatures_cleared"]) == TYPE_DICTIONARY:
 		for cid in CREATURE_IDS:
 			creatures_cleared[cid] = bool(data["creatures_cleared"].get(cid, false))
 
+	rescue_route = _load_route(data)
 	arrived_order.clear()
 	if data.has("arrived_order") and typeof(data["arrived_order"]) == TYPE_ARRAY:
 		for item in data["arrived_order"]:

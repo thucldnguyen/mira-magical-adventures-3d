@@ -1,6 +1,7 @@
 # Shared Mira playground backlog
 
 ## Current
+- Astra • Mobile controls and replay. Preserve the website orientation guard in public/game/mira-adventures-3d/index.html. Test all six with tests/ReplayChecks.tscn and run tests/MusicSoak.tscn with real time. The Picnic rabbit uses the original 2D voice. Recheck on a physical phone with Mira. Rollback game c5e8829 and site 971e892.
 - Astra • [Six-game measurements](docs/FRAME_BUDGET.md). Native Home now takes 15–16 ms. Keep shared assets warm and the Train labels baked. Recheck sustained play on a physical phone, OpenGL cold entries and shutdown warnings. Legacy Rescue still has 14 failures. Rollback game 407c5f1 and website 9081c5f.
 - Astra • Treehouse replay appears once all four parts are fitted, even with an older one-decoration save. Gear → Xây lại từ đầu works during construction too. Housewarming still requires three decorations. All 482 Treehouse checks passed, including persistence and a mid-snap restart. Both buttons verified by touch on an isolated legacy save. Website rollback point 8644f00.
 - Astra • [Train and Treehouse review with screenshots](docs/parallel/space-review/README.md). Built on f3ddcfb. Published game 8fcc967 via website 8644f00. The live package matched the signed Mac build. Website rollback point 48abec8. Next check a physical phone and Mira’s first unaided housewarming. Keep the three decorations cumulative, retain the licensed assets and ship THIRD_PARTY_ASSETS.md on Web.

@@ -65,6 +65,13 @@ func goal(pos: Vector3) -> Vector3:
 			best = d
 			point = rabbit.position
 			destination = rid
+	# Let Mira choose freely when she approaches a different den.
+	if best > 14.0:
+		for index in GameState.rescue_route:
+			var id: String = GameState.RABBIT_IDS[index]
+			if GameState.get_rabbit_state(id) in [GameState.RabbitState.GUARDED, GameState.RabbitState.AVAILABLE]:
+				destination = id
+				return valley.rabbits[id].position
 	return point
 
 func _process(delta: float) -> void:

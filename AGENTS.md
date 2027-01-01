@@ -8,6 +8,10 @@ Mira is Thuc’s daughter and the sole player, age three. Neon is the Gemini mod
 
 ## Standing decisions for every agent
 
+- Every new game must give Mira a different, solvable puzzle on explicit replay. Change a meaningful choice such as a route, pairing or item location within tested reachable positions. Prevent identical consecutive boards. Preserve rules, recognizable cues, generous walking space and the exact unfinished layout across Home and reload. Watch Again repeats the same demonstration.
+- A deliberate new game or restart replays its approved Vietnamese opening once, clears stale dialogue and renews that activity’s feedback. Resume quietly. Test consecutive restarts, save restoration, background music across several loops and an interrupted loop. No paid voice generation without approval.
+- On touch phones, use the shared large arrow pad. Desktop controls keep their compact size. Pause play in portrait with an illustrated rotation and fullscreen prompt. Recheck after fullscreen exit and clear held input on rotation. Support manual rotation where fullscreen or locking is unavailable.
+
 - Maximize usable walking space in every activity. Lay out the playable routes first. Keep decorative rivers, grass margins, rocks and trees at the edges. Give Mira room to turn, pass behind friends and take a real walk from pickup to destination. Check the farthest positions and touch controls at laptop and phone aspect ratios. Never shrink play into a fenced box.
 - Give each task a clear wordless ending. Retire used targets, reward progress without covering the next action, and reserve the biggest celebration for the actual finish. In Treehouse, fit four parts and keep all three decorations in any order before the housewarming. Replay is optional and Home is always available.
 

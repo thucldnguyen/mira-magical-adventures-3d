@@ -124,6 +124,7 @@ func _sanitize_mode_entry(rule: String, raw_entry: Dictionary) -> Dictionary:
 	if not allowed.has(escort_id) or boarded_out.has(escort_id):
 		escort_id = ""
 	return {
+		"passengers_swapped": bool(raw_entry.get("passengers_swapped", false)),
 		"reversed_targets": bool(raw_entry.get("reversed_targets", false)),
 		"trip_index": maxi(0, int(raw_entry.get("trip_index", 0))),
 		"boarded_ids": boarded_out,

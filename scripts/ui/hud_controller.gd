@@ -335,6 +335,7 @@ func _build_onscreen_controls() -> void:
 	_add_dir_key(dpad, "move_left", "res://assets/ui/arrow_left.svg")
 	_add_dir_key(dpad, "move_down", "res://assets/ui/arrow_down.svg")
 	_add_dir_key(dpad, "move_right", "res://assets/ui/arrow_right.svg")
+	GameState.setup_mobile_pad(dpad, _clear_touch_holds)
 
 func _add_action_key(parent: Control, action: String, label_text: String, icon_path: String,
 		bg: Color, border: Color, active_bg: Color, active_border: Color, on_tap: Callable) -> void:

@@ -4,7 +4,13 @@
 
 Mira is Thuc’s daughter, three years old, and the only player. She loved her first playthrough. She also made it very clear when the guide repeated himself too often. Remember both pieces of feedback.
 
-**M24 local build.** Rescue and the four-friend picnic are playable. Counting and the other activities remain proposals requiring Thuc’s approval. Follow AGENTS.md and BACKLOG.md before starting work. No paid generation or publishing without authorization.
+## Replay and mobile controls for all six activities and future games
+
+- Every new game must give Mira a different, solvable puzzle on explicit replay. Change a meaningful choice such as a route, pairing or item location within tested reachable positions. Prevent identical consecutive boards. Preserve rules, recognizable cues, generous walking space and the exact unfinished layout across Home and reload. Watch Again repeats the same demonstration.
+- A deliberate new game or restart replays its approved Vietnamese opening once, clears stale dialogue and renews that activity’s feedback. Resume quietly. Test consecutive restarts, save restoration, background music across several loops and an interrupted loop. No paid voice generation without approval.
+- On touch phones, use the shared large arrow pad. Desktop controls keep their compact size. Pause play in portrait with an illustrated rotation and fullscreen prompt. Recheck after fullscreen exit and clear held input on rotation. Support manual rotation where fullscreen or locking is unavailable.
+
+**Historical M24 local build.** Rescue and the four-friend picnic are playable. Counting and the other activities remain proposals requiring Thuc’s approval. Follow AGENTS.md and BACKLOG.md before starting work. No paid generation or publishing without authorization.
 
 **Asset rule for all activities.** Reuse approved characters. Choose new species by testing licensed pre-rigged assets with supplied animations. Change the species or food when clips are unsuitable. Never sculpt, rig or animate an animal yourself.
 

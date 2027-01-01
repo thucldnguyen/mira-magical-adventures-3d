@@ -127,6 +127,7 @@ func _unlock_menu() -> void:
 		if OS.has_feature("web"):
 			JavaScriptBridge.eval("document.getElementById('mira-load')?.remove()")
 		AudioManager.start_home_audio()
+		GameState.enable_rotation_guard()
 
 func _input(_event: InputEvent) -> void:
 	if not _scene_ready:
@@ -744,9 +745,15 @@ func _build_parent_menu() -> void:
 		row.add_child(b)
 
 func _on_parent_delete_save() -> void:
+	# The parked valley still contains the old family and encounter nodes.
+	if is_instance_valid(_prewarmed_main):
+		_prewarmed_main.queue_free()
+		_prewarmed_main = null
+	var route := GameState.new_rescue_route()
 	SaveManager.delete_save()
 	GameState.reset_progress_in_memory()
-	GameState.reset_picnic_progress()
+	GameState.rescue_route = route
+	GameState.reset_picnic_progress(true)
 	_toggle_parent_menu()
 
 func _on_parent_quit() -> void:

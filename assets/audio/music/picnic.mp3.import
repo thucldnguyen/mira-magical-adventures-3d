@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/picnic.mp3-bd049aade0abe82ecc0007af6ee88fc0.m
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

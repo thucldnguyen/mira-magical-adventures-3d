@@ -13,6 +13,7 @@ const PART_IDS: Array[String] = ["platform", "ladder", "window", "roof"]
 const DECORATION_IDS: Array[String] = ["planter", "bunting", "lantern"]
 
 var save_path: String = DEFAULT_SAVE_PATH
+var supply_slots := range(4)
 var placed_parts: Array[String] = []
 var decorations: Array[String] = []
 # Keep the most recent ornament readable by the original valley snapshot.
@@ -63,6 +64,7 @@ func set_decoration(decor_id: String, persist: bool = true) -> bool:
 	return true
 
 func reset_in_memory() -> void:
+	supply_slots = range(4)
 	placed_parts.clear()
 	decorations.clear()
 	last_load_recovered_from_backup = false
@@ -70,6 +72,7 @@ func reset_in_memory() -> void:
 func to_dict() -> Dictionary:
 	return {
 		"version": SAVE_VERSION,
+		"supply_slots": supply_slots.duplicate(),
 		"placed_parts": placed_parts.duplicate(),
 		"decoration": decoration,
 		"decorations": decorations.duplicate(),
@@ -94,6 +97,7 @@ func from_dict(data: Variant) -> bool:
 	var raw_decor := str(dict.get("decoration", ""))
 	var clean_decor := raw_decor if DECORATION_IDS.has(raw_decor) else ""
 
+	supply_slots = GameState.slots(dict.get("supply_slots"), 4)
 	placed_parts = clean_parts
 	decorations.clear()
 	var saved = dict.get("decorations", [])

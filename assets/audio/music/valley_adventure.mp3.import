@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/valley_adventure.mp3-ad0aec2157bd6cab232beef3
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

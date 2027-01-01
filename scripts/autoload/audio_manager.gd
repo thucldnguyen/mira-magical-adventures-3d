@@ -54,7 +54,7 @@ const VOICE_MANIFEST := {
 	"home.hello": {"file": "res://assets/audio/vi/home.hello.mp3", "speaker": "Chú Labrador", "text": "Mira ơi, con thích chơi trò nào?"},
 	"home.help": {"file": "res://assets/audio/vi/home.help.mp3", "speaker": "Chú Labrador", "text": "Khi nào cần giúp, con chạm vào hình chú nhé!"},
 	"home.exit": {"file": "res://assets/audio/vi/home.exit.mp3", "speaker": "Chú Labrador", "text": "Con chạm vào hình ngôi nhà để chọn trò khác nhé!"},
-	"picnic.open": {"file": "res://assets/audio/vi/picnic.open.mp3", "speaker": "Chú Labrador", "text": "Ồ, đồ ăn nằm rải rác trên thảm rồi! Mình làm gì bây giờ nhỉ?"},
+	"picnic.open": {"file": "res://assets/audio/vi/rabbit.food.mp3", "speaker": "Thỏ Con", "text": "Mira ơi, mình đói bụng quá!"},
 	"picnic.pick": {"file": "res://assets/audio/vi/picnic.pick.mp3", "speaker": "Chú Labrador", "text": "Con đi đến gần một món ăn để nhặt lên nhé!"},
 	"picnic.carry": {"file": "res://assets/audio/vi/picnic.carry.mp3", "speaker": "Chú Labrador", "text": "Bạn nào thích món này nhỉ? Con mang đến cho bạn ấy nhé!"},
 	"picnic.return": {"file": "res://assets/audio/vi/picnic.return.mp3", "speaker": "Chú Labrador", "text": "Con đến gần giỏ để đặt món ăn xuống nhé!"},
@@ -93,6 +93,9 @@ func _ready() -> void:
 	_setup_buses()
 	_music_player = AudioStreamPlayer.new()
 	_music_player.bus = "Music"
+	# Stream the long track on Web so loop points are handled by Godot.
+	_music_player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+	_music_player.finished.connect(_ensure_music)
 	add_child(_music_player)
 
 	_ambience_player = AudioStreamPlayer.new()
@@ -195,7 +198,19 @@ func _prepare_background_audio() -> void:
 			amb.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		_ambience_player.stream = amb
 
+var _music_check := 0.0
+
+func _ensure_music() -> void:
+	if boot_muted or not GameState.has_booted_once or get_tree().paused:
+		return
+	if _music_player.stream and not _music_player.playing and not _music_player.stream_paused:
+		_music_player.play()
+
 func _process(delta: float) -> void:
+	_music_check -= delta
+	if _music_check <= 0.0:
+		_music_check = 1.0
+		_ensure_music()
 	# Smooth music ducking ONLY when real voice audio is actually playing!
 	_music_duck_target = 0.48 if is_voice_actually_playing() else 1.0
 	if absf(_music_duck_current - _music_duck_target) > 0.005:

@@ -493,6 +493,18 @@ func _create_socket_guide(part_id: String, pad_pos: Vector3, socket_pos: Vector3
 		root.add_child(bead)
 	return root
 
+var supply_positions := SUPPLY_POS.duplicate()
+
+func arrange_supplies(order: Array) -> void:
+	var ids := SUPPLY_POS.keys()
+	for i in ids.size():
+		var id: String = ids[i]
+		var pos: Vector3 = SUPPLY_POS[ids[order[i]]]
+		supply_positions[id] = pos
+		_supply_nodes[id].position = pos
+		_supply_pads[id].position.x = pos.x
+		_supply_pads[id].position.z = pos.z
+
 func _build_supply_yard() -> void:
 	var pad_mat := StandardMaterial3D.new()
 	pad_mat.albedo_color = Color(0.84, 0.72, 0.52, 0.75)
@@ -929,7 +941,7 @@ func _process(delta: float) -> void:
 		var node: Node3D = _supply_nodes[part_id]
 		if not is_instance_valid(node) or not node.visible:
 			continue
-		var base_pos: Vector3 = SUPPLY_POS[part_id]
+		var base_pos: Vector3 = supply_positions[part_id]
 		var bob := 0.0 if GameState.reduced_motion else (0.04 + sin(_time * 2.6 + base_pos.x) * 0.04)
 		var boost := 1.0
 		if _help_pulse_timer > 0.0 and _help_pulse_mode == "supply" and not GameState.reduced_motion:

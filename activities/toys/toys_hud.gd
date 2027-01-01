@@ -187,6 +187,7 @@ func _build_controls() -> void:
 	_add_dir_key(dpad, "move_left", "res://assets/ui/arrow_left.svg")
 	_add_dir_key(dpad, "move_down", "res://assets/ui/arrow_down.svg")
 	_add_dir_key(dpad, "move_right", "res://assets/ui/arrow_right.svg")
+	GameState.setup_mobile_pad(dpad, clear_touch_holds)
 
 	# 6. Optional Captions Bar (hidden unless enabled in Parent Menu)
 	_caption_panel = PanelContainer.new()

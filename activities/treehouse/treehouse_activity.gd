@@ -201,6 +201,7 @@ func _build_treehouse() -> void:
 	builder = TreehouseBuilder.new()
 	builder.name = "TreehouseBuilder"
 	add_child(builder)
+	builder.arrange_supplies(state.supply_slots)
 
 func _build_mira() -> void:
 	mira = MiraController.new()
@@ -309,7 +310,7 @@ func _clear_carried_visual() -> void:
 
 func _check_supply_spots() -> void:
 	for part_id in TreehouseBuilder.SUPPLY_POS.keys():
-		var pos: Vector3 = TreehouseBuilder.SUPPLY_POS[part_id]
+		var pos: Vector3 = builder.supply_positions[part_id]
 		var d := _dist_xz(mira.global_position, pos)
 		var was_inside := bool(_inside_supply.get(part_id, false))
 		if was_inside:
@@ -569,8 +570,12 @@ func replay_treehouse() -> void:
 		labrador.stop_speech()
 	else:
 		AudioManager.clear_dialogue_queue()
+	var layout := GameState.fresh_slots(state.supply_slots, 4)
 	state.reset_in_memory()
+	state.supply_slots = layout
+	builder.arrange_supplies(layout)
 	state.save()
+	labrador.restart_guidance("treehouse.fit")
 	if is_instance_valid(mira):
 		mira.global_position = MIRA_SPAWN
 		mira.velocity = Vector3.ZERO
@@ -732,6 +737,7 @@ func _build_hud() -> void:
 	_add_dir_key(dpad, "move_left", "res://assets/ui/arrow_left.svg")
 	_add_dir_key(dpad, "move_down", "res://assets/ui/arrow_down.svg")
 	_add_dir_key(dpad, "move_right", "res://assets/ui/arrow_right.svg")
+	GameState.setup_mobile_pad(dpad, _clear_touch_holds)
 
 	# 4. Optional Captions Bar (hidden unless enabled in Parent Menu)
 	_caption_panel = PanelContainer.new()

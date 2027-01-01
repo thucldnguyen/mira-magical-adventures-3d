@@ -453,8 +453,8 @@ func _apply_variant_state(target_variant: String, is_initial_load: bool) -> void
 
 	if not initialized or (is_initial_load and rs == "found"):
 		# Fresh variant or returning to a completed round on fresh load -> start a new round cleanly
-		_draw_independent_round_params(variant)
-		_start_demonstration(true)
+		_draw_new_puzzle(int(entry.get("target_basket_id", -1)), int(entry.get("toy_index", -1)))
+		_start_demonstration(true, initialized)
 		return
 
 	var count := _basket_count_for_variant(variant)
@@ -556,8 +556,7 @@ func set_rng_seed(seed_value: int) -> void:
 	_rng.seed = seed_value
 
 func _draw_independent_round_params(v: String) -> void:
-	# Unbiased, independent uniform draws — allows true consecutive repeats
-	# for locations, toys, and swap directions so nothing is predictable!
+	# Draw each attribute independently before checking for a duplicate puzzle.
 	var count := _basket_count_for_variant(v)
 	target_basket_id = _rng.randi_range(0, count - 1)
 	toy_index = _rng.randi_range(0, TOY_DEFS.size() - 1)
@@ -581,12 +580,18 @@ func select_variant(new_variant: String) -> void:
 	AudioManager.play_sfx("stone_chime", 0.55, 1.15)
 	_apply_variant_state(new_variant, false)
 
-func start_new_round() -> void:
-	# Starts a fresh hide with independent uniform draws (repeats allowed for location, toy, and swap dir!).
-	rounds_played += 1
+func _draw_new_puzzle(old_target: int, old_toy: int) -> void:
 	_draw_independent_round_params(variant)
+	# The same side can win twice. Never repeat the entire toy + hiding pair.
+	if target_basket_id == old_target and toy_index == old_toy:
+		toy_index = (toy_index + 1) % TOY_DEFS.size()
+
+func start_new_round() -> void:
+	hud.clear_touch_holds()
+	rounds_played += 1
+	_draw_new_puzzle(target_basket_id, toy_index)
 	AudioManager.play_sfx("flower_bloom", 0.55, 1.1)
-	_start_demonstration(true)
+	_start_demonstration(true, true)
 
 func replay_current_round() -> void:
 	# Illustrated replay action: repeats the EXACT same hiding and swap
@@ -658,7 +663,7 @@ func _get_basket_by_id(bid: int) -> Node3D:
 			return b
 	return baskets[0] if not baskets.is_empty() else null
 
-func _start_demonstration(save_now: bool) -> void:
+func _start_demonstration(save_now: bool, fresh: bool = false) -> void:
 	_cancel_active_phase()
 	var serial := _phase_serial
 	_reward_claimed = false
@@ -692,7 +697,10 @@ func _start_demonstration(save_now: bool) -> void:
 	AudioManager.play_sfx("rabbit_hop", 0.50, 1.2)
 
 	if is_instance_valid(hud):
-		hud.labrador.offer_once("toys.observe")
+		if fresh:
+			hud.labrador.restart_guidance("toys.observe")
+		else:
+			hud.labrador.offer_once("toys.observe")
 
 	var show_dur := 1.45 if GameState.reduced_motion else 1.15
 	var show_tw := _track_tween()

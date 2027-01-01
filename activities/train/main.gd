@@ -62,6 +62,7 @@ var passengers: Dictionary = {} # passenger_id -> PassengerScript instance
 var escorted_passenger: Node3D = null
 
 var current_rule: String = "color"
+var passengers_swapped := false
 var reversed_targets: bool = false
 var trip_index: int = 0
 var boarded_ids: Array[String] = []
@@ -403,6 +404,7 @@ func _clear_passengers() -> void:
 
 func _load_active_mode_fields() -> void:
 	var entry: Dictionary = mode_states.get(current_rule, {})
+	passengers_swapped = bool(entry.get("passengers_swapped", false))
 	reversed_targets = bool(entry.get("reversed_targets", false))
 	trip_index = int(entry.get("trip_index", 0))
 	boarded_ids.clear()
@@ -415,6 +417,7 @@ func _snapshot_active_mode_fields() -> void:
 		escort_id = str(escorted_passenger.passenger_id)
 	mode_states[current_rule] = {
 		"reversed_targets": reversed_targets,
+		"passengers_swapped": passengers_swapped,
 		"trip_index": trip_index,
 		"boarded_ids": boarded_ids.duplicate(),
 		"escort_id": escort_id,
@@ -448,7 +451,7 @@ func _setup_trip_entities(restore_saved: bool) -> void:
 		var t_val := str(traits[idx])
 		var p: Node3D = PassengerScript.new()
 		add_child(p)
-		p.setup(current_rule, t_val, WAIT_SLOTS[idx])
+		p.setup(current_rule, t_val, WAIT_SLOTS[1-idx if passengers_swapped else idx])
 		passengers[t_val] = p
 
 	# Restore any durably saved boarded passengers & safe escort for the active rule (zero joy emitted!)
@@ -497,6 +500,7 @@ func _persist_state() -> void:
 			"version": 1,
 			"rule": current_rule,
 			"reversed_targets": reversed_targets,
+			"passengers_swapped": passengers_swapped,
 			"trip_index": trip_index,
 			"boarded_ids": boarded_ids.duplicate(),
 			"welcomed": welcomed,
@@ -525,10 +529,12 @@ func select_rule(new_rule: String, force_reversed: int = -1) -> void:
 	if force_reversed == 0 or force_reversed == 1:
 		# Explicit deterministic reversal override (for matrix tests) starts a clean trip in this rule
 		trip_index = int(mode_states[current_rule].get("trip_index", 0)) + 1
+		passengers_swapped = false
 		reversed_targets = (force_reversed == 1)
 		boarded_ids.clear()
 		mode_states[current_rule] = {
 			"reversed_targets": reversed_targets,
+			"passengers_swapped": passengers_swapped,
 			"trip_index": trip_index,
 			"boarded_ids": [],
 			"escort_id": "",
@@ -549,11 +555,19 @@ func replay_trip() -> void:
 		labrador.stop_speech()
 	else:
 		AudioManager.clear_dialogue_queue()
+	_clear_touch_holds()
 	trip_index += 1
-	reversed_targets = not reversed_targets
+	# Change the matching route by swapping either the doors or the queue.
+	if randi_range(0,1) == 0:
+		reversed_targets = not reversed_targets
+	else:
+		passengers_swapped = not passengers_swapped
+	$PlayFeedback.clear()
+	labrador.restart_guidance(_get_rule_cue(current_rule))
 	boarded_ids.clear()
 	mode_states[current_rule] = {
 		"reversed_targets": reversed_targets,
+		"passengers_swapped": passengers_swapped,
 		"trip_index": trip_index,
 		"boarded_ids": [],
 		"escort_id": "",
@@ -1009,6 +1023,7 @@ func _build_hud() -> void:
 	_add_dir_key(dpad, "move_left", "res://assets/ui/arrow_left.svg")
 	_add_dir_key(dpad, "move_down", "res://assets/ui/arrow_down.svg")
 	_add_dir_key(dpad, "move_right", "res://assets/ui/arrow_right.svg")
+	GameState.setup_mobile_pad(dpad, _clear_touch_holds)
 
 	# 5. Optional Captions Bar (hidden unless enabled in Parent Menu)
 	_caption_panel = PanelContainer.new()

@@ -291,11 +291,28 @@ func _fit_camera() -> void:
 		return
 	camera.size = maxf(13.0, 22.8 * viewport.y / viewport.x)
 
+const STATIONS := [CARROT_SEED_POS, CORN_SEED_POS, CAN_STAND_POS]
+var _station_groups: Array[Node3D] = []
+
+func _station(index: int) -> Vector3:
+	return STATIONS[_state["stations"][index]]
+
+func _arrange_stations() -> void:
+	_state["stations"] = GameState.slots(_state.get("stations"), 3)
+	for i in 3:
+		_station_groups[i].position = _station(i) - STATIONS[i]
+	watering_can.stand_pos = _station(2) + Vector3.UP * 0.06
+	watering_can.park_on_stand(true)
+
 func _build_garden_stations_and_beds() -> void:
+	for i in 3:
+		var group := Node3D.new()
+		add_child(group)
+		_station_groups.append(group)
 	# 0. Dedicated earthy mulch garden patch under the 3 soil beds & individual soft pads under Carrot/Corn crates
 	_spawn_ground_patch(Vector3(0.0, 0.014, -2.55), Vector2(9.4, 3.65), Color(0.32, 0.25, 0.16))
-	_spawn_ground_patch(CARROT_SEED_POS + Vector3(0.0, 0.014, 0.0), Vector2(2.05, 1.95), Color(0.38, 0.31, 0.21))
-	_spawn_ground_patch(CORN_SEED_POS + Vector3(0.0, 0.014, 0.0), Vector2(2.05, 1.95), Color(0.38, 0.31, 0.21))
+	_spawn_ground_patch(CARROT_SEED_POS + Vector3(0.0, 0.014, 0.0), Vector2(2.05, 1.95), Color(0.38, 0.31, 0.21), _station_groups[0])
+	_spawn_ground_patch(CORN_SEED_POS + Vector3(0.0, 0.014, 0.0), Vector2(2.05, 1.95), Color(0.38, 0.31, 0.21), _station_groups[1])
 
 	# 1. Three staggered raised tilled soil beds with generous loop behind them
 	for entry in BED_LAYOUT:
@@ -310,20 +327,26 @@ func _build_garden_stations_and_beds() -> void:
 		_carrot_stand_node = stand_packed.instantiate() as Node3D
 		_carrot_stand_node.name = "CarrotSeedCrate"
 		_carrot_stand_node.position = CARROT_SEED_POS
-		add_child(_carrot_stand_node)
+		_station_groups[0].add_child(_carrot_stand_node)
 		var car_sample := _spawn_scenery("res://assets/models/picnic_m23/carrot.glb", CARROT_SEED_POS + Vector3(-0.08, 0.82, -0.02), 3.15, 0.0)
 		if car_sample:
+			car_sample.reparent(_station_groups[0])
 			car_sample.rotation_degrees = Vector3(10.0, 18.0, -52.0)
-		_spawn_scenery("res://activities/garden/models/seed_pouch.glb", CARROT_SEED_POS + Vector3(0.32, 0.62, 0.24), 0.92, 0.35)
+		var pouch_0 := _spawn_scenery("res://activities/garden/models/seed_pouch.glb", CARROT_SEED_POS + Vector3(0.32, 0.62, 0.24), 0.92, 0.35)
+		if pouch_0:
+			pouch_0.reparent(_station_groups[0])
 
 		_corn_stand_node = stand_packed.instantiate() as Node3D
 		_corn_stand_node.name = "CornSeedCrate"
 		_corn_stand_node.position = CORN_SEED_POS
-		add_child(_corn_stand_node)
+		_station_groups[1].add_child(_corn_stand_node)
 		var corn_sample := _spawn_scenery("res://assets/models/picnic_m23/corn.glb", CORN_SEED_POS + Vector3(-0.04, 0.84, 0.02), 3.70, 0.0)
 		if corn_sample:
+			corn_sample.reparent(_station_groups[1])
 			corn_sample.rotation_degrees = Vector3(12.0, -18.0, 44.0)
-		_spawn_scenery("res://activities/garden/models/seed_pouch.glb", CORN_SEED_POS + Vector3(0.32, 0.62, -0.24), 0.92, -0.35)
+		var pouch_1 := _spawn_scenery("res://activities/garden/models/seed_pouch.glb", CORN_SEED_POS + Vector3(0.32, 0.62, -0.24), 0.92, -0.35)
+		if pouch_1:
+			pouch_1.reparent(_station_groups[1])
 
 	# 3. Matte warm garden stepping-stone pad (zero Web glare!) + Bright Watering Can
 	var pad_rim := MeshInstance3D.new()
@@ -340,7 +363,7 @@ func _build_garden_stations_and_beds() -> void:
 	pad_rim.material_override = rmat
 	pad_rim.position = Vector3(CAN_STAND_POS.x, 0.025, CAN_STAND_POS.z)
 	pad_rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(pad_rim)
+	_station_groups[2].add_child(pad_rim)
 
 	var pad := MeshInstance3D.new()
 	var pcyl := CylinderMesh.new()
@@ -356,11 +379,12 @@ func _build_garden_stations_and_beds() -> void:
 	pad.material_override = pmat
 	pad.position = Vector3(CAN_STAND_POS.x, 0.032, CAN_STAND_POS.z)
 	pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(pad)
+	_station_groups[2].add_child(pad)
 
 	watering_can = GardenProps.WateringCanProp.new()
 	watering_can.setup(CAN_STAND_POS + Vector3(0.0, 0.06, 0.0))
 	add_child(watering_can)
+	_arrange_stations()
 
 	# 4. Woven Harvest Basket showing real harvested crops (zero numeric labels!)
 	harvest_basket = GardenProps.HarvestBasketProp.new()
@@ -373,7 +397,7 @@ func _build_garden_stations_and_beds() -> void:
 	_held_seed_node.visible = false
 	add_child(_held_seed_node)
 
-func _spawn_ground_patch(pos: Vector3, sz: Vector2, col: Color) -> void:
+func _spawn_ground_patch(pos: Vector3, sz: Vector2, col: Color, group: Node3D = self) -> void:
 	var patch := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 1.0
@@ -390,7 +414,7 @@ func _spawn_ground_patch(pos: Vector3, sz: Vector2, col: Color) -> void:
 	patch.position = pos
 	patch.scale = Vector3(sz.x * 0.54, 1.0, sz.y * 0.54)
 	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(patch)
+	group.add_child(patch)
 
 func _restore_from_state() -> void:
 	var bed_map: Dictionary = _state.get("beds", {})
@@ -462,8 +486,8 @@ func _physics_process(delta: float) -> void:
 	_update_held_seed_position(delta)
 
 func _check_seed_stations() -> void:
-	var dc := _dist_xz(mira.global_position, CARROT_SEED_POS)
-	var dn := _dist_xz(mira.global_position, CORN_SEED_POS)
+	var dc := _dist_xz(mira.global_position, _station(0))
+	var dn := _dist_xz(mira.global_position, _station(1))
 	if _in_carrot_station and dc > SEED_EXIT_RADIUS:
 		_in_carrot_station = false
 	if _in_corn_station and dn > SEED_EXIT_RADIUS:
@@ -480,7 +504,7 @@ func _check_seed_stations() -> void:
 			_set_carried_item("seed_carrot")
 			AudioManager.play_sfx("rabbit_hop", 0.56, 1.25)
 			if vfx:
-				vfx.spawn_burst(CARROT_SEED_POS + Vector3(0, 0.85, 0), [Color(1.0, 0.72, 0.24), Color(0.55, 0.92, 0.42)], 8, 1.8, 0.40, 0.055, 1.6)
+				vfx.spawn_burst(_station(0) + Vector3(0, 0.85, 0), [Color(1.0, 0.72, 0.24), Color(0.55, 0.92, 0.42)], 8, 1.8, 0.40, 0.055, 1.6)
 		return
 
 	if dn <= SEED_ENTRY_RADIUS and dn < dc and not _in_corn_station:
@@ -493,10 +517,10 @@ func _check_seed_stations() -> void:
 			_set_carried_item("seed_corn")
 			AudioManager.play_sfx("rabbit_hop", 0.56, 1.32)
 			if vfx:
-				vfx.spawn_burst(CORN_SEED_POS + Vector3(0, 0.85, 0), [Color(1.0, 0.90, 0.28), Color(0.55, 0.92, 0.42)], 8, 1.8, 0.40, 0.055, 1.6)
+				vfx.spawn_burst(_station(1) + Vector3(0, 0.85, 0), [Color(1.0, 0.90, 0.28), Color(0.55, 0.92, 0.42)], 8, 1.8, 0.40, 0.055, 1.6)
 
 func _check_can_station() -> void:
-	var d := _dist_xz(mira.global_position, CAN_STAND_POS)
+	var d := _dist_xz(mira.global_position, _station(2))
 	if _in_can_station:
 		if d > STATION_EXIT_RADIUS:
 			_in_can_station = false
@@ -511,7 +535,7 @@ func _check_can_station() -> void:
 			_set_carried_item("watering_can")
 			AudioManager.play_sfx("water_splash", 0.45, 1.25)
 			if vfx:
-				vfx.spawn_ring(CAN_STAND_POS + Vector3(0, 0.06, 0), Color(0.45, 0.88, 1.0, 0.8), 0.3, 1.15, 0.45)
+				vfx.spawn_ring(_station(2) + Vector3(0, 0.06, 0), Color(0.45, 0.88, 1.0, 0.8), 0.3, 1.15, 0.45)
 
 func _check_soil_beds() -> void:
 	# Nearest-bed selection with per-bed entry/exit hysteresis (fresh approach required for harvest!)
@@ -651,6 +675,7 @@ func replay_garden() -> void:
 	if is_instance_valid(mira):
 		mira.global_position = MIRA_SPAWN
 		mira.velocity = Vector3.ZERO
+	labrador.restart_guidance(_get_garden_help_cue())
 	AudioManager.play_sfx("flower_bloom", 0.55, 1.12)
 
 func reset_garden_confirmed() -> void:
@@ -668,8 +693,14 @@ func reset_garden_confirmed() -> void:
 	_in_carrot_station = false
 	_in_corn_station = false
 	_in_can_station = false
+	_clear_touch_holds()
+	var next_stations := GameState.fresh_slots(_state.get("stations"), 3)
 	_state = GardenSave.make_default_state()
+	_state["stations"] = next_stations
+	_arrange_stations()
+	$PlayFeedback.clear()
 	_save.save_state(_state)
+	labrador.restart_guidance("garden.seed")
 	for b in beds.values():
 		var bed: GardenBed = b
 		bed.mira_in_zone = false
@@ -860,12 +891,12 @@ func _on_labrador_help_requested(cue_id: String, _has_audio: bool) -> void:
 	if cue_id == "garden.seed":
 		_stand_pulse_timer = 0.65
 		if vfx:
-			vfx.spawn_ring(CARROT_SEED_POS + Vector3(0, 0.06, 0), Color(1.0, 0.72, 0.24, 0.85), 0.35, 1.25, 0.65)
-			vfx.spawn_ring(CORN_SEED_POS + Vector3(0, 0.06, 0), Color(1.0, 0.90, 0.28, 0.85), 0.35, 1.25, 0.65)
+			vfx.spawn_ring(_station(0) + Vector3(0, 0.06, 0), Color(1.0, 0.72, 0.24, 0.85), 0.35, 1.25, 0.65)
+			vfx.spawn_ring(_station(1) + Vector3(0, 0.06, 0), Color(1.0, 0.90, 0.28, 0.85), 0.35, 1.25, 0.65)
 	elif cue_id == "garden.water":
 		_can_pulse_timer = 0.65
 		if vfx:
-			vfx.spawn_ring(CAN_STAND_POS + Vector3(0, 0.06, 0), Color(0.45, 0.90, 1.0, 0.88), 0.35, 1.45, 0.65)
+			vfx.spawn_ring(_station(2) + Vector3(0, 0.06, 0), Color(0.45, 0.90, 1.0, 0.88), 0.35, 1.45, 0.65)
 	elif cue_id == "garden.harvest":
 		_pulse_basket_demo()
 
@@ -972,6 +1003,7 @@ func _build_hud() -> void:
 	_add_dir_key(dpad, "move_left", "res://assets/ui/arrow_left.svg")
 	_add_dir_key(dpad, "move_down", "res://assets/ui/arrow_down.svg")
 	_add_dir_key(dpad, "move_right", "res://assets/ui/arrow_right.svg")
+	GameState.setup_mobile_pad(dpad, _clear_touch_holds)
 
 	# 5. Optional Captions Bar (hidden unless enabled in Parent Menu)
 	_caption_panel = PanelContainer.new()

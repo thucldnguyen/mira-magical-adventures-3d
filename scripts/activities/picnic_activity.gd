@@ -22,6 +22,9 @@ const BANANA_SPOT := Vector3(2.05, 0.0, 2.95)
 const BASKET_POS := Vector3(-6.85, 0.0, 4.35)
 const ELEPHANT_POS := Vector3(0.0, 0.0, -3.10)
 
+const FOOD_IDS := ["watermelon", "corn", "apple", "banana", "carrot"]
+const FOOD_SPOTS := [Vector3(-4.05,0,2.55), Vector3(-2.05,0,2.55), APPLE_SPOT, BANANA_SPOT, Vector3(4.05,0,2.55)]
+
 const PICKUP_RADIUS := 0.80
 const BASKET_ENTRY_RADIUS := 1.25
 const BASKET_EXIT_RADIUS := 1.75
@@ -77,10 +80,11 @@ func _ready() -> void:
 	_build_hud()
 	_restore_saved_state()
 
-	# One-time gentle welcome on first picnic visit; cancelled immediately when Mira acts!
+	# Play once per new picnic. Keep the board stable across Home visits.
 	if not bool(GameState.picnic_state.get("welcomed", false)) and not GameState.is_picnic_friend_fed("elephant"):
 		GameState.picnic_state["welcomed"] = true
 		labrador.speak_welcome_once("picnic.open")
+		SaveManager.save_game()
 
 func _exit_tree() -> void:
 	# Release local tints while the mesh instances still own valid surfaces.
@@ -285,17 +289,12 @@ func _build_picnic_props_and_elephant() -> void:
 		body.position = guests[id].position + Vector3.UP
 		add_child(body)
 	_set_fruit()
-	for def in [
-		{"id": "watermelon", "pos": Vector3(-4.05, 0, 2.55)},
-		{"id": "corn",       "pos": Vector3(-2.05, 0, 2.55)},
-		{"id": "apple",      "pos": APPLE_SPOT},
-		{"id": "banana",     "pos": BANANA_SPOT},
-		{"id": "carrot",     "pos": Vector3(4.05, 0, 2.55)},
-	]:
+	var order := GameState.slots(GameState.picnic_state.get("slots"), FOOD_IDS.size())
+	for i in FOOD_IDS.size():
 		var food := PicnicFood.new()
-		food.setup(def["id"], def["pos"])
+		food.setup(FOOD_IDS[i], FOOD_SPOTS[order[i]])
 		add_child(food)
-		foods[def["id"]] = food
+		foods[food.food_id] = food
 		food.visible = menu.values().has(food.food_id)
 
 func _soften_bright_materials(node: Node, max_albedo: float = 0.80) -> void:
@@ -469,7 +468,11 @@ func replay_picnic() -> void:
 	else:
 		AudioManager.clear_dialogue_queue()
 	GameState.picnic_state.mode = "blanket"
-	GameState.reset_picnic_progress()
+	_clear_touch_holds()
+	GameState.reset_picnic_progress(true, true)
+	for i in FOOD_IDS.size():
+		foods[FOOD_IDS[i]].home_pos = FOOD_SPOTS[GameState.picnic_state.slots[i]]
+	labrador.speak_welcome_once("picnic.open")
 	_set_fruit()
 	carried_food = null
 	_refused_food_id = ""
@@ -622,6 +625,7 @@ func _build_hud() -> void:
 	_add_dir_key(dpad, "move_left", "res://assets/ui/arrow_left.svg")
 	_add_dir_key(dpad, "move_down", "res://assets/ui/arrow_down.svg")
 	_add_dir_key(dpad, "move_right", "res://assets/ui/arrow_right.svg")
+	GameState.setup_mobile_pad(dpad, _clear_touch_holds)
 
 	# 5. Optional Captions Bar (hidden unless enabled in Parent Menu)
 	_caption_panel = PanelContainer.new()

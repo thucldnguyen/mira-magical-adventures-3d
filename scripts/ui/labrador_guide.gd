@@ -93,8 +93,17 @@ func _exit_tree() -> void:
 	if AudioManager.speaking_changed.is_connected(_on_speaking_changed):
 		AudioManager.speaking_changed.disconnect(_on_speaking_changed)
 
-# Session lifetime, including replays and revisits. Explicit help stays repeatable.
+# Once per round, including Home revisits. Explicit help stays repeatable.
 static var _heard_events: Dictionary = {}
+
+func restart_guidance(cue_id: String) -> void:
+	stop_speech()
+	var prefix := cue_id.get_slice(".", 0) + "."
+	for key in _heard_events.keys():
+		if str(key).begins_with(prefix):
+			_heard_events.erase(key)
+	if not cue_id.is_empty():
+		offer_once(cue_id)
 
 func offer_once(cue_id: String) -> void:
 	if not _heard_events.has(cue_id) and not AudioManager.is_speaking():
